@@ -13,7 +13,7 @@
     "build": "npm run build:runner && npm run build:plugin",
     "build:plugin": "esbuild packages/plugin/src/client.js --bundle --format=iife --external:react --loader:.css=text --outfile=packages/plugin/lib/client.js && esbuild packages/plugin/src/index.js --bundle --format=esm --platform=node --external:dil-core --outfile=packages/plugin/lib/index.js",
     "test": "node --import ./packages/plugin/test/css-loader.mjs --test \"packages/core/test/*.test.mjs\" \"packages/cli/test/*.test.mjs\" \"packages/plugin/test/*.test.mjs\"",
-    "check": "npm run build && npm test && node packages/cli/src/main.js fixtures --dir spec/fixtures",
+    "check": "npm run build && npm test && node packages/cli/src/main.js fixtures --dir spec/fixtures && node scripts/preview.mjs",
     "spec": "node packages/cli/src/main.js spec --out spec/components.json",
     "verify": "node --import ./packages/plugin/test/css-loader.mjs --test \"packages/core/test/*.test.mjs\" \"packages/cli/test/*.test.mjs\" \"packages/plugin/test/*.test.mjs\" && node packages/cli/src/main.js fixtures --dir spec/fixtures",
     "build:runner": "node scripts/build-runner.mjs",

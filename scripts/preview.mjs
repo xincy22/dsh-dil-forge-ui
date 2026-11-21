@@ -26,7 +26,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import katex from 'katex'
 
 import { compileDil } from '../packages/core/src/emit/index.js'
-import { decodeBatch, renderBatch } from '../packages/plugin/src/render.js'
+import { decodeBatch, renderBatch } from '../packages/plugin/src/render/index.js'
 
 const root = path.resolve(import.meta.dirname, '..')
 /* Command line: the document and the output stem, so a new sample needs no code

@@ -15,7 +15,7 @@
 | `misc-helpers.js` | 组件 props 的一个枚举值 | 类名可用的取值 | 未知值降级为中性值，绝不返回空串 |
 | `board/` | board 节点的子节点 | 绝对定位面板 + SVG 连线 + 诊断 | 不测量真实文本；尺寸全部来自 `measure.js`；只读 props，不改节点 |
 | `draw/*` | 一个节点 + 上下文 | 元素 | 每个文件只含一族组件；输入 `(node, props, ctx)`；**不得出现颜色字面量** |
-| `index.js` | 批次 + 选项 | 公开 API | 只导出 `renderBatch` / `decodeBatch` / `componentNames` |
+| `index.js` | 批次 + 选项 | 公开 API | 契约要求的三个导出是 `renderBatch` / `decodeBatch` / `componentNames`；另保留 `renderNode`（旧 render.js 也导出它，去掉会破坏既有调用方） |
 
 ## 三层的分工
 
@@ -63,10 +63,16 @@ render/
 正文行距 4px、节点内边距 16px，列表与表格按行数、图表按 `props.height`、
 图片按高度或 160px。同一棵树永远得到同一个数值，不读 DOM，不做真实文本测量。
 
-节点声明了 `height` 时以声明为准（模型要求的），但估算值仍然计算：
-`nodeHeight()` 返回 `{ height, needed, overflow }`，当 `needed > height` 时
-面板在正文之后渲染一个 `dil-node-overflow` 标记。被裁掉的内容会显式报出来，
-不再静默消失。样式由 theme.css 提供，本目录不写颜色。
+估算值有上限 `ROW.cap`（420px）：一个面板不能把整块板无限拉长。超过上限时面板
+按上限出图，差额不被吞掉。`nodeHeight()` 返回 `{ height, needed, overflow }`，
+`needed > height` 时面板在正文之后渲染一个 `dil-node-overflow` 标记，被截掉的
+内容因此显式报出来，不再静默消失。
+
+旧实现把列表与表格行数隐式 `Math.min(6, …)`，溢出既不可见也不可测；现在截断点
+是显式的常量，且必然伴随标记。catalog 不接受 `node` 上的 `height`（`unknown_prop`），
+所以实际可触发的溢出源就是这条上限。
+
+样式由 theme.css 提供，本目录不写颜色。
 
 ### 连线指向不存在的节点会产生诊断
 

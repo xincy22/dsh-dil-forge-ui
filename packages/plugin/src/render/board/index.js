@@ -20,6 +20,12 @@ import { lookup } from '../registry.js'
 import { nodeHeight } from './measure.js'
 import { edgePath, readLinks, missingEdgeTargets } from './edges.js'
 
+/** A renderer result is one element or a list; the caller wants a list. */
+function asList(value) {
+  if (value === null || value === undefined) return []
+  return Array.isArray(value) ? value.flat() : [value]
+}
+
 /** A spacing token that is absent falls back to its step, not to `undefined`. */
 function nz(value, fallback) {
   return typeof value === 'number' ? value : (fallback === undefined ? 0 : fallback)
@@ -51,7 +57,16 @@ export function board(node, props, ctx) {
     const id = String(child.props.id === undefined ? 'node-' + index : child.props.id)
     const width = Number(child.props.width) > 0 ? Number(child.props.width) : 220
     const measured = nodeHeight(child, width)
-    return { id, width, height: measured.height, x: typeof child.props.x === 'number' ? child.props.x : undefined, y: typeof child.props.y === 'number' ? child.props.y : undefined }
+    return {
+      id,
+      width,
+      height: measured.height,
+      // Carried through so the panel can mark itself. A measurement nobody acts
+      // on is the same silent clip the measurement was added to prevent.
+      overflowed: measured.overflowed === true,
+      x: typeof child.props.x === 'number' ? child.props.x : undefined,
+      y: typeof child.props.y === 'number' ? child.props.y : undefined,
+    }
   })
 
   const links = readLinks(edgeNodes)
@@ -89,7 +104,17 @@ export function board(node, props, ctx) {
       key: 'board-node-' + box.id,
       className: cx('dil-el', 'dil-board-node', child.props.tone === undefined ? undefined : toneClass(child.props.tone)),
     }, [
-      el(ctx, 'div', { className: cx('dil-el', 'dil-board-node-inner'), style: place }, lookup()(child, ctx)),
+      el(ctx, 'div', { className: cx('dil-el', 'dil-board-node-inner'), style: place }, [
+        ...asList(lookup()(child, ctx)),
+        // The marker is positioned by theme.css against .dil-node-body, so it
+        // costs the layout nothing and appears only when the estimate fell short.
+        box.overflowed
+          ? el(ctx, 'div', {
+            key: 'board-node-overflow-' + box.id,
+            className: cx('dil-el', 'dil-node-overflow'),
+          }, [])
+          : null,
+      ]),
     ])
   })
 
@@ -179,8 +204,7 @@ export function board(node, props, ctx) {
  */
 export function pane(node, props, ctx) {
   const width = Number(props.width) > 0 ? Number(props.width) : 220
-  const measured = nodeHeight(node, width)
-  const overflowed = measured.overflow || measured.needed > measured.height
+  const overflowed = nodeHeight(node, width).overflow
   return el(ctx, 'div', {
     className: cx('dil-el', 'dil-node', props.tone === undefined ? undefined : toneClass(props.tone), props.accent === true ? 'dil-node-accent' : undefined),
   }, [

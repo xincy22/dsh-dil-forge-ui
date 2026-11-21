@@ -13,8 +13,8 @@ import {
   cx, pad, gap, marginY, radiusClass,
   edgeClass, alignClass, justifyClass, widthClass, gridClass,
 } from '../../theme.js'
-import { el, mergeCss, step, surfaceClassNames, kids } from '../dom.js'
-import { register } from '../registry.js'
+import { el, mergeCss, step, str, surfaceClassNames, kids } from '../dom.js'
+import { register, lookup } from '../registry.js'
 
 register({
   box: (node, props, ctx) => el(ctx, 'div', {
@@ -90,7 +90,7 @@ register({
       key: 'col' + index,
       className: cx('dil-el', 'dil-columns-col'),
       style: { flex: Number(parts[index]) || 1 },
-    }, renderNode(child, ctx))))
+    }, lookup()(child, ctx))))
   },
 
   tabs: (node, props, ctx) => {

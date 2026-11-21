@@ -19,7 +19,7 @@ import test from 'node:test'
 import { compileDil } from 'dil-core'
 import { installWorkerGlobals } from './worker-harness.mjs'
 import { createSandbox } from '../src/sandbox.js'
-import { decodeBatch, renderBatch } from '../src/render.js'
+import { decodeBatch, renderBatch } from '../src/render/index.js'
 
 const REACT = {
   createElement: (type, props, ...children) => ({ type, props: props === null || props === undefined ? {} : props, children }),

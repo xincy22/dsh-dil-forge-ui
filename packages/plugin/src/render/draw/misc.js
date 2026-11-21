@@ -9,7 +9,7 @@
 import { cx, gap, fillClass } from '../../theme.js'
 import { el, step, str } from '../dom.js'
 import { register } from '../registry.js'
-import { textOf } from '../handlers.js'
+import { textOf, safeJson } from '../handlers.js'
 
 register({
   timeline: (node, props, ctx) => el(ctx, 'div', {

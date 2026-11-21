@@ -2137,6 +2137,152 @@ hr.dil-divider {
   font-size: var(--dil-size-sm);
 }
 
+/* ---------------------------------------------------------------- board */
+
+/* A board is a canvas, not a card: panels float on it and edges join them.
+ * Everything here is a token, so a style can re-carve the canvas without the
+ * renderer knowing which style is on. */
+.dil-board {
+  position: relative;
+  min-width: 0;
+  /* A board is wider than its slot more often than not. Scroll, never slice: a
+     clipped edge is unrecoverable, a scrollbar is not. */
+  overflow: auto;
+  max-width: 100%;
+  border-radius: var(--dil-panel-radius, var(--dil-radius-lg));
+  background: var(--dil-board-bg, transparent);
+}
+
+/* The dot grid is what tells a reader these panels are positioned, not stacked. */
+.dil-board-grid {
+  background-image: radial-gradient(var(--dil-border-subtle) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.dil-board-canvas {
+  position: relative;
+  min-width: 0;
+  transform-origin: top left;
+}
+
+.dil-board-edges {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.dil-edge-line {
+  stroke: var(--dil-edge-stroke, var(--dil-border-strong));
+  stroke-width: 1.5;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.dil-edge-line[data-dash="dashed"] { stroke-dasharray: 6 5; }
+.dil-edge-line[data-dash="dotted"] { stroke-dasharray: 2 4; }
+
+/* The arrowhead marker is defined by the renderer inside the board's SVG and
+   referenced by the line through data-arrow. A marker id is a document
+   fragment, not a resource: it resolves inside the same SVG and never leaves
+   the page. */
+.dil-edge-line[data-arrow] { marker-end: var(--dil-marker-end, none); }
+.dil-edge-line[data-arrow="start"] { marker-start: var(--dil-marker-start, none); marker-end: none; }
+.dil-edge-line[data-arrow="both"] { marker-start: var(--dil-marker-start, none); }
+
+.dil-board-node { position: absolute; min-width: 0; }
+
+.dil-board-node-inner {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* A node is a small card in its own right: same ring, same radius ladder, same
+ * surface role as the card it sits on. */
+.dil-node {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dil-space-inner);
+  min-width: 0;
+  padding: var(--dil-space-group-lg);
+  border-radius: var(--dil-tile-radius, var(--dil-radius-md));
+  background: var(--dil-surface-raised);
+  box-shadow: var(--dil-elevation-raised);
+  color: var(--dil-text-primary);
+  font-size: var(--dil-size-sm);
+  line-height: 1.5;
+}
+
+/* A toned node paints a leading rule instead of a tint, so the text stays put. */
+.dil-node-accent {
+  border-left: 3px solid var(--dil-edge-color, var(--dil-brand));
+}
+
+.dil-node-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--dil-text-primary);
+  font-size: var(--dil-size-md);
+  font-weight: var(--dil-weight-semibold);
+  line-height: 1.35;
+}
+
+.dil-node-icon {
+  flex: none;
+  font-size: var(--dil-size-md);
+  line-height: 1;
+}
+
+.dil-node-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--dil-text-secondary);
+  font-size: var(--dil-size-sm);
+  /* The layout measures a node from what it declares, so the content has to
+     stay inside that box; overflow would silently cover a neighbour. */
+  overflow: hidden;
+}
+
+/* A node that holds a list or a table keeps those edges flush, so the panel
+   padding is not doubled by the child's own. */
+.dil-node-body > .dil-list,
+.dil-node-body > .dil-table-wrap {
+  margin: 0;
+}
+
+/* A node's content is measured by the renderer, not by the browser, so the
+ * estimate can come out short. Rather than clip what does not fit, the node
+ * says so: the marker is a corner badge the renderer drops in when the content
+ * runs past the box the layout reserved for it. */
+.dil-node-body {
+  position: relative;
+}
+
+.dil-node-overflow {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: var(--dil-radius-full);
+  background: var(--dil-badge-warning-soft);
+  color: var(--dil-badge-warning);
+  font-size: var(--dil-size-xs);
+  font-weight: var(--dil-weight-semibold);
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.dil-node-overflow::before { content: "⋯"; }
+
 /* DIL style override: soft
  *
  * Default surface: opaque neutral panels, white raised cards, hairline rings

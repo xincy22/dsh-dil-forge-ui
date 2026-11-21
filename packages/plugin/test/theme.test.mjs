@@ -12,7 +12,7 @@
  * exported list instead of a second guess at the same table.
  */
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -65,9 +65,25 @@ const BUILT_FAMILIES = [
   ['dil-stat-delta-', ['up', 'down', 'flat']],
 ]
 
+/** Every module a class name can be emitted from, now that the renderer is a directory. */
+async function rendererSource() {
+  const root = resolve(source, 'render')
+  const out = []
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith('.js')) out.push(await readFile(resolve(root, entry.name), 'utf8'))
+  }
+  for (const family of ['draw', 'board']) {
+    const dir = resolve(root, family)
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith('.js')) out.push(await readFile(resolve(dir, entry.name), 'utf8'))
+    }
+  }
+  return out.join('\n')
+}
+
 test('every dil-* class the renderer emits is defined in theme.css', async () => {
   const css = definedClasses(await cssText())
-  const render = await readFile(resolve(source, 'render.js'), 'utf8')
+  const render = await rendererSource()
   const emitted = literalClasses(render)
 
   for (const [prefix, suffixes] of BUILT_FAMILIES) {

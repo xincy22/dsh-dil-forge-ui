@@ -29,7 +29,7 @@
 import { compileDil } from 'dil-core'
 import { RUNNER_SOURCE } from './generated/runner-source.js'
 import { createSandbox } from './sandbox.js'
-import { decodeBatch, renderBatch } from './render.js'
+import { decodeBatch, renderBatch } from './render/index.js'
 import themeCss from './styles.js'
 
 window.__ModuleLoader__.load({

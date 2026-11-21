@@ -13,7 +13,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { collectFences, inspectReply, apply as applyHost, latestReply, reportLine } from '../src/host.js'
-import { decodeBatch, renderBatch, componentNames } from '../src/render.js'
+import { decodeBatch, renderBatch, componentNames } from '../src/render/index.js'
 import { compileDil } from 'dil-core'
 import { installWorkerGlobals } from './worker-harness.mjs'
 import { createSandbox } from '../src/sandbox.js'
@@ -67,7 +67,7 @@ async function loadClient() {
           react: reactStub(),
           'dil-core': awaitlessCore,
           'dil-core/runtime': awaitlessRuntime,
-          './render.js': awaitlessRender,
+          './render/index.js': awaitlessRender,
         }
         loadCalls.push({ id, exports: factory((specifier) => {
           if (!(specifier in modules)) throw new Error('unexpected require: ' + specifier)
@@ -84,7 +84,7 @@ async function loadClient() {
  * ones, imported once here so the factory sees the same compiler the tests do. */
 const awaitlessCore = await import('dil-core')
 const awaitlessRuntime = await import('dil-core/runtime')
-const awaitlessRender = await import('../src/render.js')
+const awaitlessRender = await import('../src/render/index.js')
 
 /** Compile one document and run it in the sandboxed runner; returns its batch. */
 async function runProgram(source) {

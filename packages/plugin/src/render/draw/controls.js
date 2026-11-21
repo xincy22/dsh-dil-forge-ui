@@ -13,6 +13,7 @@ import { el, step, str, kids } from '../dom.js'
 import { register } from '../registry.js'
 import { optionList, optionRows, segmentedRow } from '../options.js'
 import { changeOf, toggleOf, stepOf, formatNumber, readFormValues } from '../handlers.js'
+import { buttonVariant } from '../misc-helpers.js'
 
 register({
   slider: (node, props, ctx) => {

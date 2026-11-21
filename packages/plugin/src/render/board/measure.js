@@ -30,6 +30,14 @@ export const ROW = Object.freeze({
   char: 6.5,
   /** A node never draws smaller than this, so a single child still shows. */
   floor: 72,
+  /**
+   * The tallest a panel may become before the board stops growing and the panel
+   * has to clip. The old estimate clamped list and table rows at six, which
+   * clipped a twenty-row table without a word; the clamp still exists — one
+   * panel cannot be allowed to stretch a whole board — but it is now stated
+   * here and anything it cuts is marked on the panel instead of vanishing.
+   */
+  cap: 420,
 })
 
 /**
@@ -191,9 +199,10 @@ export function contentHeight(node, width) {
 /**
  * The box a node occupies on the board, and whether its own height can hold it.
  *
- * A declared height wins — the model asked for it — but the estimate is still
- * computed, because the difference between the two is what the overflow marker
- * reports. Without a declared height the estimate is the height.
+ * A declared height wins — the model asked for it. Without one the estimate is
+ * the height, bounded by ROW.cap so one panel cannot stretch a whole board.
+ * Either way the estimate is compared with the height actually granted, and the
+ * difference is what the panel's overflow marker reports.
  *
  * @param {object} node - a `node` child of a board.
  * @param {number} [width] - the node's width; the board's default when absent.
@@ -202,8 +211,11 @@ export function contentHeight(node, width) {
 export function nodeHeight(node, width) {
   const props = node.props === undefined ? {} : node.props
   const box = Number(width) > 0 ? Number(width) : Number(props.width) > 0 ? Number(props.width) : 220
-  const declared = Number(props.height) > 0 ? Number(props.height) : 0
   const needed = contentHeight(node, box)
-  if (declared > 0) return { height: declared, needed, overflow: needed > declared }
-  return { height: needed, needed, overflow: false }
+  const declared = Number(props.height) > 0 ? Number(props.height) : 0
+  /* A declared height is the model's own instruction and wins. Otherwise the
+   * estimate is the height, unless it runs past the cap: the panel is then
+   * pinned at the cap and the difference is reported, never hidden. */
+  const height = declared > 0 ? declared : Math.min(needed, ROW.cap)
+  return { height, needed, overflow: needed > height }
 }

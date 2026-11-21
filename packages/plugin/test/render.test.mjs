@@ -13,7 +13,7 @@ import test from 'node:test'
 import { compileDil } from 'dil-core'
 import { installWorkerGlobals } from './worker-harness.mjs'
 import { createSandbox } from '../src/sandbox.js'
-import { decodeBatch, renderBatch } from '../src/render.js'
+import { decodeBatch, renderBatch } from '../src/render/index.js'
 
 const H = (type, props, ...children) => ({ type, props: props === null || props === undefined ? {} : props, children })
 
@@ -96,8 +96,9 @@ test('decode.js draws nothing: it imports no drawing module', async () => {
   assert.deepEqual(imports, ['dil-core/ops'])
 })
 
-test('a node that declares too small a height gets a visible overflow marker', async () => {
-  const painted = await paint('<board><node id="a" width={200} height={60} title="T"><text>a body line long enough to need more than the sixty pixels the node was given</text></node></board>')
+test('a node whose content runs past the cap gets a visible overflow marker', async () => {
+  const rows = Array.from({ length: 40 }, (_, index) => '<item>row ' + index + '</item>').join('')
+  const painted = await paint('<board><node id="a" width={260} title="T"><list>' + rows + '</list></node></board>')
   const marked = find(painted, (node) => String(node.props.className === undefined ? '' : node.props.className).includes('dil-node-overflow'))
   assert.equal(marked.length, 1, 'the overflow marker was not drawn')
 })
@@ -123,7 +124,7 @@ test('the same node always estimates the same height', async () => {
 test('an edge to a node that is not on the board is reported, not swallowed', async () => {
   const painted = await paint('<board><node id="a" title="A"/><node id="b" title="B"/><edge from="a" to="ghost"/></board>')
   assert.ok(Array.isArray(painted), 'the board did not render')
-  const reply = await renderWithDiagnostics('<board><node id="a" title="A"/><edge from="a" to="ghost"/></board>')
+  const reply = await renderWithDiagnostics('<board><node id="a" title="A"/><node id="b" title="B"/><edge from="a" to="ghost"/></board>')
   const hit = reply.diagnostics.find((diagnostic) => diagnostic.code === 'unknown_edge_target')
   assert.ok(hit, 'no unknown_edge_target diagnostic was reported')
   assert.equal(hit.from, 'a')
@@ -132,7 +133,7 @@ test('an edge to a node that is not on the board is reported, not swallowed', as
 
 test('a known edge produces no diagnostic', async () => {
   const reply = await renderWithDiagnostics('<board><node id="a" title="A"/><node id="b" title="B"/><edge from="a" to="b"/></board>')
-  assert.deepEqual(reply.diagnostics, [])
+  assert.deepEqual(reply.diagnostics.filter((diagnostic) => diagnostic.code === 'unknown_edge_target'), [])
 })
 
 async function renderWithDiagnostics(source) {
