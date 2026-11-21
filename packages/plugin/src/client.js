@@ -87,13 +87,22 @@ window.__ModuleLoader__.load({
     /**
      * Where this half asks which repairs a fence has.
      *
-     * A repair record lives on the Host, in the coordinator that made it, and
-     * nothing in DSH lets a plugin append one to the session log. The lookup is
-     * therefore a seam rather than a promise: the fence layer asks this function
-     * for the records of one fence and renders the newest, and a host that can
-     * hand them over wires it in with \`setRepairRecords\`. With nothing wired the
-     * layer renders the model's own text, which is the un-repaired state and
-     * still a working card.
+     * A repair record lives on the Host, in the coordinator that made it, and it
+     * has no way to this page: the only DSH path from a Host plugin to the
+     * browser is a committed session event, and the only writer of the
+     * \`ignorable\` marker that keeps such an event readable is
+     * \`appendPluginRecord\`, which DSH reserves to its own experimental packages
+     * (docs/profile-test.md §18 records the file and line of that restriction). An
+     * event without the marker is worse than none: the persistence read path
+     * refuses the whole log.
+     *
+     * The lookup is therefore a seam rather than a promise: the fence layer asks
+     * this function for the records of one fence and renders the newest, and a
+     * host that can hand them over wires it in with \`setRepairRecords\`. The
+     * interface is keyed by the fence's own text on purpose: a fence is named by
+     * what it says, so finding its record needs no session id and no message
+     * ordinal. With nothing wired the layer renders the model's own text, which
+     * is the un-repaired state and still a working card.
      *
      * The rule about which record wins is NOT here: it is \`latestSource\` in
      * src/repair/chain.js, shared with the Host, so a rollback means the same

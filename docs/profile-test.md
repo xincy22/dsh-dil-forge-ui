@@ -1446,3 +1446,156 @@ const ok = typeof code === 'string' && code.length > 0     // 190-191 行
 
 **其二，同一 URL 的多个请求不能用 URL 找对应关系。** 主回复、会话标题、修复、对照请求都走 `/v1/chat/completions`，第一版分析脚本按 `responseOf === url` 找答复，抓到的是会话标题那一条（正文是关于生成标题的推理）。正确做法是按时间戳排序取请求之后的下一条响应，或用请求体里的唯一标记反查答复。这次是靠答复正文里的 `statRoww`、`statRow` 才发现的。
 
+## 18. 判定（2026-11-21 23:42）：通道不可行，修复链改为默认关闭
+
+第 17 节把事实定死在一句话上：修复请求发出去了，答复也回来了，页面没变。本节回答「那能不能把答复送回去」，并按答案给出处置。
+
+结论：**送不回去。** 修复结果要到达页面，只能落在一条 `ignorable` 会话事件上，而这类事件的唯一写入函数 `appendPluginRecord` 被 `@deepseek-ai/dsh-session` 的 README 明文保留给自家 `packages/experimental/` 下的包，并在同一段里点名「本仓库之外的插件同样不得调用」。因此本轮把修复链改为**默认关闭**（`repair: 'off'`），只在配置显式写 `'on'` 时才注册监听、才发请求。
+
+同时**撤回**第 16 节的一条判断，见 18.5。
+
+### 18.1 被测对象
+
+| 项目 | 值 |
+| --- | --- |
+| 仓库 HEAD | `5cd109c docs: the repair chain issues its first real request` 加本节改动 |
+| profile | `dil-test`（`node_modules/dil-plugin` 是指向 `packages/plugin` 的 junction，构建产物即时生效） |
+| DSH | `0.2.2-rc.5`（`dsh --version`），发行形态是打包的 `resources/app.asar` |
+| 服务端 | `--port 3099`，日志代理 3199 |
+| 浏览器 | headless Chrome，CDP，输入走 `Input.insertText` 加真实 Enter |
+
+DSH 的源码读法要说明一句：发行版把两万多个文件打进 `resources/app.asar`，普通 `Get-Content` 打不开。本节用一个解析 asar 头的脚本把内容解到 `%TEMP%\dil-asar\out`（只读副本，未改动安装），下面引用的行号都来自这份副本。**这是取证，不是改安装**：安装目录一个字节都没有动。
+
+### 18.2 页面要看到修复版，中间缺的是什么
+
+三份源码把这条路框死了，逐条列原文。
+
+| 约束 | 文件:行 | 原文 |
+| --- | --- | --- |
+| 未知事件必须带 `ignorable`，否则整份日志读不出来 | `dsh-session/src/known-event-types.ts:9-20` | 「The persistence read path refuses to interpret a log containing a type outside this set **unless the event carries the envelope's `ignorable` marker**」；同一段还写了「Downstream (out-of-repo) plugin events are outside this list by construction. The persisted `SessionEvent.ignorable` marker is the compatibility mechanism」 |
+| `session.append` 无法设置该标记 | `dsh-session/src/types.ts:488-491`、`dsh-session/src/index.ts:858-871` | `SessionEventInput` 是 `[type, data, opts?]` 三元组，`append` 走 `snapshotAppend(type, data, opts)`，只取 `surfaceOp` 与 `sourceEventSeqs` |
+| 唯一能写该标记的函数 | `dsh-session/src/index.ts:919-946` | `static { commitPluginRecord = (session, type, data) => session.#appendRecord(type, data) }`；`#appendRecord` 是私有方法，`appendPluginRecord` 是它唯一的调用者 |
+
+换句话说：`ignorable` 这个「读的时候可以安全跳过」的标记，写端只有一个入口。这个入口属于谁，就是 18.3 的问题。
+
+### 18.3 查证点一：第三方插件能不能调 `appendPluginRecord`
+
+**限制是真实写下来的，且点到了仓库外。**`dsh-session/README.md:72` 原文：
+
+> `appendPluginRecord(session, type, data)` appends one plugin record for a package under `packages/experimental/`; the `verify-plugin-record-callers` check rejects any other production caller in this repository. **Plugins outside this repository must not call it either**, although no repository check can inspect them.
+
+`src/index.ts:482-485` 的 JSDoc 是同一句的简写：「Only production source under `packages/experimental/` may call this function」。
+
+**强制力分两层，两层说法不同。**
+
+| 层 | 手段 | 对仓库外插件是否生效 |
+| --- | --- | --- |
+| 本仓库 | `verify-plugin-record-callers` 检查（`doc-sync` 的一部分），拒绝其他生产调用方 | 不适用 |
+| 运行时 | 无。`assertPluginRecordEvent` 只校验名字符合 `plugin:` 语法 | **不生效**：外部插件写下 `plugin:xxx/yyy` 不会被拦 |
+
+**这条限制不是一条摆设的 lint 规则**：真正在用它的 `dsh-action-cards` 在仓库里位于 `packages/experimental/action-cards`（`package.json` 的 `repository.directory` 与 `docs/experimental-persistence-catalog.md:16` 都写着），正好符合那条例外。第 17 节提到的 `plugin:action-cards/decision` 因此不是「第三方插件也能这么做」的例证，而是「实验性包可以这么做」的例证。
+
+**还有一层技术限制，绕不过去。**`#appendRecord` 是 ECMAScript 私有字段方法，品牌检查认的是类身份。插件如果在自己的 `node_modules` 里装一份 `@deepseek-ai/dsh-session`，那份代码里的 `Session` 是另一个类，拿宿主传进来的 Session 实例去调私有方法会抛 `Cannot read private member #appendRecord from an object whose class did not declare it`。要用同一个函数，必须让两边共享同一个模块实例，也就是把 `@deepseek-ai/dsh-session` 声明成 `peerDependency`（`docs/user/develop/basic/publish.md:105`：「peers present in the running dsh's runtime resolution use the installation's copy」）。这等于把这半插件绑死在一个 DSH 版本的内部实现上。
+
+**判断：**技术上打得通，制度上是一扇写着「外人不得入内」的门。给一个可选的诊断能力去开这扇门，代价是把插件的写入面扩到别家的实验性通道上，而且对方下一次重构时没有任何兼容承诺。
+
+### 18.4 查证点二：围栏层读不读得到会话事件
+
+**读得到，而且这一层已经具备读的形状。**
+
+`conversation.chat.markdown.fence` 是 `scope: 'session'` 的 `hoc` 槽（`dsh-client-ui-chat/src/client/contract/slots.ts:433`），它的 props 走 `PropsRuntime` → `ScopeStandardProps<'session'>`，而 `dsh-client-ui-session/src/client/index.ts:166-175` 给 `SessionStandardProps` 合并进四样东西：`useSession`、`sessionId`、`useProjection`、`useAccess`。也就是说围栏层拿得到宿主算好的投影值。
+
+`dsh-action-cards` 的客户端正是这么做的：`dsh-client-ui-action-cards/src/client/Card.tsx:88` 是 `const view = useProjection('actionCards')`，**不是**去翻原始事件。宿主侧 `dsh-action-cards/src/projection.ts` 提供一个纯折叠单元，把 `plugin:action-cards/decision` 事件折进状态，注册到 `ctx.sessionProjections`。
+
+**但投影只由已提交的事件驱动。**`docs/subsystems/session-projection.md:5`：「The registry subscribes to `session/event` once and folds every committed event through every unit」；`:235` 补充「its last release removes the key from global drives and snapshots」。没有事件，就没有重算，也没有推送。
+
+于是整条链的形状变得很清楚：**事件 → 投影 → `useProjection` → 围栏层画修复版。**后三段都已就位，缺的是第一段，也就是 18.3 那个写不进去的事件。
+
+### 18.5 重新评估第 16 节「按内容匹配是 hack」
+
+**第 16 节那条判断错了，本节撤回。**
+
+`src/client.js` 的 `recordsOf` 是这么问的：`repairRecords({ code, meta, lang })`——按围栏自己的正文、语言和 meta 去查它的修复记录。第 16 节把它读成「按内容猜身份」，理由是内容不是标识。
+
+这个读法不成立。围栏在 DSH 里就是一个按内容定位的东西：`owner` 结构是 `{ lang, code, streaming, meta }`，页面里没有「第几条消息的第几个围栏」这种稳定序号可用，同一条回复在流式过程中还会重渲染。按内容键因此不是绕开身份系统，**这就是这个接口的身份系统**。
+
+`latestSource(original, records)` 的语义也说明同一件事：给定原文和它的记录，取最新一条未回退的；没有记录就画原文。它不需要知道这张卡在哪条消息里。
+
+所以断点从来不在匹配。匹配是已经设计好的、可测的、这一轮之前就有测试覆盖的部分。断点在传输：记录停在宿主进程里，页面没有任何办法拿到它。
+
+### 18.6 落地的改动：默认关闭
+
+| 文件 | 改动 |
+| --- | --- |
+| `packages/plugin/src/host.js` | 新增 `REPAIR_MODES = ['off', 'on']`、`DEFAULT_REPAIR = 'off'`；`CONFIG_FIELDS` 增加 `repair` 字段；`apply` 在 `repair !== 'on'` 时**在创建链之前**返回，既不建 coordinator，也不订阅 `session/event` |
+| `packages/plugin/src/client.js` | `setRepairRecords` 上方注释改写：写清「唯一能写 `ignorable` 的是 `appendPluginRecord`，DSH 把它保留给实验性包」，并说明按内容键是接口形状而非猜测 |
+| `packages/plugin/src/repair/observer.js` | 注释里的旧说法（「`appendPluginRecord` 上游保留给 `packages/experimental/`」）换成带证据的版本 |
+| `packages/plugin/test/config-schema.test.mjs` | 四个既有断言补上 `repair` 字段；新增两条：`repair` 是闭集且默认 `off`、页面注入的全局里不含 `repair` |
+| `packages/plugin/test/repair.test.mjs` | 三个「整条链」用例改为显式 `{ repair: 'on' }`；新增三条：默认配置不订阅也不发请求、`repair: 'on'` 把同一个 turn end 接到一次请求、非法值不会把链打开 |
+
+`repair` 走的是 `CONFIG_FIELDS` 里已有的 `values` 机制，校验在 `resolveConfig` 阶段完成：拼错的模式会在 `apply` 之前被 cordis 的 `ValidationError` 拒绝，不会静默落成默认值。这与 `style` 的处理一致。
+
+为什么默认关闭要写在注释里、而不只是写在文档里：下一个人读 `apply` 时最想不通的就是「链路明明写好了，为什么不接」。理由放在那里——**能力不可见时不该消耗模型调用**。
+
+### 18.7 真机复跑：A/B 两组，同一套输入
+
+两组用同一条软失败用例、同一台机器、同一个 profile、同一份构建，唯一差别是 `repair` 的取值。代理覆盖件把 provider 的 `baseURL` 指到 `127.0.0.1:3199`，脚本逐条落盘请求；探针插件声明与 `dil-plugin` 相同（`inject: ['tools']`），在 `turn/end` 上记一条读数，并通过 `requestRepair` 发一次 `PROBE-CONTROL-n` 对照请求。
+
+| 轮次 | 配置 | 用户消息标记 | 修复请求 | 对照请求 |
+| --- | --- | --- | --- | --- |
+| A | `--patch repair4-overlay-on.yml`（`repair: 'on'`） | `SOFT4Amwqkr34d` | **1 次，878 字节，15:40:27.063Z** | 1 次，346 字节 |
+| B | 无覆盖件（默认 `off`） | `SOFT4Bmwqksw7w` | **0 次**（观察窗口 60 秒） | 1 次，346 字节 |
+
+A 轮代理日志里 9 条记录，按时间：主回复 51 675 字节（`msgs=6, tools=33`）、会话标题 1 184 字节、**修复 878 字节（`msgs=2, tools=0`）**、对照 346 字节。修复请求的 `firstUser` 逐字是（JSON 字符串，`\n` 保留原样）：
+
+````
+你刚才的回答里有 DIL 块没能按原意渲染。请只修 DIL 的写法，不要改变它想表达的内容。\n\n## 你的这条回答\n```dil\nSOFT4Amwqkr34d\n## 软失败探针\n\n<box border radius="lg" padding={4} gap={3}>\n  <title size="xl">软失败</title>\n  <statRoww items={[{label:"值", value: 1}]}/>\n</box>\n```\n\n## 渲染器报的问题\n- 第 1 个 ```dil 块：unknown component <statRoww>\n\n## 要求\n只输出修正后的那一个块的内容，放在一个 ```dil 围栏里。\n不要重写散文，不要改动其它块，不要解释。
+````
+
+这段是**反查**而不是搜关键词：`unknown component <statRoww>` 由 `planRepair` 检查这一轮的真实回复得出，脚本从头到尾没有写过这个句式；首句同样由 `chain.js` 的 `buildRepairPrompt` 拼出。第 16.10 节的两条方法教训在这一轮继续适用。
+
+B 轮代理日志 7 条记录，没有一条命中首句。同一时刻的两个读数是这次判定的关键：
+
+| 读数 | A | B | 说明 |
+| --- | --- | --- | --- |
+| 探针 `turn/end` 次数 | 1 | 1 | 两轮都走到了触发点 |
+| 探针对照请求结果 | `string length 2` | `string length 2` | 两轮 `ctx.llm` 都通，答复是 `OK` |
+| 修复请求 | 1 | 0 | 唯一变量是 `repair` |
+
+**这组 A/B 的意义在于排除法**：`turn/end` 到了、`ctx.llm` 通了、同一条代码路径的对照请求发出去了——B 轮缺的那一次请求只可能是插件自己不发。第 16 节曾经只能从「页面没变、代理没请求」推断，而那时链本身是坏的；这一轮链是好的，所以「没有请求」是开关的结果。
+
+页面侧两轮一致，也都与第 17 节一致：
+
+| 项 | A | B |
+| --- | --- | --- |
+| `.dil-fence` 卡数 | 1 | 1 |
+| `pre > code` 数 | 0 | 0 |
+| 卡内是否含 `statRoww` 降级文案 | 是 | 是 |
+
+即：A 轮修了、模型也回了修复版，页面仍然画降级文本。这正是本节要终止的状态——花钱不出效果。
+
+### 18.8 要打通这条通道，缺的是上游的一个决定
+
+节点已经数清楚了，缺的不是实现技巧：
+
+1. **写端**：需要一个第三方插件可用的「写一条 ignorable 记录」的入口。可以是 `appendPluginRecord` 对外开放（配合 `PluginRecordMap` 的模块合并），也可以是 `Session.append` 接受一个显式的 `ignorable` 参数。两条路都要 DSH 决定谁有权写。
+2. **读端**：已经有——`scope: 'session'` 的槽拿到 `useProjection`，`ctx.sessionProjections` 注册纯折叠单元，推送跟着事件走。
+3. **匹配**：已经有——`repairRecords({ code, meta, lang })` 与 `latestSource`，且两侧共用同一份策略（`repair/chain.js`）。
+
+写端一旦开放，本仓库要补的是：宿主在 `coordinator` 判成功时 append 一条记录；宿主注册一个投影单元把记录折进状态；客户端 `apply` 里用 `useProjection` 的结果调用 `setRepairRecords`。三处都不大，且本轮已经把接口和语义固定下来了。
+
+在那之前，`repair: 'on'` 保留但默认关闭。这不是「没做完」，是「做完的那一段不该按全价计费」。
+
+### 18.9 这一节没有做什么
+
+- 没有调用 `appendPluginRecord`，没有往任何真实会话里写事件。
+- 没有改 DSH 安装；asar 只做只读解析，解出物在 `%TEMP%\dil-asar\out`。
+- 没有为绕过限制去建旁路：没有注册自定义 HTTP 路由，没有轮询端点，没有写临时文件供页面读取，没有按时间戳猜记录。`shipped web-server` 确实允许插件注册 handler 并「hold the response open, e.g. SSE」（`docs/subsystems/web-server.md:22-23`），那是一条自己发明、自己鉴权、自己维护生命周期的私有通道，属于本节明确不做的事。
+- 没有验证 hard 用例（第 16.4 节的架构判断不变）、没有验证 k=2 在宿主里的上限。
+- 3099 与 3199 每轮结束确认释放，两轮脚本均记录 `portReleased` / `proxyReleased` 为 `true`。
+
+### 18.10 这一节的方法教训
+
+**其一，判断「通道不存在」要比判断「代码没写」多问一层。**第 17 节写「两者之间没有任何现成通道」，方向对但结论太粗：会话日志本身就是那条通道，缺的是写权。把「没有通道」换成「有一扇门，锁在谁手上，钥匙为什么不给我们」，结论没变，落点从「设计新通道」变成「向上游要一个决定」，这才是一个能被别人接手的判断。
+
+**其二，A/B 只有在同一套输入下才有意义。**这一轮两组的用户消息只差标记，其他完全一致；探针在读数的同时发一次对照请求，把「链路可用」和「开关关闭」分成两个可分别观测的事实。上一轮只能说「没请求」，这一轮能说「这条链在不该发的时候没发」。

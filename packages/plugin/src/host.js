@@ -52,6 +52,20 @@ export const STYLES = Object.freeze(['soft', 'neo', 'glass', 'lively'])
 export const DEFAULT_STYLE = 'soft'
 
 /**
+ * Whether the repair chain may spend a model call on a block that did not render.
+ *
+ * `off` is the default, and it is a product decision rather than a cautious
+ * default: the fixed text is produced in this process and has no way back to the
+ * page, so every request buys a model call and changes nothing the reader sees.
+ * docs/profile-test.md §18 records what closes that path and what a host would
+ * have to own before `on` is worth switching on.
+ */
+export const REPAIR_MODES = Object.freeze(['off', 'on'])
+
+/** The repair mode used when the configuration names none. */
+export const DEFAULT_REPAIR = 'off'
+
+/**
  * The `globalThis` key this plugin's configuration is published under.
  *
  * The browser half is started by `loader.create({ name })` with no config
@@ -88,7 +102,7 @@ export function publishedConfig(config) {
   return { enabled: given.enabled !== false, style }
 }
 
-/** The two fields the settings form asks for, in one place. */
+/** The fields the settings form asks for, in one place. */
 const CONFIG_FIELDS = [
   {
     name: 'enabled',
@@ -102,6 +116,15 @@ const CONFIG_FIELDS = [
     values: [...STYLES],
     default: DEFAULT_STYLE,
     description: 'The visual language for every card. Global, not per session.',
+  },
+  {
+    name: 'repair',
+    type: 'string',
+    values: [...REPAIR_MODES],
+    default: DEFAULT_REPAIR,
+    description: 'Ask the model to re-settle a DIL block that did not render. Off by default: '
+      + 'the repaired text cannot reach the page yet, so a request costs a model call and changes '
+      + 'nothing the reader sees (docs/profile-test.md §18).',
   },
 ]
 
@@ -545,16 +568,25 @@ export function publishConfig(ctx, config) {
 }
 
 /**
- * Register the read-only inspection tool, and — when the host offers a Session
- * event feed — the repair chain that runs after a turn ends.
+ * Register the read-only inspection tool, and — when the configuration asks for
+ * it and the host offers a Session event feed — the repair chain that runs after
+ * a turn ends.
  *
  * The tool takes no DIL argument on purpose: were it to accept source, the
  * model would have to copy a fence into a JSON string and escape it, and a
  * broken escape would read as a broken document. The tool reads the reply.
+ *
+ * The repair chain is off unless `repair: 'on'`. Off is not a cautious default:
+ * a repair produces a fixed card in this process and has no channel to the page,
+ * so every request costs one auxiliary model call and leaves the reader with the
+ * same degraded card. The chain keeps its tests and its `on` mode because the
+ * missing piece is a transport, not the logic — see docs/profile-test.md §18 for
+ * what exactly is missing and why no supported channel exists today.
  * @param {object} ctx - host context carrying the tool registry, and optionally
  *   `on` (the Cordis event feed) plus `llm` and `repairRoute` for repairs.
  * @param {object} [config] - the validated global configuration. Its `style`
- *   is what the browser half reads; this half only forwards it.
+ *   is what the browser half reads; this half only forwards it. `repair` decides
+ *   whether the chain is wired at all.
  */
 export function apply(ctx, config) {
   publishConfig(ctx, config)
@@ -602,8 +634,14 @@ export function apply(ctx, config) {
     },
   })
 
-  /* The repair chain is optional: a host with no event feed (a test harness, a
-   * profile without sessions) keeps the read-only checker and nothing else. */
+  /* Off is the default and it returns here, before the chain exists: no trigger,
+   * no `session/event` subscription, and therefore no request. A profile that
+   * never names `repair` pays nothing for a capability it cannot observe. */
+  const effective = config !== undefined && config !== null && typeof config === 'object' ? config : {}
+  if (effective.repair !== 'on') return undefined
+
+  /* On, but a host with no event feed (a test harness, a profile without
+   * sessions) still keeps the read-only checker and nothing else. */
   const chain = createRepair(ctx)
   if (typeof ctx.on !== 'function') return chain
   ctx.on('session/event', (_session, event) => {

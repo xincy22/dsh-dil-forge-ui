@@ -822,7 +822,7 @@ test('the whole loop: a turn ends, the model is asked, the fence renders the fix
       { type: 'turn/end', data: { turn: 1 } },
     ],
   }
-  applyHost(ctx)
+  applyHost(ctx, { repair: 'on' })
   /* The Host publishes its config for the page, and listens for the turn end. */
   assert.deepEqual(ctx.listeners.map((entry) => entry.name), ['webserver/index-inject', 'session/event'])
 
@@ -897,7 +897,7 @@ test('a Host started on a gated context still repairs a soft block', async () =>
       { type: 'turn/end', data: { turn: 1 } },
     ],
   }
-  applyHost(ctx)
+  applyHost(ctx, { repair: 'on' })
   await ctx.listeners.find((entry) => entry.name === 'session/event').listener(session, { type: 'turn/end', data: { turn: 1 } })
   await new Promise((resolve) => setTimeout(resolve, 30))
   assert.equal(calls.length, 1, 'the repair request never reached the gated ctx.llm')
@@ -953,9 +953,67 @@ test('no route means no repair, and the card keeps the model text', async () => 
       { type: 'turn/end', data: { turn: 1 } },
     ],
   }
-  applyHost(ctx)
+  applyHost(ctx, { repair: 'on' })
   await ctx.listeners.find((entry) => entry.name === 'session/event').listener(session, { type: 'turn/end', data: { turn: 1 } })
   await new Promise((resolve) => setTimeout(resolve, 20))
   const record = repairObserver.recent(1)[0]
   assert.equal(record.ok, false, 'a repair succeeded with no route to ask')
+})
+
+/* ---- the switch that decides whether a turn end costs a model call ---- */
+
+/**
+ * A turn end that every other test in this file proves triggers a request.
+ *
+ * The point of the two tests below is the pair: the same session, the same
+ * `ctx.llm`, the same turn end — and the only difference is the configuration.
+ * Holding everything else fixed is what makes "off" mean the request is gone
+ * rather than that the session was quiet.
+ */
+function repairingSession(calls) {
+  return {
+    id: 'session-switch',
+    requestContext: () => ({ provider: 'deepseek', model: 'deepseek-chat' }),
+    snapshotEvents: () => [
+      { type: 'assistant/message', data: { turn: 1, message: { content: [{ type: 'text', text: replyOf('<statRoww/>') }] } } },
+      { type: 'turn/end', data: { turn: 1 } },
+    ],
+  }
+}
+
+test('the default configuration subscribes to nothing and spends no request', async () => {
+  const calls = []
+  const ctx = hostContext({ llm: fakeLlm(FENCE + 'dil\n<statRow/>\n' + FENCE, calls) })
+  const before = repairObserver.size
+  applyHost(ctx)
+
+  assert.deepEqual(ctx.listeners.map((entry) => entry.name), ['webserver/index-inject'],
+    'the default config still subscribed to the Session feed')
+  assert.equal(ctx.registered.length, 1, 'the checker must register whatever the repair mode is')
+
+  /* Even if a turn end were delivered through some other route, nothing is
+   * listening; the assertion above is the mechanism, this is the consequence. */
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.equal(calls.length, 0, 'a request was made with the chain off')
+  assert.equal(repairObserver.size, before, 'the chain ran with the chain off')
+})
+
+test('repair: on wires the same turn end to exactly one request', async () => {
+  const calls = []
+  const ctx = hostContext({ llm: fakeLlm(FENCE + 'dil\n<statRow/>\n' + FENCE, calls) })
+  const session = repairingSession(calls)
+  applyHost(ctx, { repair: 'on' })
+  assert.deepEqual(ctx.listeners.map((entry) => entry.name), ['webserver/index-inject', 'session/event'])
+  await ctx.listeners.find((entry) => entry.name === 'session/event').listener(session, { type: 'turn/end', data: { turn: 1 } })
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  assert.equal(calls.length, 1, 'repair: on did not reach ctx.llm')
+})
+
+test('an unknown repair mode cannot arrive through Config, and a missing one cannot enable it', () => {
+  /* Config rejects the value before apply runs, so this is the second line: a
+   * caller that constructs the config object by hand still gets "off". */
+  const calls = []
+  const ctx = hostContext({ llm: fakeLlm('x', calls) })
+  applyHost(ctx, { repair: 'yes' })
+  assert.deepEqual(ctx.listeners.map((entry) => entry.name), ['webserver/index-inject'])
 })

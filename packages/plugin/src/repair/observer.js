@@ -3,10 +3,13 @@
  *
  * spec/repair.md 第 69 行 asks for one record per attempt: which block, which
  * diagnostic codes, the attempt number, how long it took and whether it worked.
- * Nothing reads it but a human, and it is not a fact the session should carry,
- * so it is deliberately not a Session event: `appendPluginRecord` is reserved to
- * \`packages/experimental/\` upstream, and asking for that door for an optional
- * diagnostic would widen the plugin's write surface for no product reason.
+ * Nothing reads it but a human, and it is deliberately not a Session event:
+ * the only writer of an `ignorable` session event is `appendPluginRecord`,
+ * which `@deepseek-ai/dsh-session` restricts to `packages/experimental/`
+ * packages and tells out-of-repo plugins not to call (docs/profile-test.md §18
+ * records the file and line). The marker is the point: a reader skips a type it
+ * does not know only when the event carries it, and the persistence read path
+ * refuses the whole log when it meets an unmarked one.
  *
  * The default sink is a bounded in-process ring. It is deliberately small and
  * bounded because a long session repairs many blocks, and an unbounded array

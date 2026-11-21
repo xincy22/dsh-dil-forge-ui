@@ -20,7 +20,9 @@ import assert from 'node:assert/strict'
 import { stat } from 'node:fs/promises'
 import test from 'node:test'
 
-import { Config, DEFAULT_STYLE, STYLES, CONFIG_GLOBAL, apply as applyHost, inject, name } from '../src/host.js'
+import {
+  Config, DEFAULT_REPAIR, DEFAULT_STYLE, REPAIR_MODES, STYLES, CONFIG_GLOBAL, apply as applyHost, inject, name,
+} from '../src/host.js'
 
 /* ------------------------------------------------------------------ *
  * cordis, transcribed
@@ -121,7 +123,7 @@ test('Config is a Standard Schema, not a bare JSON Schema', () => {
 })
 
 test('validate fills the defaults for an absent config', () => {
-  const expected = { value: { enabled: true, style: DEFAULT_STYLE } }
+  const expected = { value: { enabled: true, style: DEFAULT_STYLE, repair: DEFAULT_REPAIR } }
   assert.deepEqual(Config['~standard'].validate(undefined), expected)
   assert.deepEqual(Config['~standard'].validate(null), expected)
   assert.deepEqual(Config['~standard'].validate({}), expected)
@@ -129,12 +131,39 @@ test('validate fills the defaults for an absent config', () => {
 
 test('validate keeps what it was given and reports it under value', () => {
   assert.deepEqual(Config['~standard'].validate({ style: 'glass' }), {
-    value: { enabled: true, style: 'glass' },
+    value: { enabled: true, style: 'glass', repair: DEFAULT_REPAIR },
   })
-  assert.deepEqual(Config['~standard'].validate({ enabled: false, style: 'neo' }).value, {
+  assert.deepEqual(Config['~standard'].validate({ enabled: false, style: 'neo', repair: 'on' }).value, {
     enabled: false,
     style: 'neo',
+    repair: 'on',
   })
+})
+
+test('repair is a closed set that defaults to off', () => {
+  /* The default is the product decision: the repaired text has no channel to the
+   * page, so a request would cost a model call and change nothing. The set is
+   * closed for the same reason the styles are — a misspelling must not silently
+   * become a mode that spends calls. */
+  assert.equal(DEFAULT_REPAIR, 'off')
+  assert.deepEqual([...REPAIR_MODES], ['off', 'on'])
+  for (const mode of REPAIR_MODES) {
+    assert.deepEqual(Config['~standard'].validate({ repair: mode }).value.repair, mode)
+  }
+  const wrong = Config['~standard'].validate({ repair: 'yes' })
+  assert.equal(Array.isArray(wrong.issues), true)
+  assert.deepEqual(wrong.issues[0].path, ['repair'])
+  assert.match(wrong.issues[0].message, /off, on/)
+})
+
+test('the page is told the style, not the repair mode', () => {
+  /* The browser half has nothing to do with repairs, and the injected global is
+   * read by every page render. Publishing a Host-only switch there would invite
+   * the client to branch on a decision that is not its own. */
+  const { ctx } = mount({ style: 'neo', repair: 'on' })
+  const table = []
+  ctx.find('webserver/index-inject')[0].listener(table)
+  assert.deepEqual(table[0].value, { enabled: true, style: 'neo' })
 })
 
 test('validate answers issues instead of throwing on bad input', () => {
@@ -176,7 +205,8 @@ test('validate is synchronous: cordis throws on anything thenable', () => {
 test('the Host mounts through cordis: resolveConfig, then apply, then the injection', () => {
   const { ctx, resolved } = mount({ style: 'glass' })
 
-  assert.deepEqual(resolved, { enabled: true, style: 'glass' }, 'apply was handed something other than the validated config')
+  assert.deepEqual(resolved, { enabled: true, style: 'glass', repair: DEFAULT_REPAIR },
+    'apply was handed something other than the validated config')
 
   assert.equal(ctx.tools.length, 1, 'apply never registered the dil_check tool, so the fiber did not run')
   assert.equal(ctx.tools[0].name, 'dil_check')
@@ -253,7 +283,7 @@ test('the built Host bundle mounts through cordis too', async (t) => {
   assert.equal(typeof plugin.Config['~standard'].validate, 'function', 'the built bundle ships a Config cordis cannot read')
 
   const config = resolveConfig(runtimeFor(plugin), { style: 'glass' })
-  assert.deepEqual(config, { enabled: true, style: 'glass' })
+  assert.deepEqual(config, { enabled: true, style: 'glass', repair: DEFAULT_REPAIR })
 
   const ctx = recorder()
   plugin.apply(ctx.context, config)
