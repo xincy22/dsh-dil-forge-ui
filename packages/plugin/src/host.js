@@ -100,8 +100,16 @@ const CONFIG_FIELDS = [
   },
 ]
 
-/** The config schema as JSON Schema, for the DSH settings form and for readers. */
-export const CONFIG_JSON_SCHEMA = {
+/**
+ * The same two fields as plain JSON Schema.
+ *
+ * This is documentation, and a fallback for any consumer that understands JSON
+ * Schema. It is not what activates the plugin: DSH's own config-schema
+ * collection accepts native Schemastery only and reports every other shape as
+ * `unsupported`, so this object was never read there either. cordis reads
+ * `Config['~standard']` below, and nothing else.
+ */
+const CONFIG_JSON_SCHEMA = {
   type: 'object',
   properties: Object.fromEntries(CONFIG_FIELDS.map((field) => [field.name, field.type === 'string'
     ? { type: 'string', enum: [...field.values], default: field.default, description: field.description }
@@ -109,9 +117,14 @@ export const CONFIG_JSON_SCHEMA = {
   additionalProperties: false,
 }
 
-/** One issue in the shape cordis reads: a message, and the path it happened at. */
+/**
+ * One issue in the shape cordis reads: a message, and the path it happened at.
+ *
+ * The path is omitted at the root, because cordis renders it with
+ * `path.join('.')` and an empty array would print "(at )".
+ */
 function issue(message, path) {
-  return { message, path }
+  return path === undefined ? { message } : { message, path }
 }
 
 /**
@@ -120,7 +133,10 @@ function issue(message, path) {
  * The defaults are filled in, so a row that names nothing is the same object as
  * an unconfigured one; a wrong value produces an issue naming the field instead
  * of falling back, because a misspelled style that silently became `soft` is
- * indistinguishable from a style that never shipped.
+ * indistinguishable from a style that never shipped. Unknown keys are rejected
+ * for the same reason, and because the schema this replaces already declared
+ * `additionalProperties: false`. Schemastery - what DSH's own plugins use - lets
+ * unknown keys through, so this is deliberately the stricter of the two.
  *
  * Always synchronous - see the `~standard` property below for why that is a
  * requirement rather than a preference.
@@ -128,7 +144,7 @@ function issue(message, path) {
 function validateConfig(value) {
   if (value === undefined || value === null) value = {}
   if (typeof value !== 'object' || Array.isArray(value)) {
-    return { issues: [issue('expected an object, got ' + (Array.isArray(value) ? 'an array' : typeof value), [])] }
+    return { issues: [issue('expected an object, got ' + (Array.isArray(value) ? 'an array' : typeof value))] }
   }
   const known = new Set(CONFIG_FIELDS.map((field) => field.name))
   const issues = []

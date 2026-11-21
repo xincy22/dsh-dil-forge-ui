@@ -712,6 +712,290 @@ CDP 链路（连接、取值、截图、控制台捕获）与被测应用是两�
 
 注入页面执行的探针如果用字符串拼接生成，一个漏掉的引号会让页面抛 `SyntaxError`，而脚本只会报「查不到元素」，看起来像页面没问题。把探针写成 `.js` 文件，先 `node --check` 校验，再整体读进来交给 `Runtime.evaluate`。
 
-### 12.6 结果写到临时目录，结论才进仓库
+### 12.6 探针必须绑在它要测的那一个元素上
+
+这一条先写失败的样子，因为它的教训比任何成功的经验都硬。
+
+**失败的样子。** 每轮验证都在同一个会话里追加消息，页面上于是累积了多张卡片。当时的两个探针各写各的：盒子探针取「视口里第一个 `.dil-range`」，读数探针取 `document.querySelector('.dil-range')`，也就是第一张卡的。拖拽落在其中一张卡上，读数读的是另一张，结果恒为「值没变」。
+
+这个错误的方向是**双向**的：
+
+- 修复其实已经生效，却报成「没修好」；
+- 反向同样成立——一次真实的回归，也可能因为拖拽恰好落在一张能动的卡上而被报成「修好了」。
+
+两次读到的数字都很像真的，因为两张卡确实都是正常渲染的卡片。区别只在「读的是哪一张」，而这一点在结果里看不出来。
+
+**做法。** 一个动作只针对一个元素，取元素与读结果必须来自同一个引用。多卡页面里按「本轮新增的那一张」定位，而不是按 DOM 顺序取第一个：
+
+```js
+const cards = [...document.querySelectorAll('.dil-fence')]
+const card = cards[cards.length - 1]   // 本轮的新卡，历史卡片留在页面上
+const range = card.querySelector('.dil-range')
+```
+
+并且坐标类交互（CDP 的鼠标事件）用的是**视口坐标**，元素在折叠线以下时点到的完全是别处，所以动鼠标之前先 `scrollIntoView`，再读 `getBoundingClientRect()`。
+
+**判据。** 一次交互是否生效，要看三个层面同时变化，而不只是 DOM 的值：控件自身的值、界面上显示该值的文本、由该值算出来的其他数字。只变一个，说明链路在某处断了。
+
+### 12.7 结果写到临时目录，结论才进仓库
 
 每轮的截图、JSON、日志都留在系统临时目录；仓库里只写结论性的 Markdown 与最终要留档的图片。中途把机器可读结果写进 `docs/` 会污染工作区，也容易和别人的改动混在一起。
+
+## 13. 复验（2026-11-21 20:48）：滑块已修复，主题被 Config 校验阻塞
+
+### 13.1 被测对象
+
+```
+commit      e2a11ea fix(client): resolve handler ids while the batch is decoded
+client.js   358 179 字节
+sha256      324ad03625578c703c556394b5ad77bac2d33ece5bfe8a63bfe2a29bb894d3d0
+lib/index.js 39 663 字节
+fresh       true（staleBy 0）
+```
+
+与第 11 节的 357 065 字节 / `1be8b0f6…da8f` 不同，是新的构建。dil-test profile 通过 junction 读到同一份文件，磁盘与 profile 两侧的字节数与 sha256 一致。
+
+### 13.2 本轮修复内容
+
+两件事，对应第 11.4 与 11.5 记录的两个缺陷：
+
+1. **交互失效**：`decodeBatch` 增加第三个参数承载解析器，`renderBatch` 把它传下去，`client.js` 两处解码点都带上。
+2. **主题失效**：`host.js` 通过 `webserver/index-inject` 发布 `__DIL_PLUGIN_CONFIG__`，client 读取它。
+
+### 13.3 主结论：交互已修复，且证明是运行时重算
+
+四套风格各跑一轮，滑块全部可用，控制台全部干净。
+
+| 风格 | 卡片 | dataStyle | 滑块 | 座位数 | 年费 | 控制台 |
+| --- | --- | --- | --- | --- | --- | --- |
+| soft | card | soft | 通过 | 8 → 43 | 2 784 → 14 964 | 0 / 0 / 0 |
+| neo | card | soft | 通过 | 8 → 43 | 2 784 → 14 964 | 0 / 0 / 0 |
+| glass | card | soft | 通过 | 8 → 43 | 2 784 → 14 964 | 0 / 0 / 0 |
+| lively | card | soft | 通过 | 8 → 43 | 2 784 → 14 964 | 0 / 0 / 0 |
+
+三个层面同时变化，不是只改了 DOM 上的值：
+
+- 控件自身：`input[type=range]` 的 `value` 从 `8` 变成 `43`；
+- 显示文本：`.dil-slider-value` 从 `8 人` 变成 `43 人`；
+- 派生数字：指标卡「年费 (USD)」从 `2784` 变成 `14964`（另两格是源文件里的字面量 `348`，按设计不变，见 13.4）。
+
+### 13.4 算式核对：数值来自本地重算，不是界面写死
+
+`docs/demo.dil` 里年费的表达式是 `seats * 29 * 12`，而 `29 × 12 = 348` 正好是每人每年的费用，所以「年费」也可以写成 `seats × 348`。两式必然同值：
+
+```
+43 × 348    = 14 964
+43 × 29 × 12 = 14 964
+8 × 29 × 12  =  2 784   （拖动前）
+```
+
+与实测的 `8 人 / 2784` → `43 人 / 14964` 逐项对得上。**这说明拖动之后价格是在浏览器内重新算出来的，而不是把显示数字换掉。** 第 11.4 节记录的那条「handler 在解码阶段丢失」的缺陷，已经从根上消除。
+
+需要一并记住的是：`demo.dil` 的三格指标里，只有第一格「年费 (USD)」绑定表达式 `yearly`；另两格「人均年费」「月均」在源文件里就是字面量 `348`，**不随座位数变化**。实测里它们始终停在 `348`，是正确行为，不是没刷新。判据因此只看第一格：数字变了不算数，必须同时满足「拖动后值变」与「第一格数字等于新座位数乘以 348」。
+
+### 13.5 主题仍未生效：阻塞点已定到一行
+
+四轮 `dataStyle` 全部是 `soft`，页面里 `__DIL_PLUGIN_CONFIG__` 不存在。
+
+**根因。** 启动 dil-test 时 stderr 第一条就是：
+
+```
+dsh: warning: 1 entry did not activate
+dil-plugin (dil-plugin): TypeError: Cannot read properties of undefined (reading 'validate')
+    at resolveConfig (.../@deepseek-ai/cordis/lib/index.js:246:45)
+    at Fiber.resolveConfig (.../cordis/lib/index.js:666:24)
+    at file:///C:/Users/xincy/.dsh/profiles/dil-test/#dil-plugin
+```
+
+cordis 的解析器要求插件 `Config` 是 Standard Schema：
+
+```js
+function resolveConfig(runtime, config) {
+  if (!runtime.Config) return config
+  const result = runtime.Config['~standard'].validate(config)
+  ...
+}
+```
+
+而 `host.js` 导出的 `Config` 是普通 JSON Schema 对象，没有 `~standard`，于是 `.validate` 抛错，**整个 dil-plugin host fiber 不激活**。`apply` 的第一行就是 `publishConfig(ctx, config)`，所以监听从未注册，页面拿不到配置，client 停在默认 `soft`。
+
+**旁证：`dil_check` 也不可用。** 工具注册同样写在 `apply` 里。实测在该 profile 里没有 `dil_check`，启动日志里 dil-plugin 只有失败那一条记录。这与「fiber 未激活」一致；如果 `dil_check` 能调，反而说明上面的判断有误。
+
+**隔离验证。** 用一个记录型假 ctx 直接调用真实的 `apply`（绕开 cordis 的配置校验），监听注册与行为都是对的：
+
+```
+listeners registered: webserver/index-inject, session/event
+after calling the listener, table: [{ kind: 'global', name: '__DIL_PLUGIN_CONFIG__', value: { enabled: true, style: 'glass' } }]
+```
+
+即：**逻辑正确，只差 Config 声明这一道门。** 修好 `Config` 之后 `publishConfig` 会正常注册，主题应当随之生效，届时需按第 12.3 节的三道门槛重新构建并复验。
+
+### 13.6 本轮检验了什么、没检验什么
+
+| 项目 | 结论 |
+| --- | --- |
+| 围栏渲染成卡片 | 通过（四轮） |
+| 控制台零错误零异常 | 通过（四轮） |
+| 滑块交互与价格重算 | 通过（四轮） |
+| 四套主题切换 | **未通过**，阻塞于 Config 校验 |
+| `dil_check` 工具 | **不可用**，与主题同一根因 |
+
+### 13.7 本次验证的边界
+
+- 未修改 `packages/` 下任何源码，未修改 profile 配置。
+- 四套风格的切换全部通过临时 `--patch` 覆盖件完成。
+- acp / desktop / ds-bot / headless / qqbot / web 六个既有 profile 未触碰。
+- 每轮结束确认 3099 端口释放，无残留进程。
+- 机器可读的中间结果留在系统临时目录。
+
+## 14. 测试层与宿主层之间已知的三处断层
+
+这一节记的是同一类问题的三个实例：**测试全绿，宿主里却不成立**。它们不是某条用例写错，而是测试层的模拟与真实宿主的运行环境之间存在缝隙。分两栏，因为两栏的解决办法不同。
+
+### 14.1 模拟不够真（靠提高保真度解决）
+
+**① 假 `h` 工厂不校验 React 契约。**
+
+渲染层的单元测试用一个假的元素工厂驱动，工厂把 `(tag, props, kids)` 原样收下，于是 React 真实会拒绝的东西它照单全收——例如给 `input` 传一个空数组作为 children。139 个测试因此全绿，卡片却在第一帧崩溃（第 10 节）。
+
+解决办法：用 `react-dom/server` 的 `renderToStaticMarkup` 真渲染一遍，让 React 自己当裁判。`packages/plugin/test/react-contract.test.mjs` 补上了这一层，并遍历全部 66 个组件。
+
+**② cordis 的 Config 校验在模块之外。**
+
+插件的 `apply` 与 `Config` 在模块测试里可以直接调用、直接断言，但真实宿主在调用 `apply` 之前还会先用 `Config` 做一次 schema 校验。那一步不在任何模块测试里，所以 `Config` 声明不合规时，测试照旧全绿，而宿主里 `apply` 从头到尾没有执行（第 13.5 节）。
+
+解决办法：测试里按宿主的契约调用一次——校验 `Config` 是否满足 Standard Schema，再调用 `apply`。这仍是模拟，但比「直接调用 apply」真一层。
+
+### 14.2 契约只在真实宿主里成立（只能靠实测）
+
+**③ `webserver/index-inject` 事件会不会来。**
+
+用一个记录型假 ctx 手动触发监听，可以验证「事件来了之后我把行推对了」——第 13.5 节就是这么做的，也拿到了正确结果。但它验证不了另一半：**真实宿主会不会发出这个事件、什么时候发、发的时候插件是否已经注册了监听。**
+
+这一栏与前两条性质不同。前两条可以靠提高模拟保真度收敛；这一条不行——事件由宿主在渲染页面时触发，模块测试里没有宿主，也就没有事件。唯一可靠的验证是真机实测：起一次真实服务，看页面里那个全局量是否存在。
+
+同理适用于其它「宿主在某个时机调用插件」的契约：工具是否真的注册成功、`ctx.llm` 与 `sessions` 是否真的注入、client 半体的 `apply` 是否真的被调用。这些的正确性证据只能来自运行中的宿主，不能来自模块测试。
+
+### 14.3 写测试时怎么用这三条
+
+新增一个模块时，按下面三问检查，而不是只看测试是否全绿：
+
+1. 这个模块依赖的第三方库有没有「真实环境才检查」的规则？有就让它真跑一遍（对应 ①）。
+2. 宿主在调用我的代码之前或之后，会不会还有一步我没在测试里做？有就补一步（对应 ②）。
+3. 我的代码依赖宿主「在某个时机通知我」吗？是的话，模块测试只能验证收到通知之后的正确性，收到之前的一半必须留给真机实测，并写进验证记录（对应 ③）。
+
+## 15. 复验（2026-11-21 21:05）：host 半体首次挂载，四套主题全部生效
+
+### 15.1 被测对象
+
+```
+commit      2e5f967 fix(config): make Config a Standard Schema so the host fiber mounts
+client.js   358 179 字节  sha256 324ad036…894d3d0（未变）
+lib/index.js 41 657 字节（上一轮 39 663，本轮 +1 994）
+fresh       true（staleBy 0）
+```
+
+注意这一轮 **client 半体没变，变的是 host**。这也决定了验收重点：不是前端渲染，而是 host fiber 是否真的挂载。
+
+### 15.2 主结论：host 半体第一次真正运行
+
+三条独立证据，按可靠性从高到低。
+
+**① 启动不再报警。** 上一轮 stderr 第一条是 `dsh: warning: 1 entry did not activate` 加 `resolveConfig` 栈；本轮同一条命令：
+
+```
+=== stderr ===
+(stderr empty)
+=== stdout ===
+dsh web: http://127.0.0.1:3099/?token=<redacted>
+```
+
+**② `dil_check` 出现在模型请求头里。** 工具由 host 的 `apply` 注册，它出现即证明 `apply` 执行过。取证方法与假阳性见 15.5。
+
+**③ 页面里出现了配置全局量。** `globalThis.__DIL_PLUGIN_CONFIG__` 从不存在变为存在，它由 `publishConfig` 注册的 `webserver/index-inject` 监听写入。
+
+### 15.3 这次修复的分量：在此之前全是死代码
+
+fiber 不激活时，`host.js` 的 `apply` 一行都没执行过，于是下面这些从落地起就没有运行过一次：
+
+| 能力 | 位置 | 依赖点 |
+| --- | --- | --- |
+| `dil_check` 工具 | `host.js` 的 `ctx.tools.register` | 只在 `apply` 里注册 |
+| 配置发布 | `publishConfig` | 只在 `apply` 首行调用 |
+| 修复链 | `repair/` 八个文件（chain / coordinator / fences / index / levels / observer / sha256 / trigger） | 由 `apply` 里的 `createRepair(ctx)` 建立 |
+| 观测记录 | `repair/observer.js` 的 200 条环形记录 | 由修复链持有 |
+| 会话事件订阅 | `ctx.on('session/event', …)` | 只在 `apply` 里注册 |
+
+也就是说，本轮之前的所有实测——第 10 节的崩溃、第 11 与 13 节的渲染与交互——验证的都只是 **client 半体**。host 半体是这次才第一次参与运行。主题能生效只是其中最表面的一项。
+
+### 15.4 四套主题全部生效
+
+四套风格串行、单端口、每轮独立起停。判定同时要求五项，缺一即 FAIL：
+
+| 风格 | 判定 | 卡片 | `dataStyle` | 配置全局量 | 滑块 | 控制台 |
+| --- | --- | --- | --- | --- | --- | --- |
+| soft | PASS | card | soft | 已发布 | 8→43 | 0 / 0 / 0 |
+| neo | PASS | card | neo | 已发布 | 8→43 | 0 / 0 / 0 |
+| glass | PASS | card | glass | 已发布 | 8→43 | 0 / 0 / 0 |
+| lively | PASS | card | lively | 已发布 | 8→43 | 0 / 0 / 0 |
+
+四轮的 `dataStyle` 各不相同，且与当轮 `--patch` 覆盖件里的 `style` 一一对应。第 11.5 与 13.5 记录的主题失效到此消除。
+
+**关于「配置全局量」的读数。** 不带覆盖件时它是 `{"enabled":true,"style":"soft"}`，那是默认值，**不能**当作主题是否生效的证据。本轮四轮都带覆盖件，判定用的是卡片实际的 `data-dil-style`，与全局量对照。
+
+### 15.5 `dil_check` 的取证：一次真实的假阳性
+
+这一条单独写，因为第一次的取法是错的，而错误的取法看起来完全正确。
+
+**错误取法。** 起服务、跑一轮对话，然后找「最新的 session 文件」解压搜 `dil_check`。结果：
+
+```
+dilCheckInSession: true
+dilCheckOccurrences: 59
+firstHitType: 'tool/ptc-dispatch'
+firstHitSnippet: …（task-23 的任务描述文本，里面讨论的正是 dil_check 这个名字）…
+```
+
+**为什么是假阳性。** 那次命中的不是被测会话，而是**本 agent 自己的会话**——我这一路都在讨论 `dil_check` 这个词，任务描述、报告、代码片段里到处是它。59 次命中全部来自语料本身，没有一次来自工具注册。这就是 12.1 之外的另一类污染：**搜索词与语料同源**。
+
+这份错误结果曾以 `results/dil-check-session.json` 的形式存在（`dilCheckInSession: true`、`dilCheckOccurrences: 59`、`firstHitType: "tool/ptc-dispatch"`）。**它不再作为任何结论的证据**，保留在这里只为说明错误取法长什么样。有效证据是后一份 `results/dil-check-session2.json`，它按唯一标记定位会话后读的 `request/header`。
+
+**正确取法。** 工具不推送到页面，`/api/tools` 一律 404，所以只能从「模型实际收到了什么」入手：
+
+1. 让被测标签页发一条带**唯一标记**的消息（如 `DILCHK7741`）；
+2. 在所有 session 文件里按这个标记反查，定位到真正的被测会话；
+3. 解压该文件，读 `request/header` 事件——它是这一轮发给模型的完整请求头；
+4. 在请求头里找工具 schema。
+
+```json
+{ "name": "dil_check", "description": "Compile the DIL fenced blocks in your latest reply with dil-core …" }
+```
+
+**结论。** 「会话里能搜到某个词」不是证据；「模型在这一轮的请求头里收到了这个工具」才是。判定工具是否注册，要读请求，不要读语料。
+
+### 15.6 回归检查
+
+| 项目 | 结果 |
+| --- | --- |
+| 围栏渲染成卡片 | 四轮通过 |
+| 滑块交互 | 四轮通过，8→43，第一格 2 784→14 964 |
+| 控制台 | 四轮 0 / 0 / 0 |
+| 端口清理 | 每轮释放，无残留进程 |
+
+修 `Config` 没有把渲染或交互弄坏。
+
+### 15.7 本次验证的边界
+
+- 未修改 `packages/` 下任何源码，未修改 profile 配置。
+- 风格切换全部通过临时 `--patch` 覆盖件完成。
+- acp / desktop / ds-bot / headless / qqbot / web 六个既有 profile 未触碰。
+- 机器可读的中间结果留在系统临时目录，仓库只写结论。
+
+### 15.8 三次复验的结论轨迹
+
+| 节 | 被测构建 | 围栏渲染 | 交互 | 主题 | host 半体 |
+| --- | --- | --- | --- | --- | --- |
+| 第 10 节 | 356 453 | 崩溃 | — | — | 未挂载 |
+| 第 11 节 | 357 065 | 通过 | 失效 | 未生效 | 未挂载 |
+| 第 13 节 | 358 179 | 通过 | 通过 | 未生效 | 未挂载 |
+| 第 15 节 | host 41 657 | 通过 | 通过 | 通过 | **已挂载** |

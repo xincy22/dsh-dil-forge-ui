@@ -156,6 +156,8 @@ test('validate answers issues instead of throwing on bad input', () => {
 
   const notAnObject = Config['~standard'].validate('glass')
   assert.equal(Array.isArray(notAnObject.issues), true)
+  /* No path at the root: cordis renders an empty one as "(at )". */
+  assert.equal(notAnObject.issues[0].path, undefined)
 })
 
 test('validate is synchronous: cordis throws on anything thenable', () => {
