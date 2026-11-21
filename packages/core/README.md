@@ -6,11 +6,11 @@ DIL 的核心实现：把一段 DIL 文本编译成可执行的 JavaScript 程�
 
 | 层 | 文件 | 做什么 | 不做什么 |
 | --- | --- | --- | --- |
-| 编译 | `src/scan.js`、`src/catalog.js`、`src/compile.js` | 纯函数：把 DIL 文本降级为程序文本、常量表、诊断与降级 Markdown，并校验属性 | 不求值模型写的表达式，不渲染，不持有状态 |
+| 编译 | `src/scan.js`、`src/catalog/`、`src/parse/`、`src/emit/` | 纯函数：解析出 AST，再降级为程序文本、常量表、诊断与降级 Markdown，并校验属性 | 不求值模型写的表达式，不渲染，不持有状态 |
 | 运行时 | `src/runtime.js`（单独入口）、`src/composite.js` | 无 DOM：jsx 工厂、keyed hook 槽、walk/diff、操作编码 | 不认识 DIL 文本，不做词法或语法分析 |
 | 宿主 | 包外（CLI、DSH 插件） | 把操作流画成真实组件，把 token 映射成颜色与间距 | 不解析 DIL，不自己编译 |
 
-`src/composite.js` 处在编译与运行时之间：它的 DIL 源码由 `compileComposite` 编译（编译层），它的函数体由 `buildComposites` 用沙箱的 `__dil` 与 `DIL` 实例化（运行时的调用方）。
+`src/composite.js` 处在编译与运行时之间：它的 DIL 源码由 `emit/composite.js` 的 `compileComposite` 编译（编译层），它的函数体由 `buildComposites` 用沙箱的 `__dil` 与 `DIL` 实例化（运行时的调用方）。
 
 ## 两个公开 API
 
@@ -21,24 +21,27 @@ DIL 的核心实现：把一段 DIL 文本编译成可执行的 JavaScript 程�
 ## 依赖图
 
 ```
-  scan.js        catalog.js
-      \             /
-       \           /
-        +-- compile.js --+
+  scan.js          catalog/          (catalog 不依赖任何一方)
+      |                |
+      +--> parse/ -----+              (只依赖 scan)
                |
-          composite.js        (只依赖 compile + catalog)
+             emit/                    (只依赖 parse 与 catalog)
                |
-            index.js          (只做再导出)
+          composite.js                (只依赖 emit + catalog)
+               |
+            index.js                  (只做再导出)
 
-  runtime.js  --> worker.js   (独立入口，与上面整条链不相交)
+  runtime.js  --> worker.js           (独立入口，与上面整条链不相交)
 ```
 
-`scan.js` 与 `catalog.js` 不依赖任何模块；`compile.js` 只依赖这两个；`composite.js` 只依赖 `compile.js` 与 `catalog.js`；`index.js` 只做再导出；`runtime.js` 不依赖以上任何一个，`worker.js` 只依赖运行时。
+`scan.js` 与 `catalog/` 不依赖任何模块；`parse/` 只依赖 `scan.js`；`emit/` 只依赖 `parse/` 与 `catalog/`；`composite.js` 只依赖 `emit/` 与 `catalog/`；`index.js` 只做再导出；`runtime.js` 不依赖以上任何一个，`worker.js` 只依赖运行时。
+
+依赖方向单向：`emit` → `parse` → `scan`，`catalog` 独立。`parse/` 不 import 任何 `emit/` 或渲染相关模块，这一条由 `parse/CONTRACTS.md` 的不变式约束。
 
 任何一条导入方向都不允许反向，原因有三条：
 
-1. 编译必须能在没有运行时的地方工作。CLI 只编译不渲染，围栏层在拿到编译产物前不该加载运行时；一旦 `compile.js` 反向依赖 `runtime.js`，这条路径就断了。
-2. Worker 只装得下运行时。沙箱里求值的是已经编好的程序，编译发生在沙箱外；让 `runtime.js` 引入 `compile.js` 会把词法器一并拖进沙箱，也把信任边界扩大到不该扩大的地方。
+1. 编译必须能在没有运行时的地方工作。CLI 只编译不渲染，围栏层在拿到编译产物前不该加载运行时；一旦 `emit/` 反向依赖 `runtime.js`，这条路径就断了。
+2. Worker 只装得下运行时。沙箱里求值的是已经编好的程序，编译发生在沙箱外；让 `runtime.js` 引入 `emit/` 会把词法器一并拖进沙箱，也把信任边界扩大到不该扩大的地方。
 3. 循环会让求值顺序变得不确定。ESM 的循环依赖里，先被求值的一方看到的是尚未初始化的绑定，表现是偶发的 undefined，而在流式渲染中这类失败极难复现。
 
 `index.js` 不导出运行时，正是为了保住第 1 条：`import 'dil-core'` 不会连带加载 `runtime.js`。
@@ -48,7 +51,8 @@ DIL 的核心实现：把一段 DIL 文本编译成可执行的 JavaScript 程�
 | 文件 | 内容 |
 | --- | --- |
 | `src/scan.js` | 词法助手：`readBalanced`、`skipString`、`isBalanced`、`splitTopLevel` |
-| `src/catalog.js` | 组件目录与 token 表，编译校验与提示词共用同一份 |
-| `src/compile.js` | `compileDil`、`compileComposite`、`scanDocument`、`lowerDocument`、`fallbackMarkdown` |
+| `src/catalog/` | 组件目录与 token 表，编译校验与提示词共用同一份；见 `catalog/CONTRACTS.md` |
+| `src/parse/` | 纯解析：字面量、标签、行内 Markdown、块结构、文档降级；入口 `parseDocument`；见 `parse/CONTRACTS.md` |
+| `src/emit/` | 程序生成：语句改写、常量表、节点代码生成、复合组件、诊断；入口 `compileDil`、`compileSummary`、`fallbackMarkdown`、`compileComposite`；见 `emit/CONTRACTS.md` |
 | `src/composite.js` | 四个复合组件的 DIL 源码与 `buildComposites` |
 | `src/index.js` | 包入口，只做再导出 |

@@ -1,7 +1,7 @@
 /**
  * spec/components.json must be the catalog, not a stale copy of it.
  *
- * The file is the readable half of the specification; catalog.js is the
+ * The file is the readable half of the specification; the catalog is the
  * executable half. Drift between them is what makes a spec worthless, so this
  * test regenerates the document through the shipped CLI and compares it with
  * the file on disk.

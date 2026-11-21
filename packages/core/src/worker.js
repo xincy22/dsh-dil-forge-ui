@@ -22,9 +22,10 @@
  */
 export function workerSource(deps) {
   // Dependency order, and every module a caller supplies is included: a
-  // composite compiles its own source with compileComposite, so leaving
-  // compile.js out makes every composite fail to build and reach the page as
-  // an unknown tag.
+  // composite compiles its own source with compileComposite, so leaving the
+  // emit layer out makes every composite fail to build and reach the page as an
+  // unknown tag. `parse`, `emit` and `catalog` are directories; a host flattens
+  // each one's `index.js` together with the parts it imports.
   const order = ['scan', 'catalog', 'parse', 'emit', 'composite', 'ops', 'runtime']
   const parts = []
   for (const name of order) if (deps[name] !== undefined) parts.push(deps[name])

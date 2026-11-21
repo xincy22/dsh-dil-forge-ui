@@ -7,6 +7,7 @@
  * on the element the renderer returns.
  */
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 import { compileDil } from 'dil-core'
@@ -78,3 +79,76 @@ test('an empty chart says so instead of drawing an empty box', async () => {
   walk(painted)
   assert.ok(texts.some((text) => text.includes('no series')), 'an empty chart was silent')
 })
+
+/* ---- the split: the directory still exposes exactly the public surface ---- */
+
+test('render/index.js exports renderBatch, decodeBatch and componentNames', async () => {
+  const module = await import('../src/render/index.js')
+  assert.equal(typeof module.renderBatch, 'function')
+  assert.equal(typeof module.decodeBatch, 'function')
+  assert.equal(typeof module.componentNames, 'function')
+  assert.deepEqual(Object.keys(module).sort(), ['componentNames', 'decodeBatch', 'renderBatch', 'renderNode'])
+})
+
+test('decode.js draws nothing: it imports no drawing module', async () => {
+  const source = await readFile(new URL('../src/render/decode.js', import.meta.url), 'utf8')
+  const imports = [...source.matchAll(/from '([^']+)'/g)].map((match) => match[1])
+  assert.deepEqual(imports, ['dil-core/ops'])
+})
+
+test('a node that declares too small a height gets a visible overflow marker', async () => {
+  const painted = await paint('<board><node id="a" width={200} height={60} title="T"><text>a body line long enough to need more than the sixty pixels the node was given</text></node></board>')
+  const marked = find(painted, (node) => String(node.props.className === undefined ? '' : node.props.className).includes('dil-node-overflow'))
+  assert.equal(marked.length, 1, 'the overflow marker was not drawn')
+})
+
+test('a node whose height fits its content carries no overflow marker', async () => {
+  const painted = await paint('<board><node id="a" width={260} title="T"><text>short</text></node></board>')
+  const marked = find(painted, (node) => String(node.props.className === undefined ? '' : node.props.className).includes('dil-node-overflow'))
+  assert.equal(marked.length, 0, 'a fitting node was marked as overflowing')
+})
+
+test('the same node always estimates the same height', async () => {
+  const { nodeHeight } = await import('../src/render/board/measure.js')
+  const node = { type: 'node', props: { id: 'a' }, children: [
+    { type: 'title', props: {}, children: [] },
+    { type: 'text', props: {}, children: [{ type: '#text', text: 'hello world' }] },
+  ] }
+  const first = nodeHeight(node, 220)
+  const second = nodeHeight(node, 220)
+  assert.deepEqual(first, second)
+  assert.ok(first.height >= 72, 'the estimate fell below the floor')
+})
+
+test('an edge to a node that is not on the board is reported, not swallowed', async () => {
+  const painted = await paint('<board><node id="a" title="A"/><node id="b" title="B"/><edge from="a" to="ghost"/></board>')
+  assert.ok(Array.isArray(painted), 'the board did not render')
+  const reply = await renderWithDiagnostics('<board><node id="a" title="A"/><edge from="a" to="ghost"/></board>')
+  const hit = reply.diagnostics.find((diagnostic) => diagnostic.code === 'unknown_edge_target')
+  assert.ok(hit, 'no unknown_edge_target diagnostic was reported')
+  assert.equal(hit.from, 'a')
+  assert.equal(hit.to, 'ghost')
+})
+
+test('a known edge produces no diagnostic', async () => {
+  const reply = await renderWithDiagnostics('<board><node id="a" title="A"/><node id="b" title="B"/><edge from="a" to="b"/></board>')
+  assert.deepEqual(reply.diagnostics, [])
+})
+
+async function renderWithDiagnostics(source) {
+  const dispose = await installWorkerGlobals(globalThis)
+  try {
+    const { RUNNER_SOURCE } = await import('../src/generated/runner-source.js')
+    const compiled = compileDil(source)
+    const batches = []
+    const channel = createSandbox({ source: RUNNER_SOURCE, onMessage: (m) => { batches.push(m) } })
+    assert.ok(channel !== null, 'no runner')
+    channel.post({ t: 'program', code: compiled.code, constants: compiled.constants })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const batch = batches.find((m) => m.firstRender === true)
+    assert.ok(batch, 'the runner never answered')
+    return renderBatch(batch, { h: H })
+  } finally {
+    dispose()
+  }
+}

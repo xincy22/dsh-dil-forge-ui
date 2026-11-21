@@ -31,7 +31,7 @@
         "client",
         "host",
         "sandbox",
-        "render/index",
+        "render/*",
         "styles"
       ],
       "allow": [
@@ -47,7 +47,7 @@
       "forbid": [
         "cli"
       ],
-      "note": "唯一与宿主对话的一层。围栏进来，编译、求值、渲染全在这里发生；主题、样式、沙箱生命周期都归它。",
+      "note": "唯一与宿主对话的一层。围栏进来，编译、求值、渲染全在这里发生；主题、样式、沙箱生命周期都归它。render 正拆成 decode / board / draw 三组。",
       "contracts": [
         {
           "name": "client.hoc",
@@ -163,17 +163,18 @@
         "h": 600
       },
       "files": [
-        "parse/*",
-        "emit/*",
-        "catalog/*",
+        "catalog/index",
+        "parse/index",
+        "emit/index",
         "layout",
         "runtime",
         "ops",
-        "worker"
+        "worker",
+        "scan"
       ],
       "allow": [],
       "forbid": [],
-      "note": "不依赖任何上层，也不认识渲染。解析产出纯 AST，编译产出纯 JS 程序，布局是纯几何。这层可以被单独拿去用。",
+      "note": "不依赖任何上层，也不认识渲染。parse 产出纯 AST，emit 产出纯 JS 程序，layout 是纯几何。三层单向依赖：emit → parse → scan，catalog 不被任何一方依赖。",
       "contracts": [
         {
           "name": "parseDocument",
@@ -184,7 +185,7 @@
           "summary": "DIL 源码 → 节点树 + 语句 + 诊断。半成品也能解析。",
           "methods": [
             {
-              "sig": "parseDocument(source: string) -> { tree, statements, diagnostics }"
+              "sig": "parseDocument(source: string) -> { children, statements, diagnostics }"
             }
           ],
           "note": "从不抛错，从不执行模型代码，不引用任何渲染概念。"
@@ -224,21 +225,20 @@
               "sig": "layoutWith(name, nodes, edges, options) -> { width, height, positions }"
             }
           ],
-          "note": "引擎签名固定，换引擎不动语法。这条是给将来留的口子。"
+          "note": "引擎签名固定，换引擎不动语法。"
         },
         {
-          "name": "bindings",
+          "name": "flattenRunner",
           "kind": "group",
           "files": [
-            "runtime",
-            "ops"
+            "scripts/flatten-runner"
           ],
-          "summary": "批次操作与字符串表，宿主按序执行。",
+          "summary": "把三层源码沿 import 图展平进一个脚本作用域，供沙箱运行。",
           "items": [
-            "CREATE / SET / TEXT / PLACE / REMOVE",
-            "整数节点 id",
-            "每批一张字符串表"
-          ]
+            "目录化的模块按入口递归展开",
+            "共享 seen 集，同一文件只发一次"
+          ],
+          "note": "扁平化只认 import 语句，纯 re-export 不会把目标文件带进作用域——这是 emit/index.js 必须先 import 再局部 export 的原因。"
         }
       ]
     }

@@ -13,7 +13,7 @@ DIL is the language ChatGPT's Intelligent UI writes internally (`model_dil_v2`).
 | `packages/cli` | `dil`: check, render, spec, fixtures |
 | `packages/plugin` | The DSH plugin: renders ```dil fences in the reply, plus a read-only checker |
 
-`spec/components.json` is generated (`npm run spec`), never edited by hand; a test fails if it drifts from `catalog.js`.
+`spec/components.json` is generated (`npm run spec`), never edited by hand; a test fails if it drifts from the catalog.
 
 Two front ends, one core. The CLI and the plugin do not import each other; both import `dil-core`.
 

@@ -25,7 +25,7 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import katex from 'katex'
 
-import { compileDil } from '../packages/core/src/compile.js'
+import { compileDil } from '../packages/core/src/emit/index.js'
 import { decodeBatch, renderBatch } from '../packages/plugin/src/render.js'
 
 const root = path.resolve(import.meta.dirname, '..')

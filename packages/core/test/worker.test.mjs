@@ -103,7 +103,7 @@ test('the runner reports an unknown message instead of crashing', async () => {
 test('a composite expands inside the runner instead of reaching the page', async () => {
   const worker = await boot()
   // statRow is written in DIL and compiled by the runtime itself, so the runner
-  // needs composite.js *and* compile.js; leaving one out turns this into an
+  // needs composite.js *and* the emit layer; leaving one out turns this into an
   // unknown tag on the page.
   const compiled = compileDil('<statRow items={[{label:"Seats", value:8}]}/>')
   worker.send({ t: 'program', nonce: 7, code: compiled.code, constants: compiled.constants })

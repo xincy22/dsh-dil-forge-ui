@@ -1,6 +1,6 @@
 # DIL 语法规范
 
-本规范描述 `packages/core/src/compile.js`、`catalog.js`、`scan.js` **已经实现**的行为。出现分歧时以这三个模块为准，规范随之修订。
+本规范描述 `packages/core/src/emit/`、`catalog/`、`scan.js` **已经实现**的行为。出现分歧时以这三个模块为准，规范随之修订。
 
 ## 证据级别
 
@@ -153,7 +153,7 @@
 
 ### 4.1 目录校验 `tri`
 
-字面量属性逐个对照 `catalog.js` 的属性描述符，检查分两条通道：
+字面量属性逐个对照 `catalog/entries.js` 的属性描述符，检查分两条通道：
 
 - `validateProps` 处理字面量属性：目录里没有该属性名记 `unknown_prop`；类型不符记 `invalid_literal`，带 `expected`、`got`。两者都丢弃该属性，其余属性照常编译。
 - `emitNode` 处理表达式属性：不做类型校验，但属性名仍要校验。已知组件上出现目录里没有的表达式属性，记 `unknown_prop` 并丢弃。
@@ -173,7 +173,7 @@ token 型属性（`padding`、`gap`、`size`、`radius`、`weight`）只校验�
 
 ### 4.3 token 只有名字没有值 `own`
 
-编译产物里保留的是 token 名（`{ size: "2xl" }`、`{ padding: 3 }`），从不写入像素值。`catalog.js` 里的 `SPACE` / `RADIUS` / `SIZE` / `WEIGHT` 是宿主实现的默认参照，编译器只借用其键集合做合法性判断。`single`
+编译产物里保留的是 token 名（`{ size: "2xl" }`、`{ padding: 3 }`），从不写入像素值。`catalog/tokens.js` 里的 `SPACE` / `RADIUS` / `SIZE` / `WEIGHT` 是宿主实现的默认参照，编译器只借用其键集合做合法性判断。`single`
 
 ---
 
