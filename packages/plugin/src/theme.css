@@ -2251,3 +2251,30 @@ hr.dil-divider {
 .dil-node-body > .dil-table-wrap {
   margin: 0;
 }
+
+/* A node's content is measured by the renderer, not by the browser, so the
+ * estimate can come out short. Rather than clip what does not fit, the node
+ * says so: the marker is a corner badge the renderer drops in when the content
+ * runs past the box the layout reserved for it. */
+.dil-node-body {
+  position: relative;
+}
+
+.dil-node-overflow {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: var(--dil-radius-full);
+  background: var(--dil-badge-warning-soft);
+  color: var(--dil-badge-warning);
+  font-size: var(--dil-size-xs);
+  font-weight: var(--dil-weight-semibold);
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.dil-node-overflow::before { content: "⋯"; }

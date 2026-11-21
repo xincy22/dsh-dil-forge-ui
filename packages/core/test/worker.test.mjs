@@ -11,36 +11,25 @@
  * batch of operations out, over the same protocol the browser uses.
  */
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 
-import { compileDil } from '../src/compile.js'
+import { compileDil } from '../src/emit/index.js'
 import { workerSource } from '../src/worker.js'
+/* The build step and this test flatten the same way, so a layout the runner
+ * cannot assemble fails here too, not only in a build. */
+import { moduleSource } from '../../../scripts/flatten-runner.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
-/**
- * One ES module as a fragment that can be concatenated into one scope.
- *
- * The convention is narrow on purpose: single-line imports with no side effects
- * (dropped — the imported names are simply in scope after flattening) and
- * `export` keywords on declarations. Anything wider would need a bundler.
- */
-function flatten(source) {
-  return source
-    .replace(/^[ \t]*import[\s\S]*?from[^\n]*\n/gm, '')
-    .replace(/^[ \t]*export\s+\{[^}]*\}\s*(from[^\n]*)?;?[ \t]*\n/gm, '')
-    .replace(/^[ \t]*export\s+(?=(const|let|var|function|class|async)\b)/gm, '')
-}
-
 /** The runner source, built from the shipped modules in dependency order. */
 async function runnerSource() {
-  const names = ['scan', 'catalog', 'compile', 'composite', 'ops', 'runtime']
+  const names = ['scan', 'catalog', 'parse', 'emit', 'composite', 'ops', 'runtime']
+  const state = { seen: new Set(), out: [] }
   const deps = {}
-  for (const name of names) deps[name] = flatten(await readFile(resolve(here, '..', 'src', name + '.js'), 'utf8'))
+  for (const name of names) deps[name] = await moduleSource(resolve(here, '..', 'src', name), state)
   return workerSource(deps)
 }
 

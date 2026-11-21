@@ -25,7 +25,7 @@ export function workerSource(deps) {
   // composite compiles its own source with compileComposite, so leaving
   // compile.js out makes every composite fail to build and reach the page as
   // an unknown tag.
-  const order = ['scan', 'catalog', 'compile', 'composite', 'ops', 'runtime']
+  const order = ['scan', 'catalog', 'parse', 'emit', 'composite', 'ops', 'runtime']
   const parts = []
   for (const name of order) if (deps[name] !== undefined) parts.push(deps[name])
 

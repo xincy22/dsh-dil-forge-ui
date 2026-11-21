@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import { COMPOSITE_SOURCES, buildComposites } from '../src/composite.js'
-import { compileComposite } from '../src/compile.js'
-import { componentPropNames } from '../src/catalog.js'
+import { compileComposite } from '../src/emit/index.js'
+import { componentPropNames } from '../src/catalog/index.js'
 import * as entry from '../src/index.js'
 
 const NAMES = ['statRow', 'pricingCard', 'productCard', 'choiceCard']
@@ -66,9 +66,11 @@ test('statRow maps items into stat children', () => {
 })
 
 test('the index entry re-exports core and never the runtime', async () => {
-  assert.equal(entry.compileDil, (await import('../src/compile.js')).compileDil)
+  // The paths moved when the modules were split; the property under test is
+  // that the index re-exports the same objects rather than copies.
+  assert.equal(entry.compileDil, (await import('../src/emit/index.js')).compileDil)
   assert.equal(entry.buildComposites, buildComposites)
-  assert.equal(entry.COMPONENTS, (await import('../src/catalog.js')).COMPONENTS)
+  assert.equal(entry.COMPONENTS, (await import('../src/catalog/index.js')).COMPONENTS)
   assert.equal(entry.createDilRuntime, undefined)
 
   const runtime = await import('../src/runtime.js').catch(() => null)

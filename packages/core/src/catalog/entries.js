@@ -1,79 +1,15 @@
 /**
- * DIL — the component catalog.
+ * DIL — the component table.
  *
- * One source of truth for three consumers:
+ * Every component the model may use, written in the descriptor vocabulary from
+ * `contracts.js`. This module owns the table and the lookups over it, so the
+ * validators cannot drift from the entries they validate.
  *
- *   * the compiler validates every literal property against it and drops what
- *     does not fit, recording a diagnostic;
- *   * the host renders with it;
- *   * the prompt generator prints it for the model.
- *
- * Runtime-neutral: no DOM, no Node builtins. A host turns the token names into
- * real values; this file only names them.
- *
- * @module dil-core/catalog
+ * @module dil-core/catalog/entries
  */
 
-/** Spacing steps, in 4px units. `padding={3}` is 12px. */
-export const SPACE = Object.freeze({ 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32, 7: 48, 8: 64 })
-
-/** Corner radius tokens. Values are the host's to decide; these are the defaults. */
-export const RADIUS = Object.freeze({
-  none: '0px', sm: '8px', md: '12px', lg: '16px', xl: '20px', panel: '28px', full: '999px',
-})
-
-/** Type scale. */
-export const SIZE = Object.freeze({
-  xs: '11px', sm: '12px', md: '14px', lg: '16px', xl: '20px', '2xl': '26px', '3xl': '34px',
-})
-
-/** Font weight scale. */
-export const WEIGHT = Object.freeze({ regular: 400, medium: 500, semibold: 600, bold: 700 })
-
-/** Semantic colour roles. A host maps each to a real colour. */
-export const TONE = Object.freeze(['neutral', 'muted', 'brand', 'success', 'warn', 'error', 'info'])
-
-/** Main-axis distribution. */
-export const JUSTIFY = Object.freeze(['start', 'center', 'end', 'between', 'around'])
-
-/** Cross-axis alignment. */
-export const ALIGN = Object.freeze(['start', 'center', 'end', 'stretch', 'baseline'])
-
-/** Surfaces, from the page base to the overlay layer. */
-export const BACKGROUND = Object.freeze(['none', 'base', 'layer-1', 'layer-2', 'layer-3', 'overlay'])
-
-const num = (description, extra) => ({ t: 'num', description, ...extra })
-const bool = (description) => ({ t: 'bool', description })
-const str = (description) => ({ t: 'str', description })
-const any = (description) => ({ t: 'any', description })
-const fn = (description) => ({ t: 'fn', description })
-const space = (description) => ({ t: 'token', scale: 'space', valueType: 'number', description })
-const radius = (description) => ({ t: 'token', scale: 'radius', valueType: 'string', description })
-const size = (description) => ({ t: 'token', scale: 'size', valueType: 'string', description })
-const weight = (description) => ({ t: 'token', scale: 'weight', valueType: 'string', description })
-const tone = (description) => ({ t: 'enum', values: TONE, description })
-const oneOf = (values, description) => ({ t: 'enum', values, description })
-const listOf = (item, description) => ({ t: 'array', item, description })
-
-/** Property fragments shared by more than one component. */
-const P = {
-  padding: space('Inner spacing step.'),
-  gap: space('Space between children.'),
-  border: bool('Draw a hairline border.'),
-  radius: radius('Corner rounding token.'),
-  background: oneOf(BACKGROUND, 'Surface token.'),
-  tone: tone('Semantic colour role.'),
-  align: oneOf(ALIGN, 'Cross-axis alignment.'),
-  justify: oneOf(JUSTIFY, 'Main-axis distribution.'),
-  wrap: bool('Wrap onto multiple lines.'),
-  grow: bool('Take the remaining main-axis space.'),
-  width: oneOf(['auto', 'full', 'half', 'third', 'twothirds'], 'Relative width.'),
-  css: str('Raw CSS escape hatch. Prefer tokens.'),
-  label: str('Visible label.'),
-  name: str('Field name. Named controls are collected into the answer this card sends back.'),
-  disabled: bool('Render inactive and ignore interaction.'),
-  onChange: fn('Handler called with the next value.'),
-}
+import { TONE, JUSTIFY, ALIGN, BACKGROUND } from './tokens.js'
+import { num, bool, str, any, fn, space, radius, size, weight, tone, oneOf, listOf, P, literalFits, describeExpected, describeLiteral } from './contracts.js'
 
 /**
  * Every component the model may use.
@@ -509,61 +445,6 @@ export const COMPONENTS = {
   },
 }
 
-/** The token table behind a `token` descriptor. */
-export function scaleTable(scale) {
-  switch (scale) {
-    case 'space': return SPACE
-    case 'radius': return RADIUS
-    case 'size': return SIZE
-    case 'weight': return WEIGHT
-    default: return {}
-  }
-}
-
-/** The token names a `token` descriptor accepts, as written in DIL. */
-export function scaleNames(scale) {
-  return Object.keys(scaleTable(scale))
-}
-
-/** Whether a literal value satisfies one property descriptor. */
-export function literalFits(spec, value) {
-  switch (spec.t) {
-    case 'bool': return typeof value === 'boolean'
-    case 'num': return typeof value === 'number' && Number.isFinite(value)
-    case 'str': return typeof value === 'string'
-    case 'any': return true
-    case 'fn': return true
-    case 'token':
-      if (typeof value !== spec.valueType) return false
-      return Object.prototype.hasOwnProperty.call(scaleTable(spec.scale), value)
-    case 'enum': return spec.values.includes(value)
-    case 'array': return Array.isArray(value)
-    default: return true
-  }
-}
-
-/** A human-readable description of what one descriptor expects. */
-export function describeExpected(spec) {
-  switch (spec.t) {
-    case 'bool': return 'a boolean'
-    case 'num': return 'a number'
-    case 'str': return 'a string'
-    case 'any': return 'any value'
-    case 'fn': return 'a handler'
-    case 'token': return `one of: ${scaleNames(spec.scale).join(', ')}`
-    case 'enum': return `one of: ${spec.values.join(', ')}`
-    case 'array': return 'an array'
-    default: return 'a value'
-  }
-}
-
-/** A short description of a literal's actual type, for a diagnostic. */
-export function describeLiteral(value) {
-  if (value === null) return 'null'
-  if (Array.isArray(value)) return 'array'
-  return typeof value
-}
-
 /**
  * Validate the literal properties of one element.
  *
@@ -605,66 +486,4 @@ export function isComponent(name) {
 /** Every catalog name, in catalog order. */
 export function componentNames() {
   return Object.keys(COMPONENTS)
-}
-
-/** Catalogue groups, in prompt order. */
-const GROUPS = [
-  ['Layout', ['box', 'row', 'column', 'grid', 'card', 'divider', 'spacer', 'scroll', 'tabs', 'tab', 'reveal', 'columns']],
-  ['Board', ['board', 'node', 'edge']],
-  ['Text', ['title', 'text', 'bold', 'italic', 'code', 'caption', 'label', 'link', 'kbd', 'quote', 'callout', 'list', 'item']],
-  ['Math', ['math']],
-  ['Controls', ['slider', 'switch', 'checkbox', 'radio', 'radio-group', 'segmented', 'segmented-control', 'select', 'input', 'textarea', 'stepper', 'rating', 'option', 'field', 'button', 'actions', 'form']],
-  ['Data', ['table', 'kv', 'stat', 'progress', 'badge', 'pill', 'avatar', 'image', 'gallery', 'icon', 'chart', 'sparkline', 'timeline', 'steps', 'codeblock', 'json']],
-  ['Composites', ['statRow', 'pricingCard', 'productCard', 'choiceCard']],
-]
-
-/** One property, rendered for the prompt. */
-function propText(spec) {
-  switch (spec.t) {
-    case 'bool': return 'bool'
-    case 'num': return 'number'
-    case 'str': return 'string'
-    case 'any': return 'any'
-    case 'fn': return '(value)=>void'
-    case 'token': return `${spec.scale} token (${scaleNames(spec.scale).join('|')})`
-    case 'enum': return spec.values.join('|')
-    case 'array': return 'array'
-    default: return 'value'
-  }
-}
-
-/**
- * The catalog as prompt text.
- *
- * @param {'full' | 'compact'} detail - `full` prints every property of every
- *   component; `compact` prints one line per component, for a small context
- *   window.
- * @returns the catalogue, ready to append to a system prompt.
- */
-export function catalogText(detail = 'full') {
-  const out = ['### Catalog', '']
-  for (const [group, names] of GROUPS) {
-    out.push(`#### ${group}`, '')
-    for (const name of names) {
-      const entry = COMPONENTS[name]
-      if (entry === undefined) continue
-      const props = Object.entries(entry.props).map(([key, spec]) => `${key}=${propText(spec)}`)
-      if (detail === 'compact') {
-        out.push(`- \`<${name}>\` - ${entry.doc}`)
-      } else {
-        const children = entry.children === 'none' ? 'no children' : `children: ${entry.children}`
-        out.push(`- \`<${name}>\` (${children}) - ${entry.doc}`)
-        out.push(`  props: ${props.length === 0 ? '(none)' : props.join(', ')}`)
-      }
-    }
-    out.push('')
-  }
-  out.push('### Tokens', '')
-  out.push(`- spacing: 0-8 -> ${Object.values(SPACE).join('/')} px`)
-  out.push(`- radius: ${Object.keys(RADIUS).join('|')}`)
-  out.push(`- size: ${Object.keys(SIZE).join('|')}`)
-  out.push(`- weight: ${Object.keys(WEIGHT).join('|')}`)
-  out.push(`- tone: ${TONE.join('|')}`)
-  out.push(`- background: ${BACKGROUND.join('|')}`)
-  return out.join('\n')
 }

@@ -1,0 +1,246 @@
+{
+  "meta": {
+    "title": "dil",
+    "subtitle": "声明式界面语言 · 编译到操作流 · 四套主题",
+    "source": "packages/ 的实际模块与 docs/refactor-plan.md",
+    "world": {
+      "w": 1760,
+      "h": 1120
+    }
+  },
+  "order": [
+    "plugin",
+    "cli",
+    "core"
+  ],
+  "modules": {
+    "plugin": {
+      "label": "plugin",
+      "cn": "宿主插件",
+      "role": "把围栏变成界面",
+      "tag": "client · host · render",
+      "color": "#2563eb",
+      "glyph": "apps",
+      "box": {
+        "x": 150,
+        "y": 250,
+        "w": 330,
+        "h": 560
+      },
+      "files": [
+        "client",
+        "host",
+        "sandbox",
+        "render/index",
+        "styles"
+      ],
+      "allow": [
+        {
+          "kind": "module",
+          "name": "core"
+        },
+        {
+          "kind": "host",
+          "name": "dsh"
+        }
+      ],
+      "forbid": [
+        "cli"
+      ],
+      "note": "唯一与宿主对话的一层。围栏进来，编译、求值、渲染全在这里发生；主题、样式、沙箱生命周期都归它。",
+      "contracts": [
+        {
+          "name": "client.hoc",
+          "kind": "class",
+          "files": [
+            "client"
+          ],
+          "summary": "接住围栏的席位组件，读 props.owner 拿到源码。",
+          "methods": [
+            {
+              "sig": "FenceLayer(props: { owner, children }) -> element"
+            }
+          ],
+          "refs": [
+            {
+              "module": "core",
+              "contract": "compileDil",
+              "label": "compileDil"
+            }
+          ]
+        },
+        {
+          "name": "installStyles",
+          "kind": "group",
+          "files": [
+            "client"
+          ],
+          "summary": "插入 style 标签并在 effect 卸载时移除。",
+          "items": [
+            "一次性注入 60 KB 主题",
+            "reload 时复用同一节点"
+          ]
+        },
+        {
+          "name": "renderBatch",
+          "kind": "class",
+          "files": [
+            "render/index"
+          ],
+          "summary": "操作流批次 → 元素树。不持有状态，不接受 DOM 查询。",
+          "methods": [
+            {
+              "sig": "renderBatch(batch, options) -> element"
+            }
+          ],
+          "note": "board 的布局调度也在这里：量尺寸、调引擎、连边。"
+        }
+      ]
+    },
+    "cli": {
+      "label": "cli",
+      "cn": "命令行",
+      "role": "编译与渲染的第二个入口",
+      "tag": "check · fixtures · preview",
+      "color": "#b45309",
+      "glyph": "executors",
+      "box": {
+        "x": 700,
+        "y": 140,
+        "w": 320,
+        "h": 330
+      },
+      "files": [
+        "main",
+        "check",
+        "fixtures",
+        "render"
+      ],
+      "allow": [
+        {
+          "kind": "module",
+          "name": "core"
+        }
+      ],
+      "forbid": [
+        "plugin"
+      ],
+      "note": "与 plugin 平级，共用 core。存在的意义是把编译结果放进可 diff 的产物里，让回归不依赖打开网页。",
+      "contracts": [
+        {
+          "name": "dil check",
+          "kind": "group",
+          "files": [
+            "check"
+          ],
+          "summary": "编译一份文档并报告诊断。",
+          "items": [
+            "退出码非零表示有硬错误",
+            "软错误只打印"
+          ]
+        },
+        {
+          "name": "dil fixtures",
+          "kind": "group",
+          "files": [
+            "fixtures"
+          ],
+          "summary": "跑 spec/fixtures 下的期望产物，逐份比对。"
+        }
+      ]
+    },
+    "core": {
+      "label": "core",
+      "cn": "内核",
+      "role": "解析 · 编译 · 布局 · 运行时",
+      "tag": "parse · emit · layout · runtime",
+      "color": "#0f766e",
+      "glyph": "core",
+      "box": {
+        "x": 1250,
+        "y": 230,
+        "w": 340,
+        "h": 600
+      },
+      "files": [
+        "parse/*",
+        "emit/*",
+        "catalog/*",
+        "layout",
+        "runtime",
+        "ops",
+        "worker"
+      ],
+      "allow": [],
+      "forbid": [],
+      "note": "不依赖任何上层，也不认识渲染。解析产出纯 AST，编译产出纯 JS 程序，布局是纯几何。这层可以被单独拿去用。",
+      "contracts": [
+        {
+          "name": "parseDocument",
+          "kind": "class",
+          "files": [
+            "parse/index"
+          ],
+          "summary": "DIL 源码 → 节点树 + 语句 + 诊断。半成品也能解析。",
+          "methods": [
+            {
+              "sig": "parseDocument(source: string) -> { tree, statements, diagnostics }"
+            }
+          ],
+          "note": "从不抛错，从不执行模型代码，不引用任何渲染概念。"
+        },
+        {
+          "name": "compileDil",
+          "kind": "class",
+          "files": [
+            "emit/index"
+          ],
+          "summary": "节点树 → 可执行的 JS 程序 + 常量表。",
+          "methods": [
+            {
+              "sig": "compileDil(source, options) -> { code, constants, diagnostics, stats }"
+            }
+          ],
+          "refs": [
+            {
+              "module": "core",
+              "contract": "parseDocument",
+              "label": "parseDocument"
+            }
+          ]
+        },
+        {
+          "name": "registerLayout",
+          "kind": "class",
+          "files": [
+            "layout"
+          ],
+          "summary": "布局引擎注册表；默认 layered，未知名字回退。",
+          "methods": [
+            {
+              "sig": "registerLayout(name, engine) -> dispose"
+            },
+            {
+              "sig": "layoutWith(name, nodes, edges, options) -> { width, height, positions }"
+            }
+          ],
+          "note": "引擎签名固定，换引擎不动语法。这条是给将来留的口子。"
+        },
+        {
+          "name": "bindings",
+          "kind": "group",
+          "files": [
+            "runtime",
+            "ops"
+          ],
+          "summary": "批次操作与字符串表，宿主按序执行。",
+          "items": [
+            "CREATE / SET / TEXT / PLACE / REMOVE",
+            "整数节点 id",
+            "每批一张字符串表"
+          ]
+        }
+      ]
+    }
+  }
+}

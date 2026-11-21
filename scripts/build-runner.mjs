@@ -17,18 +17,10 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { workerSource } from '../packages/core/src/worker.js'
+import { moduleFragments } from './flatten-runner.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const out = resolve(root, 'packages/plugin/src/generated/runner-source.js')
-
-/** One ES module as a fragment that can join one function scope. */
-function flatten(source, file) {
-  if (/^\s*export\s+default\b/m.test(source)) throw new Error(file + ': export default is not supported')
-  return source
-    .replace(/^[ \t]*import\b[^\n]*\n/gm, '')
-    .replace(/^[ \t]*export\s*\{[^}]*\}\s*(from[^\n]*)?;?[ \t]*\n/gm, '')
-    .replace(/^[ \t]*export\s+(?=(const|let|var|function|class|async)\b)/gm, '')
-}
 
 /** Every top-level declaration name, so a collision fails the build. */
 function topLevelNames(fragment, file) {
@@ -40,13 +32,16 @@ function topLevelNames(fragment, file) {
 }
 
 /* Dependency order. composite.js compiles its sources with compileComposite,
- * which lives in compile.js, which reads catalog.js — so the runtime scope needs
- * all four, in this order. */
-const modules = ['scan', 'catalog', 'compile', 'composite', 'ops', 'runtime']
+ * which lives in emit/, which reads parse/ and catalog/ — so the runtime scope
+ * needs all five, in this order. */
+const modules = ['scan', 'catalog', 'parse', 'emit', 'composite', 'ops', 'runtime']
+const state = { seen: new Set(), out: [] }
+const deps = {}
 const fragments = []
 for (const name of modules) {
-  const file = resolve(root, 'packages/core/src/' + name + '.js')
-  fragments.push([name + '.js', flatten(await readFile(file, 'utf8'), name + '.js')])
+  const parts = await moduleFragments(resolve(root, 'packages/core/src', name), state)
+  deps[name] = parts.map(([, fragment]) => fragment).join('\n;\n')
+  fragments.push(...parts)
 }
 
 const seen = new Map()
@@ -59,16 +54,6 @@ for (const [file, fragment] of fragments) {
   }
 }
 if (clashes.length > 0) throw new Error('top-level name collisions:\n  ' + clashes.join('\n  '))
-
-const byName = (name) => fragments.find(([file]) => file === name + '.js')[1]
-const deps = {
-  scan: byName('scan'),
-  catalog: byName('catalog'),
-  compile: byName('compile'),
-  composite: byName('composite'),
-  ops: byName('ops'),
-  runtime: byName('runtime'),
-}
 const runner = workerSource(deps)
 
 await writeFile(out, `/**

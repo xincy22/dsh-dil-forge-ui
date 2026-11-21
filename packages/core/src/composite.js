@@ -15,8 +15,8 @@
  * @module dil-core/composite
  */
 
-import { compileComposite } from './compile.js'
-import { componentPropNames } from './catalog.js'
+import { compileComposite } from './emit/composite.js'
+import { componentPropNames } from './catalog/index.js'
 
 /**
  * Captured at load: `new Function` is the only way to turn compiled source into

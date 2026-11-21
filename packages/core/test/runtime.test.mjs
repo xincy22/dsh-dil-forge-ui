@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { compileDil } from '../src/compile.js'
+import { compileDil } from '../src/emit/index.js'
 import { createDilRuntime } from '../src/runtime.js'
 import { decodeTree, OP, VAL } from '../src/ops.js'
 
