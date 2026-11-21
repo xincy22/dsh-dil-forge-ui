@@ -14,7 +14,7 @@
 | `handlers.js` | 已绑定到运行时的回调 | DOM 事件适配器 / 纯值工具 | 不产生元素 |
 | `misc-helpers.js` | 组件 props 的一个枚举值 | 类名可用的取值 | 未知值降级为中性值，绝不返回空串 |
 | `board/` | board 节点的子节点 | 绝对定位面板 + SVG 连线 + 诊断 | 不测量真实文本；尺寸全部来自 `measure.js`；只读 props，不改节点 |
-| `draw/*` | 一个节点 + 上下文 | 元素 | 每个文件只含一族组件；输入 `(node, props, ctx)`；**不得出现颜色字面量** |
+| `draw/*` | 一个节点 + 上下文 | 元素 | 每个文件只含一族组件；签名 `(node, props, ctx)`，用不到的尾部参数可以省略（如 `spacer(node, props)`、`field()`）；**不得出现颜色字面量** |
 | `index.js` | 批次 + 选项 | 公开 API | 契约要求的三个导出是 `renderBatch` / `decodeBatch` / `componentNames`；另保留 `renderNode`（旧 render.js 也导出它，去掉会破坏既有调用方） |
 
 ## 三层的分工
@@ -81,3 +81,7 @@ render/
 `{ code: 'unknown_edge_target', from, to, missing }`，形状与编译期诊断一致。
 诊断写进 `renderBatch` 返回值的 `diagnostics` 数组；连线本身仍然不画，
 因为它的端点没有位置。
+
+诊断在绘制期产生，不在解码期：`renderBatch` 每次调用新建一个空数组放进 `ctx`，
+board 往它里面追加。同一棵树渲染两次会得到两条完全相同的诊断，这是刻意的——
+调用方拿到的是「这一次绘制看到了什么」，不是一份跨渲染累积的日志。

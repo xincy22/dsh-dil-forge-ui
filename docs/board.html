@@ -217,7 +217,9 @@ body{
         "client",
         "host",
         "sandbox",
-        "render/*",
+        "render/index",
+        "render/board",
+        "render/draw/*",
         "styles"
       ],
       "allow": [
@@ -233,27 +235,40 @@ body{
       "forbid": [
         "cli"
       ],
-      "note": "唯一与宿主对话的一层。围栏进来，编译、求值、渲染全在这里发生；主题、样式、沙箱生命周期都归它。render 正拆成 decode / board / draw 三组。",
+      "note": "唯一与宿主对话的一层。围栏进来，编译、求值、渲染全在这里发生。render 已分成三组：decode 只解操作流，board 只做布局与连线，draw 按组件族绘制。",
       "contracts": [
         {
-          "name": "client.hoc",
+          "name": "renderBatch",
           "kind": "class",
           "files": [
-            "client"
+            "render/index"
           ],
-          "summary": "接住围栏的席位组件，读 props.owner 拿到源码。",
+          "summary": "操作流批次 → 元素树。公开面只有三个函数。",
           "methods": [
             {
-              "sig": "FenceLayer(props: { owner, children }) -> element"
+              "sig": "renderBatch(batch, options) -> element"
+            },
+            {
+              "sig": "decodeBatch(batch) -> nodes"
             }
           ],
+          "note": "decode 不 import 任何绘制模块，这条由测试钉住。"
+        },
+        {
+          "name": "board",
+          "kind": "class",
+          "files": [
+            "render/board"
+          ],
+          "summary": "量尺寸、调布局引擎、连边。三层各管一件事。",
           "refs": [
             {
               "module": "core",
-              "contract": "compileDil",
-              "label": "compileDil"
+              "contract": "registerLayout",
+              "label": "layoutWith"
             }
-          ]
+          ],
+          "note": "measure 算出 overflowed，board 据此画标记——测量了不落地等于没测。"
         },
         {
           "name": "installStyles",
@@ -266,20 +281,6 @@ body{
             "一次性注入 60 KB 主题",
             "reload 时复用同一节点"
           ]
-        },
-        {
-          "name": "renderBatch",
-          "kind": "class",
-          "files": [
-            "render/index"
-          ],
-          "summary": "操作流批次 → 元素树。不持有状态，不接受 DOM 查询。",
-          "methods": [
-            {
-              "sig": "renderBatch(batch, options) -> element"
-            }
-          ],
-          "note": "board 的布局调度也在这里：量尺寸、调引擎、连边。"
         }
       ]
     },
