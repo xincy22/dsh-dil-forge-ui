@@ -15,10 +15,19 @@
  * comes from the durable assistant/message event and never from a cache.
  */
 import { compileDil, compileSummary } from 'dil-core'
+import { collectFences as collectFencesFrom } from './repair/fences.js'
+import { createRepairCoordinator } from './repair/coordinator.js'
+import { createRepairObserver } from './repair/observer.js'
+import { createRepairTrigger, lastAssistantOfTurn } from './repair/trigger.js'
 
 export const name = 'dil-plugin'
 
-/** The tool registry is the only service this half needs. */
+/**
+ * The tool registry is the only service this half needs.
+ *
+ * `llm` and `sessions` are read optionally by the repair chain: the checker works
+ * without them, and a profile that has no model route simply never repairs.
+ */
 export const inject = ['tools']
 
 /**
@@ -69,31 +78,7 @@ export const Config = {
  * @returns {Array<{ lang: string, meta: string, code: string, closed: boolean }>}
  */
 export function collectFences(text, lang = 'dil') {
-  const lines = String(text === undefined || text === null ? '' : text).split(/\r?\n/)
-  const fences = []
-  let index = 0
-  while (index < lines.length) {
-    const opener = /^\s*(?:```|~~~)(.*)$/.exec(lines[index])
-    if (opener === null) { index += 1; continue }
-    const info = opener[1].trim()
-    const word = info.split(/\s+/)[0].toLowerCase()
-    const marker = lines[index].trim().slice(0, 3)
-    let end = index + 1
-    while (end < lines.length) {
-      if (lines[end].trim().startsWith(marker)) break
-      end += 1
-    }
-    if (word === lang) {
-      fences.push({
-        lang: word,
-        meta: info.slice(word.length).trim(),
-        code: lines.slice(index + 1, end).join('\n'),
-        closed: end < lines.length,
-      })
-    }
-    index = end + 1
-  }
-  return fences
+  return collectFencesFrom(text, lang)
 }
 
 /**
@@ -256,13 +241,122 @@ export function reportLine(report) {
   return 'dil: ' + report.fences + ' fence(s)\n' + lines.join('\n')
 }
 
+/* ------------------------------------------------------------------ *
+ * The repair chain
+ * ------------------------------------------------------------------ */
+
+/** The process-wide record of repair attempts, bounded by ./repair/observer.js. */
+export const repairObserver = createRepairObserver()
+
 /**
- * Register the read-only inspection tool.
+ * Ask the model to settle one reply's DIL wording.
+ *
+ * One auxiliary request, framed as the reader's own follow-up turn: the model
+ * sees only that answer and the renderer's complaints, never the earlier
+ * conversation. The spec is explicit about that boundary — with the whole
+ * conversation the model starts guessing at older intent and rewrites things
+ * nobody asked about.
+ *
+ * The route is the one the reply itself was written with: the Session records it
+ * per request, so a repair is answered by the same model rather than by a
+ * configured default that may not exist on this profile. When the Session
+ * cannot report a route, `ctx.repairRoute` is the fallback.
+ * @param {object} ctx - host context; `llm` is optional.
+ * @param {string} prompt - the request body from ./repair/chain.js.
+ * @param {object} [session] - the live Session the reply came from, for its route.
+ * @returns {Promise<string|null>} the model's text, or null when it cannot be asked.
+ */
+export async function requestRepair(ctx, prompt, session) {
+  const llm = ctx === undefined || ctx === null ? undefined : ctx.llm
+  if (llm === undefined || llm === null || typeof llm.prepareCall !== 'function') return null
+  const route = repairRouteOf(ctx, session)
+  if (route === undefined || route === null) return null
+  const call = await llm.prepareCall({ provider: route.provider, model: route.model }, undefined)
+  const options = {
+    ...call.config,
+    messages: [{
+      role: 'user',
+      content: [{ type: 'text', text: prompt }],
+      source: { kind: 'user' },
+    }],
+    system: '你正在修正一段 AI 界面的渲染写法。只按要求的格式输出，不要解释。',
+  }
+  /* The chunk vocabulary is dsh-llm's: text arrives as `text-delta` runs and the
+   * completed block is echoed by `block-end`. Reading the deltas directly keeps
+   * this half free of the assembler type while still being lossless for text,
+   * which is all a repair answer carries. */
+  const parts = []
+  for await (const chunk of call.stream(options)) {
+    if (chunk === null || chunk === undefined) continue
+    if (chunk.type === 'text-delta' && typeof chunk.text === 'string') parts.push(chunk.text)
+  }
+  return parts.join('')
+}
+
+/**
+ * The provider and model a repair should be asked of.
+ *
+ * The Session's own request context is the accurate answer — it names the route
+ * that produced the reply — so it is read first. Everything here is optional:
+ * a Session without the accessor, or a host without a configured fallback,
+ * simply means no repair is attempted, never a failed one.
+ */
+export function repairRouteOf(ctx, session) {
+  if (session !== undefined && session !== null && typeof session.requestContext === 'function') {
+    const context = session.requestContext()
+    if (context !== undefined && context !== null) {
+      if (typeof context.provider === 'string' && typeof context.model === 'string') {
+        return { provider: context.provider, model: context.model }
+      }
+    }
+  }
+  const configured = ctx === undefined || ctx === null ? undefined : ctx.repairRoute
+  const route = typeof configured === 'function' ? configured() : configured
+  if (route === undefined || route === null) return undefined
+  return typeof route.provider === 'string' && typeof route.model === 'string' ? route : undefined
+}
+
+/**
+ * The repair chain for one host: the coordinator, and the trigger that feeds it.
+ * @param {object} ctx - host context; `llm` is optional.
+ * @returns {{ coordinator: object, trigger: object }}
+ */
+export function createRepair(ctx) {
+  const coordinator = createRepairCoordinator({
+    observer: repairObserver,
+    request: async (input) => {
+      const text = await requestRepair(ctx, input.prompt, input.session)
+      if (text === null) throw new Error('dil-plugin: no model route is available for a repair request')
+      return text
+    },
+  })
+  const trigger = createRepairTrigger({
+    coordinator,
+    inspectReply,
+    latestReplyOfTurn: (session, turn) => lastAssistantOfTurn(sessionEvents(session), turn),
+    isBusy: (session) => {
+      const events = sessionEvents(session)
+      const last = events.length === 0 ? undefined : events[events.length - 1]
+      /* A session whose last event is not a turn end is still working: the
+       * spec says a repair waits rather than competing with the next turn. */
+      return last !== undefined && last.type !== 'turn/end'
+    },
+    onError: (error) => {
+      repairObserver.record({ sessionId: 'unknown', ok: false, error: String(error) })
+    },
+  })
+  return { coordinator, trigger }
+}
+
+/**
+ * Register the read-only inspection tool, and — when the host offers a Session
+ * event feed — the repair chain that runs after a turn ends.
  *
  * The tool takes no DIL argument on purpose: were it to accept source, the
  * model would have to copy a fence into a JSON string and escape it, and a
  * broken escape would read as a broken document. The tool reads the reply.
- * @param {object} ctx - host context carrying the tool registry.
+ * @param {object} ctx - host context carrying the tool registry, and optionally
+ *   `on` (the Cordis event feed) plus `llm` and `repairRoute` for repairs.
  */
 export function apply(ctx) {
   ctx.tools.register({
@@ -308,8 +402,24 @@ export function apply(ctx) {
       return inspectReply(reply.text)
     },
   })
+
+  /* The repair chain is optional: a host with no event feed (a test harness, a
+   * profile without sessions) keeps the read-only checker and nothing else. */
+  const chain = createRepair(ctx)
+  if (typeof ctx.on !== 'function') return chain
+  ctx.on('session/event', (_session, event) => {
+    chain.trigger.onEvent(_session, event).then(() => chain.trigger.flush(_session), () => {})
+  })
+  return chain
 }
 
 /* compileDil travels with this module so a consumer of the Host half does not
  * have to import dil-core twice; it is the same symbol the checker uses. */
 export { compileDil }
+
+/* The repair chain's pieces travel with the Host half too: a host that wants its
+ * own trigger, or a test that wants the policy without the plumbing, imports
+ * them from here rather than reaching into ./repair/. */
+export {
+  MAX_ATTEMPTS, buildRepairPrompt, classifyReport, latestSource, planRepair, dedupeKey,
+} from './repair/index.js'

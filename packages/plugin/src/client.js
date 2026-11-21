@@ -27,6 +27,7 @@
  * empty row.
  */
 import { compileDil } from 'dil-core'
+import { latestSource } from './repair/chain.js'
 import { RUNNER_SOURCE } from './generated/runner-source.js'
 import { createSandbox } from './sandbox.js'
 import { decodeBatch, renderBatch } from './render/index.js'
@@ -48,6 +49,48 @@ window.__ModuleLoader__.load({
     let pluginStyle = DEFAULT_STYLE
     const CACHE_LIMIT = 32
 
+    /**
+     * Where this half asks which repairs a fence has.
+     *
+     * A repair record lives on the Host, in the coordinator that made it, and
+     * nothing in DSH lets a plugin append one to the session log. The lookup is
+     * therefore a seam rather than a promise: the fence layer asks this function
+     * for the records of one fence and renders the newest, and a host that can
+     * hand them over wires it in with \`setRepairRecords\`. With nothing wired the
+     * layer renders the model's own text, which is the un-repaired state and
+     * still a working card.
+     *
+     * The rule about which record wins is NOT here: it is \`latestSource\` in
+     * src/repair/chain.js, shared with the Host, so a rollback means the same
+     * thing on both sides.
+     */
+    let repairRecords = null
+
+    /**
+     * Wire the repair-record lookup for this page.
+     * @param {null|((input: { code: string, meta: string, lang: string }) => Array<object>)} lookup
+     *   returns the records attached to that fence, oldest first; it may throw.
+     */
+    function setRepairRecords(lookup) {
+      repairRecords = typeof lookup === 'function' ? lookup : null
+    }
+
+    /**
+     * The records attached to one fence.
+     *
+     * A throwing lookup is the same as no lookup: a fence that cannot reach its
+     * repair history must still draw the card it has.
+     */
+    function recordsOf(owner, code) {
+      if (repairRecords === null) return []
+      try {
+        const records = repairRecords({ code, meta: owner && owner.meta, lang: owner && owner.lang })
+        return Array.isArray(records) ? records : []
+      } catch {
+        return []
+      }
+    }
+
     /* Compile once per distinct source. A streaming fence re-renders on every
      * chunk and the compiler is pure, so the last result is still current. */
     const compiledCache = new Map()
@@ -66,7 +109,7 @@ window.__ModuleLoader__.load({
      * last element tree painted from it.
      */
     function createState(onUpdate) {
-      const state = { nodes: new Map(), code: null, element: null, error: null, channel: null }
+      const state = { nodes: new Map(), code: null, compiled: null, element: null, error: null, channel: null }
       state.channel = createSandbox({
         source: RUNNER_SOURCE,
         onMessage(message) {
@@ -95,11 +138,22 @@ window.__ModuleLoader__.load({
       return state
     }
 
-    /** Paint the node map as it stands, with handlers that post back to the runner. */
+    /**
+     * Paint the node map as it stands, with handlers that post back to the runner.
+     *
+     * The compile report and the card's own source go with it so the renderer can
+     * badge the weak problems — an attribute the catalog dropped, a literal of the
+     * wrong type. That badge is where a weak problem is allowed to surface: it is
+     * not worth a model round trip on its own, and without it the reader would
+     * never learn the card lost a property.
+     */
     function paint(state) {
+      const compiled = state.compiled
       return renderBatch({ ops: [], strings: [] }, {
         h: React.createElement,
         nodes: state.nodes,
+        diagnostics: compiled === null || compiled === undefined ? undefined : compiled.diagnostics,
+        source: state.code === null || state.code === undefined ? undefined : String(state.code),
         onHandler: (handler) => (...args) => {
           if (state.channel === null) return
           state.channel.post({ t: 'event', handler, args })
@@ -117,6 +171,7 @@ window.__ModuleLoader__.load({
     function load(state, source) {
       const compiled = compileCached(source)
       state.code = source
+      state.compiled = compiled
       if (state.channel === null) return
       state.channel.post({
         t: 'program',
@@ -142,7 +197,9 @@ window.__ModuleLoader__.load({
       // the fence fields at the top level.
       const owner = props === undefined || props === null ? undefined : (props.owner === undefined ? props : props.owner)
       const styleName = STYLES.has(pluginStyle) ? pluginStyle : DEFAULT_STYLE
-      const code = owner === undefined || owner.code === undefined ? '' : String(owner.code)
+      const original = owner === undefined || owner.code === undefined ? '' : String(owner.code)
+      /* The newest repair record wins; with none, this is the model's own text. */
+      const code = latestSource(original, recordsOf(owner, original))
       const stateRef = React.useRef === undefined ? { current: null } : React.useRef(null)
       const setVersion = React.useState === undefined ? null : React.useState(0)[1]
       const requestRender = () => { if (typeof setVersion === 'function') setVersion((value) => value + 1) }
@@ -212,6 +269,6 @@ window.__ModuleLoader__.load({
       }, FenceLayer))
     }
 
-    return { inject, apply, FenceLayer, compileCached, SLOT, KEY }
+    return { inject, apply, FenceLayer, compileCached, setRepairRecords, SLOT, KEY }
   },
 })
