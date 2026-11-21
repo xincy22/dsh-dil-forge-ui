@@ -893,14 +893,20 @@ hr.dil-divider {
 /* ---------------------------------------------------------------- data */
 
 /* A KPI tile: label, big tabular value, a trend word, an optional help line. */
+/* A KPI tile is a small panel, not a coloured rectangle: it carries the card's
+ * ring grammar through `--dil-tile-*`, so a style switch reaches it too. */
 .dil-stat {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: var(--dil-space-group);
-  border-radius: var(--dil-radius-md);
-  background: var(--dil-surface);
+  padding: var(--dil-space-group) var(--dil-space-group-lg);
+  border-radius: var(--dil-tile-radius, var(--dil-radius-md));
+  background: var(--dil-tile-bg, var(--dil-surface));
+  box-shadow: var(--dil-tile-shadow, var(--dil-ring));
+  font-size: var(--dil-size-sm);
+  line-height: 1.45;
+  color: var(--dil-muted);
 }
 
 .dil-stat-label {
@@ -1378,7 +1384,7 @@ hr.dil-divider {
   display: block;
   width: 100%;
   min-width: 0;
-  height: 32px;
+  height: 28px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -1387,10 +1393,11 @@ hr.dil-divider {
 }
 
 .dil-range::-webkit-slider-runnable-track {
-  height: 20px;
-  border: 2px solid transparent;
+  height: 8px;
+  border: 0;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-surface-strong);
+  background: var(--dil-track);
+  box-shadow: var(--dil-track-shadow, none);
 }
 
 .dil-range::-webkit-slider-thumb {
@@ -1406,9 +1413,10 @@ hr.dil-divider {
 }
 
 .dil-range::-moz-range-track {
-  height: 20px;
+  height: 8px;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-surface-strong);
+  background: var(--dil-track);
+  box-shadow: var(--dil-track-shadow, none);
 }
 
 .dil-range::-moz-range-thumb {

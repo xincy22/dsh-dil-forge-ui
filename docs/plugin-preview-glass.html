@@ -2,8 +2,6 @@
 <html lang="zh"><head><meta charset="utf-8"><title>DIL plugin preview</title>
 <style>
 /* The renderer's own design layer: tokens, components, dark scheme. */
-
-/* The renderer's own design layer: tokens, components, dark scheme. */
 /* DIL design tokens and component styles.
  *
  * The visual system behind the renderer's class names (src/theme.js). Two
@@ -899,10 +897,8 @@ hr.dil-divider {
 /* ---------------------------------------------------------------- data */
 
 /* A KPI tile: label, big tabular value, a trend word, an optional help line. */
-/* A KPI tile is a small panel, not a coloured rectangle: it carries the same
- * ring the card does and lifts with `--dil-tile-shadow`, so a style switch
- * reaches it. The first version painted a flat grey block, which read as an
- * unfinished element next to a card that had depth. */
+/* A KPI tile is a small panel, not a coloured rectangle: it carries the card's
+ * ring grammar through `--dil-tile-*`, so a style switch reaches it too. */
 .dil-stat {
   display: flex;
   flex-direction: column;
@@ -916,20 +912,6 @@ hr.dil-divider {
   line-height: 1.45;
   color: var(--dil-muted);
 }
-
-/* The CLI's static page emits the label and the value as bare children;
- * the plugin's tree names them. Both read as: quiet label over a big number. */
-.dil-stat > span:not([class]) { color: var(--dil-muted); }
-
-.dil-stat > :is(strong, b) {
-  color: var(--dil-ink);
-  font-size: var(--dil-size-xl);
-  font-weight: var(--dil-weight-semibold);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.3;
-}
-
-.dil-stat > small { color: var(--dil-success); font-size: var(--dil-size-sm); }
 
 .dil-stat-label {
   color: var(--dil-muted);
@@ -1114,10 +1096,9 @@ hr.dil-divider {
 .dil-chart-frame {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: var(--dil-space-inner);
+  align-items: flex-end;
   min-width: 0;
-  padding: var(--dil-space-inner) var(--dil-space-tight) var(--dil-space-tight);
+  padding: var(--dil-space-inner) var(--dil-space-tight);
   border-radius: var(--dil-radius-md);
   background: linear-gradient(to bottom, var(--dil-surface), transparent);
 }
@@ -1126,12 +1107,6 @@ hr.dil-divider {
   display: block;
   width: 100%;
   overflow: visible;
-}
-
-/* The axis line under a plot: one rule, no ticks. */
-.dil-chart-axis {
-  height: 1px;
-  background: var(--dil-border);
 }
 
 .dil-chart-empty {
@@ -1153,7 +1128,7 @@ hr.dil-divider {
 
 .dil-sparkline {
   display: block;
-  width: 100%;
+  flex: none;
   max-width: 100%;
 }
 
@@ -1263,10 +1238,7 @@ hr.dil-divider {
   line-height: 1.5;
 }
 
-/* The plugin wraps its source in a figure > pre; the CLI's static page emits
- * the pre itself. Both are the same block, so one rule set covers both shapes. */
-.dil-codeblock > pre,
-pre.dil-codeblock {
+.dil-codeblock > pre {
   margin: 0;
   padding: var(--dil-space-group) var(--dil-space-group-lg);
   overflow-x: auto;
@@ -1280,8 +1252,7 @@ pre.dil-codeblock {
   tab-size: 2;
 }
 
-.dil-codeblock-wrap > pre,
-pre.dil-codeblock { white-space: pre-wrap; }
+.dil-codeblock-wrap > pre { white-space: pre-wrap; }
 
 .dil-json {
   display: flex;
@@ -1296,8 +1267,7 @@ pre.dil-codeblock { white-space: pre-wrap; }
   line-height: 1.5;
 }
 
-.dil-json > pre,
-pre.dil-json {
+.dil-json > pre {
   margin: 0;
   padding: var(--dil-space-group);
   overflow-x: auto;
@@ -1309,24 +1279,6 @@ pre.dil-json {
   line-height: 1.6;
   color: var(--dil-ink);
 }
-
-/* ---------------------------------------------------------------- rhythm */
-
-/* A document is a run of blocks, not a component: the fence root and the CLI's
- * body container give the same vertical ladder DSH uses for prose - 24px
- * between sections, 12px from a heading to what it introduces, 8px from a
- * heading to its own subtitle. The renderer emits siblings, so the rhythm
- * lives on the container that already exists (.dil-fence in the chat) instead
- * of on a wrapper element the renderer would have to invent. */
-.dil-fence > * + * { margin-top: var(--dil-space-section); }
-.dil-fence > .dil-title + * { margin-top: var(--dil-space-group); }
-.dil-fence > .dil-title + :is(.dil-text, .dil-caption, .dil-row) { margin-top: var(--dil-space-inner); }
-.dil-fence > .dil-text + .dil-text { margin-top: var(--dil-space-group); }
-.dil-fence > .dil-caption + .dil-title { margin-top: var(--dil-space-tight); }
-
-/* A badge inside a row aligns to the row, not to its own top edge. */
-.dil-row > .dil-badge { align-self: center; flex: none; }
-.dil-row > .dil-button { align-self: center; }
 
 /* ---------------------------------------------------------------- controls */
 
@@ -1397,24 +1349,6 @@ pre.dil-json {
   min-width: 0;
 }
 
-/* The CLI wraps a named control in <label class="dil-control">; same look as a
- * field, so a static page and the card read alike. */
-.dil-control {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dil-space-tight);
-  min-width: 0;
-  padding: var(--dil-space-group);
-  border-radius: var(--dil-radius-md);
-  background: var(--dil-surface);
-}
-
-.dil-control > span {
-  color: var(--dil-muted);
-  font-size: var(--dil-size-sm);
-  font-weight: var(--dil-weight-medium);
-}
-
 .dil-field-label {
   color: var(--dil-muted);
   font-size: var(--dil-size-sm);
@@ -1422,12 +1356,7 @@ pre.dil-json {
   font-weight: var(--dil-weight-medium);
 }
 
-/* Range: a thin track with a lifted thumb, inside a 28px hit area.
- *
- * The first version was a 20px pill with a 16px black dot, which reads as a
- * progress bar rather than as a control, and — because its track colour was a
- * literal — it looked the same in all four styles. Every value below is a
- * token, so a style can re-carve the control without touching this rule. */
+/* Range: a 20px pill track with a 16px thumb, inside a 32px hit area. */
 .dil-slider {
   display: flex;
   flex-direction: column;
@@ -1483,8 +1412,8 @@ pre.dil-json {
   margin-top: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--dil-thumb);
-  box-shadow: var(--dil-thumb-shadow);
+  background: var(--dil-ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
 }
 
 .dil-range::-moz-range-track {
@@ -1499,8 +1428,8 @@ pre.dil-json {
   height: 16px;
   border: 0;
   border-radius: 50%;
-  background: var(--dil-thumb);
-  box-shadow: var(--dil-thumb-shadow);
+  background: var(--dil-ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
 }
 
 .dil-range:hover::-webkit-slider-thumb { background: var(--dil-ink-hover); }
@@ -1551,15 +1480,10 @@ pre.dil-json {
 .dil-switch-track[aria-checked="true"] { background: var(--dil-brand); }
 
 .dil-switch-track[aria-checked="true"]:not(:disabled):hover {
-  background: var(--dil-brand-pressed);
+  background: color-mix(in srgb, var(--dil-brand) 88%, #000);
 }
 
 .dil-switch-track:disabled { opacity: 0.5; cursor: not-allowed; }
-
-.dil-switch:has(> .dil-switch-track:disabled),
-.dil-switch-disabled { cursor: not-allowed; }
-
-.dil-switch-disabled > .dil-switch-track { cursor: not-allowed; }
 
 .dil-switch-knob {
   position: absolute;
@@ -1568,7 +1492,7 @@ pre.dil-json {
   height: 14px;
   border-radius: 50%;
   background: var(--dil-canvas);
-  box-shadow: var(--dil-thumb-shadow);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 16%);
   transition: left 160ms ease-out;
 }
 
@@ -1837,11 +1761,11 @@ pre.dil-json {
 
 .dil-button-danger {
   background: var(--dil-danger);
-  color: var(--dil-on-status);
+  color: #fff;
   font-weight: var(--dil-weight-semibold);
 }
 
-.dil-button-danger:not(:disabled):hover { background: var(--dil-danger-pressed); }
+.dil-button-danger:not(:disabled):hover { background: color-mix(in srgb, var(--dil-danger) 88%, #000); }
 
 .dil-button-ghost {
   padding-inline: 8px;
@@ -1920,6 +1844,231 @@ pre.dil-json {
 }
 
 .dil-option-description {
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dil-option-disabled { cursor: not-allowed; }
+
+/* The submit control a form appends sits at the trailing edge. */
+.dil-submit {
+  align-self: flex-end;
+  margin-top: var(--dil-space-tight);
+}
+
+.dil-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dil-space-inner);
+}
+
+.dil-form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------- marks */
+
+.dil-timeline {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dil-timeline-item {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dil-timeline-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--dil-brand);
+}
+
+.dil-timeline-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-bottom: var(--dil-space-group-lg);
+}
+
+.dil-timeline-item:last-child .dil-timeline-body { padding-bottom: 0; }
+
+.dil-timeline-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dil-space-inner);
+  min-width: 0;
+}
+
+.dil-timeline-title {
+  color: var(--dil-ink);
+  font-size: var(--dil-size-md);
+  line-height: 1.5;
+  font-weight: var(--dil-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.dil-timeline-time {
+  flex: none;
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.dil-timeline-note {
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dil-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dil-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dil-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--dil-surface-strong);
+  color: var(--dil-muted);
+  font-size: var(--dil-size-xs);
+  font-weight: var(--dil-weight-semibold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A reached step is ink; the current one is brand; the rest stay a wash. */
+.dil-step-done { background: var(--dil-ink); color: var(--dil-on-ink); }
+.dil-step-current { background: var(--dil-brand); color: #fff; }
+
+.dil-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dil-step-title {
+  color: var(--dil-ink);
+  font-size: var(--dil-size-md);
+  line-height: 1.5;
+  font-weight: var(--dil-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.dil-step-note {
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- fallbacks */
+
+/* A component this host cannot draw stays visible: a dashed outline that says
+ * what it is beats a silent gap. */
+.dil-placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px dashed var(--dil-border-strong);
+  border-radius: var(--dil-radius-sm);
+  background: var(--dil-surface);
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+  line-height: 1.5;
+}
+
+.dil-placeholder-title {
+  color: var(--dil-ink);
+  font-weight: var(--dil-weight-semibold);
+}
+
+.dil-error {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--dil-radius-sm);
+  border-left: 3px solid var(--dil-danger);
+  background: var(--dil-surface);
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+  line-height: 1.5;
+}
+
+/* ---------------------------------------------------------------- motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .dil-el *,
+  .dil-el {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Narrow containers: the tables stop shrinking and scroll instead. */
+@media (max-width: 640px) {
+  .dil-card { border-radius: var(--dil-radius-lg); }
+  .dil-size-2xl { font-size: 24px; }
+  .dil-size-3xl { font-size: 30px; }
+  .dil-grid-4, .dil-grid-5, .dil-grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ------------------------------------------------------------ completeness */
+
+/* The renderer emits these four; each needed a rule of its own. */
+.dil-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--dil-space-tight);
+  color: var(--dil-faint);
+  font-size: var(--dil-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.dil-switch-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dil-timeline-compact .dil-timeline-item {
+  gap: 6px;
+}
+
+.dil-timeline-compact .dil-timeline-body {
+  font-size: var(--dil-size-sm);
+}
+
 /* DIL style override: soft
  *
  * Evolved soft UI (reference 19): soft shadows, but the text contrast meets
