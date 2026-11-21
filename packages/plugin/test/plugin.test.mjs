@@ -240,6 +240,56 @@ test('the host tool takes no source argument and reads the reply itself', async 
   assert.match(reportLine(value), /dil: 1 fence\(s\)\nfence 1: 2 nodes/)
 })
 
+test('the Host publishes the configured style on the index-injection table', () => {
+  /* The page half cannot be handed the config: dsh-client-modules starts a
+   * client plugin as loader.create({ name }), and a __DSH_BOOT__ row carries no
+   * config field. The channel DSH's own client plugins use is a { kind: 'global' }
+   * row on webserver/index-inject, which the web server renders as
+   * <script>globalThis[name] = value</script> in the page head. */
+  const listeners = []
+  const ctx = {
+    tools: { register() {} },
+    on(name, listener) { listeners.push({ name, listener }); return () => {} },
+  }
+  applyHost(ctx, { style: 'glass' })
+  const inject = listeners.find((entry) => entry.name === 'webserver/index-inject')
+  assert.ok(inject, 'the Host never asked to inject anything into the page')
+  const table = []
+  inject.listener(table)
+  assert.equal(table.length, 1)
+  assert.equal(table[0].kind, 'global')
+  assert.equal(table[0].name, '__DIL_PLUGIN_CONFIG__')
+  assert.deepEqual(table[0].value, { enabled: true, style: 'glass' })
+})
+
+test('an unconfigured or unknown style is published as the default, never as itself', () => {
+  const tableFor = (config) => {
+    const listeners = []
+    applyHost({
+      tools: { register() {} },
+      on(name, listener) { listeners.push({ name, listener }); return () => {} },
+    }, config)
+    const table = []
+    listeners.find((entry) => entry.name === 'webserver/index-inject').listener(table)
+    return table
+  }
+  assert.deepEqual(tableFor(undefined)[0].value, { enabled: true, style: 'soft' })
+  assert.deepEqual(tableFor({})[0].value, { enabled: true, style: 'soft' })
+  /* A name this build does not ship is a Host/page disagreement, not a style:
+   * publishing it would leave every card with no matching rules. */
+  assert.deepEqual(tableFor({ style: 'chrome' })[0].value, { enabled: true, style: 'soft' })
+  assert.deepEqual(tableFor({ enabled: false, style: 'neo' })[0].value, { enabled: false, style: 'neo' })
+})
+
+test('a Host with no web server still registers its tool', () => {
+  /* A headless profile or a test harness has no injection table to push onto;
+   * that must cost the inspector, not the plugin. */
+  const registered = []
+  applyHost({ tools: { register(definition) { registered.push(definition) } } })
+  assert.equal(registered.length, 1)
+  assert.equal(registered[0].name, 'dil_check')
+})
+
 test('two fences are compiled separately, so identical state names are legal', async () => {
   // Each fence is its own card with its own runtime. Joining them into one
   // document would turn these two declarations into a redeclaration, and the

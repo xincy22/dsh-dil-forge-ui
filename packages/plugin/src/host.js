@@ -43,6 +43,46 @@ export const inject = ['tools']
  */
 export const STYLES = Object.freeze(['soft', 'neo', 'glass', 'lively'])
 
+/** The style used when the configuration names none this build ships. */
+export const DEFAULT_STYLE = 'soft'
+
+/**
+ * The `globalThis` key this plugin's configuration is published under.
+ *
+ * The browser half is started by `loader.create({ name })` with no config
+ * argument — `dsh-client-modules` never forwards one, and a boot row in
+ * `window.__DSH_BOOT__` carries `id/url/rev/inject/immediately/external` and
+ * nothing else — so the `config` this half receives cannot reach the page any
+ * other way. DSH's own client plugins solve it identically: each pushes a
+ * `{ kind: 'global' }` row onto the web server's index-injection table, which
+ * `dsh-host-webserver` renders as
+ * `<script>globalThis[NAME] = VALUE</script>` in the page's head, ahead of the
+ * shell. The pattern is public, not built-in-only: `dsh-client-shortcuts` and
+ * `dsh-client-ui-sidebar-documentpreview` do exactly this and declare no
+ * special `inject`.
+ *
+ * The name is namespaced under DIL rather than `__DSH_*`: that prefix belongs
+ * to DSH's own plugins, and a third-party row squatting it could collide with a
+ * future built-in.
+ */
+export const CONFIG_GLOBAL = '__DIL_PLUGIN_CONFIG__'
+
+/**
+ * The configuration as the page will read it.
+ *
+ * Only the two fields the browser half acts on are published, already resolved
+ * against the schema defaults, so the page never re-implements the accepted set
+ * or the default. The value carries no functions and no session state, so one
+ * row answers every page render.
+ * @param {object} [config] - the validated plugin configuration.
+ * @returns {{ enabled: boolean, style: string }} what the client should apply.
+ */
+export function publishedConfig(config) {
+  const given = config !== null && typeof config === 'object' ? config : {}
+  const style = STYLES.includes(given.style) ? given.style : DEFAULT_STYLE
+  return { enabled: given.enabled !== false, style }
+}
+
 /**
  * The plugin's global configuration.
  *
@@ -60,7 +100,7 @@ export const Config = {
     style: {
       type: 'string',
       enum: [...STYLES],
-      default: 'soft',
+      default: DEFAULT_STYLE,
       description: 'The visual language for every card. Global, not per session.',
     },
   },
@@ -349,6 +389,29 @@ export function createRepair(ctx) {
 }
 
 /**
+ * Publish this plugin's configuration for the browser half.
+ *
+ * One row on the web server's index-injection table, which the page receives as
+ * `<script>globalThis.__DIL_PLUGIN_CONFIG__ = {...}</script>` in its head. The
+ * row is pushed fresh at every render, so a reloaded plugin publishes its
+ * current configuration rather than the one it was booted with.
+ *
+ * A host without a web server (a test harness, a headless profile) has nothing
+ * to inject into; the client then reads the constant as absent and keeps its
+ * own default. That is the same page it would have got with no row at all, so
+ * the listener is simply not useful there — never an error.
+ * @param {object} ctx - host context.
+ * @param {object} [config] - the validated plugin configuration.
+ */
+export function publishConfig(ctx, config) {
+  if (ctx === undefined || ctx === null || typeof ctx.on !== 'function') return
+  const value = publishedConfig(config)
+  ctx.on('webserver/index-inject', (table) => {
+    table.push({ kind: 'global', name: CONFIG_GLOBAL, value })
+  })
+}
+
+/**
  * Register the read-only inspection tool, and — when the host offers a Session
  * event feed — the repair chain that runs after a turn ends.
  *
@@ -357,8 +420,11 @@ export function createRepair(ctx) {
  * broken escape would read as a broken document. The tool reads the reply.
  * @param {object} ctx - host context carrying the tool registry, and optionally
  *   `on` (the Cordis event feed) plus `llm` and `repairRoute` for repairs.
+ * @param {object} [config] - the validated global configuration. Its `style`
+ *   is what the browser half reads; this half only forwards it.
  */
-export function apply(ctx) {
+export function apply(ctx, config) {
+  publishConfig(ctx, config)
   ctx.tools.register({
     name: 'dil_check',
     description: 'Compile the DIL fenced blocks in your latest reply with dil-core and report what the compiler '

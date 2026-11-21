@@ -46,8 +46,43 @@ window.__ModuleLoader__.load({
      * style between turns would read as a rendering bug. */
     const STYLES = new Set(['soft', 'neo', 'glass', 'lively'])
     const DEFAULT_STYLE = 'soft'
+
+    /**
+     * The `globalThis` key the Host half publishes the configuration under.
+     *
+     * Kept in step with `CONFIG_GLOBAL` in src/host.js by a test, not by an
+     * import: this module is bundled for the page and the Host module is not,
+     * so importing the constant would drag the Host half's Node-side repair
+     * chain into the browser bundle.
+     */
+    const CONFIG_GLOBAL = '__DIL_PLUGIN_CONFIG__'
+
     let pluginStyle = DEFAULT_STYLE
     const CACHE_LIMIT = 32
+
+    /**
+     * The configuration the page was published, or an empty object.
+     *
+     * The shell starts a client plugin as `loader.create({ name })` with no
+     * config argument, and `window.__DSH_BOOT__` rows carry no `config` field,
+     * so `apply`'s second parameter is always undefined here. The value the
+     * Host actually validated arrives as `globalThis[CONFIG_GLOBAL]`, injected
+     * into the document head ahead of the shell — the same route DSH's own
+     * client plugins use. A page served without that row (a test harness, an
+     * older Host) reads `undefined`, which is not an error: every field is
+     * optional and the defaults below stay in force.
+     * @returns {object} the published configuration, or an empty object.
+     */
+    function publishedConfig() {
+      let value
+      try {
+        value = globalThis[CONFIG_GLOBAL]
+      } catch {
+        /* A page that forbids property access on the global reads as unpublished. */
+        return {}
+      }
+      return value !== null && typeof value === 'object' ? value : {}
+    }
 
     /**
      * Where this half asks which repairs a fence has.
@@ -250,6 +285,26 @@ window.__ModuleLoader__.load({
     const inject = ['slots']
 
     /**
+     * Read the configuration this page was published.
+     *
+     * `apply`'s own `config` argument is honoured as well, for a host that can
+     * pass one — but in the real shell it is always undefined (see
+     * `publishedConfig`). The injected global is the one that carries the
+     * Host's validated value.
+     *
+     * An unknown style name is not an error: it means the page and the Host
+     * disagree about the accepted set, and the honest response is the default
+     * rather than a card with no matching rules.
+     * @param {object} [config] - the argument handed to `apply`, if any.
+     */
+    function adoptConfig(config) {
+      const source = config !== undefined && config !== null && typeof config === 'object'
+        ? config : publishedConfig()
+      if (typeof source.style === 'string' && STYLES.has(source.style)) pluginStyle = source.style
+      return source
+    }
+
+    /**
      * Register the fence layer.
      *
      * @param {object} ctx - client root context.
@@ -257,10 +312,8 @@ window.__ModuleLoader__.load({
      *   picks the visual language; `enabled` is the single on/off switch.
      */
     function apply(ctx, config) {
-      if (config !== undefined && config !== null) {
-        if (typeof config.style === 'string' && STYLES.has(config.style)) pluginStyle = config.style
-        if (config.enabled === false) return
-      }
+      const effective = adoptConfig(config)
+      if (effective.enabled === false) return
       installStyles(ctx)
       ctx.slots.inject(SLOT, () => ctx.slots.register({
         name: SLOT,
@@ -269,6 +322,6 @@ window.__ModuleLoader__.load({
       }, FenceLayer))
     }
 
-    return { inject, apply, FenceLayer, compileCached, setRepairRecords, SLOT, KEY }
+    return { inject, apply, FenceLayer, compileCached, setRepairRecords, adoptConfig, publishedConfig, SLOT, KEY, CONFIG_GLOBAL }
   },
 })

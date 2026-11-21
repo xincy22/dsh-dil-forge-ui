@@ -809,10 +809,11 @@ test('the whole loop: a turn ends, the model is asked, the fence renders the fix
     ],
   }
   applyHost(ctx)
-  assert.deepEqual(ctx.listeners.map((entry) => entry.name), ['session/event'])
+  /* The Host publishes its config for the page, and listens for the turn end. */
+  assert.deepEqual(ctx.listeners.map((entry) => entry.name), ['webserver/index-inject', 'session/event'])
 
   /* The Host listens; feed it the turn end the way the Session would. */
-  await ctx.listeners[0].listener(session, { type: 'turn/end', data: { turn: 1 } })
+  await ctx.listeners.find((entry) => entry.name === 'session/event').listener(session, { type: 'turn/end', data: { turn: 1 } })
   await new Promise((resolve) => setTimeout(resolve, 30))
 
   assert.equal(calls.length, 1, 'the repair request never reached ctx.llm')
@@ -843,7 +844,7 @@ test('no route means no repair, and the card keeps the model text', async () => 
     ],
   }
   applyHost(ctx)
-  await ctx.listeners[0].listener(session, { type: 'turn/end', data: { turn: 1 } })
+  await ctx.listeners.find((entry) => entry.name === 'session/event').listener(session, { type: 'turn/end', data: { turn: 1 } })
   await new Promise((resolve) => setTimeout(resolve, 20))
   const record = repairObserver.recent(1)[0]
   assert.equal(record.ok, false, 'a repair succeeded with no route to ask')

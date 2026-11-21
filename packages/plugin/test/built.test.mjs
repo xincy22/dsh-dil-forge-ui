@@ -126,6 +126,72 @@ test('the fence renders a card through a sandboxed runner', async () => {
     dispose()
   }
 })
+test('the published configuration decides the style the card wears', async () => {
+  /* The whole point of the channel: the shell hands a client plugin no config
+   * (loader.create({ name }) only), so a style configured in the profile used to
+   * be unreachable and every card fell back to soft. The Host publishes it as a
+   * head global instead; this is that global arriving. */
+  const loaded = await loadBuilt({ __DIL_PLUGIN_CONFIG__: { enabled: true, style: 'glass' } })
+  const registrations = []
+  loaded.exports.apply({
+    slots: {
+      inject(_name, callback) { callback() },
+      register(options, component) { registrations.push({ options, component }); return () => {} },
+    },
+  })
+  const dispose = await installWorkerGlobals(globalThis)
+  try {
+    const carded = registrations[0].component({
+      owner: { lang: 'dil', code: '# Published\n\nBody.', streaming: false },
+      children: { type: 'code-block', props: {}, children: [] },
+    })
+    assert.equal(carded.props['data-dil-style'], 'glass', 'the published style did not reach the card')
+    assert.match(carded.props.className, /dil-style-glass/)
+  } finally {
+    dispose()
+  }
+})
+
+test('a page with no published configuration still renders, in the default style', async () => {
+  /* An older Host, a hand-built test page, or a boot that failed before the row
+   * was drawn all read as "nothing published". That is not an error: the client
+   * must keep its own default and draw the card, or a missing global would turn
+   * every fence into a raw code block. */
+  const loaded = await loadBuilt()
+  const registrations = []
+  loaded.exports.apply({
+    slots: {
+      inject(_name, callback) { callback() },
+      register(options, component) { registrations.push({ options, component }); return () => {} },
+    },
+  })
+  const dispose = await installWorkerGlobals(globalThis)
+  try {
+    const element = registrations[0].component({
+      owner: { lang: 'dil', code: '# Default\n\nBody.', streaming: false },
+      children: { type: 'code-block', props: {}, children: [] },
+    })
+    assert.equal(element.props['data-dil-style'], 'soft', 'the default style was lost')
+    assert.match(element.props.className, /dil-style-soft/)
+  } finally {
+    dispose()
+  }
+})
+
+test('both halves name the same configuration global', async () => {
+  /* The key is written twice on purpose: client.js is bundled for the page and
+   * cannot import host.js, which drags the Node-side repair chain along. Two
+   * literals that drift apart would publish a row the page never reads — the
+   * exact silent failure this channel exists to end — so the agreement is
+   * asserted rather than assumed. */
+  const { CONFIG_GLOBAL, DEFAULT_STYLE } = await import('../src/host.js')
+  const loaded = await loadBuilt()
+  assert.equal(loaded.exports.CONFIG_GLOBAL, CONFIG_GLOBAL)
+  assert.equal(typeof CONFIG_GLOBAL, 'string')
+  assert.match(CONFIG_GLOBAL, /^__DIL_[A-Z_]+__$/)
+  assert.equal(DEFAULT_STYLE, 'soft')
+})
+
 test('the built bundle installs its stylesheet and removes it on dispose', async () => {
   const tags = []
   const document = {
