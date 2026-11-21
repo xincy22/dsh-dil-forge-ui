@@ -999,3 +999,184 @@ firstHitSnippet: …（task-23 的任务描述文本，里面讨论的正是 dil
 | 第 11 节 | 357 065 | 通过 | 失效 | 未生效 | 未挂载 |
 | 第 13 节 | 358 179 | 通过 | 通过 | 未生效 | 未挂载 |
 | 第 15 节 | host 41 657 | 通过 | 通过 | 通过 | **已挂载** |
+
+## 16. 修复链实测（2026-11-21 21:45）：挂载了，但一条也走不通
+
+第 15 节证明 host 半体第一次真正运行。本节问的是另一件事：`packages/plugin/src/repair/` 那八个文件**被真实围栏触发过没有**。
+
+结论先说：**没有触发过，而且按现在的代码也触发不了。** 三个独立的断点，任意一个都足以让修复不发生：
+
+| # | 断点 | 位置 | 实测证据 |
+| --- | --- | --- | --- |
+| 1 | hard 失败在宿主侧不可见 | `host.js` `inspectReply` + `repair/levels.js` | `classifyReport` 无 `loadErrors` 时 `level=none`，`planRepair` 返回 `problems=0` |
+| 2 | soft 走了进去，取 `ctx.llm` 时抛错 | `host.js:416` | `requestRepair THREW: cannot get property "llm" without inject` |
+| 3 | 修复结果到不了页面 | `client.js` `setRepairRecords` 无调用者 | 全仓库 grep 只有定义，没有调用 |
+
+以下按证据链逐条记录。
+
+### 16.1 被测对象
+
+| 项目 | 值 |
+| --- | --- |
+| 仓库 HEAD | `d4b52f8 docs: record the four-style verification and the host mount` |
+| `lib/client.js` | 358 179 字节，sha256 `324ad036…` |
+| `lib/index.js` | 41 685 字节，sha256 `fdeaf142…` |
+| profile | `dil-test`，provider `opendesign/deepseek-v4.1-flash`，`reasoningEffort: high` |
+| 端口 | 3099（每轮结束确认释放） |
+
+`lib/index.js` 本轮实测 41 685 字节 / `fdeaf142…`，与任务简报里的 41 657 / `9D654C29…` 不一致。`git status` 只显示 `docs/profile-test.md` 一处修改，`packages/` 与构建产物均未改动，所以这是同一份文件在两次测量之间的差异，不是本轮改了什么。简报那组数字的来源需要核对；本节一律以本轮实测值为准。
+
+### 16.2 三条故意的失败围栏
+
+每条单独发在一个新会话里，用户消息首行带唯一标记（`HARD1…` / `SOFT1…` / `WEAK1…`），用于事后反查是哪个会话文件。
+
+```dil
+## 重名声明
+
+{@body const n = 1}
+{@body const n = 2}
+
+<box border radius="lg" padding={4} gap={3}>
+  <title size="xl">n = ${n}</title>
+  <statRow items={[{label:"值", value: n}]}/>
+</box>
+```
+
+这是 hard 用例。soft 用例把 `statRow` 写成 `statRoww`；weak 用例在正常组件上加一个 `bogus={1}`。
+
+页面读数（三次发送后，每轮各观察 45 秒）：
+
+| 用例 | 卡片数 | 卡片正文 | 45 秒后是否变化 |
+| --- | --- | --- | --- |
+| hard | 1 | 只剩标题「重名声明」，正文空白 | 无变化 |
+| soft | 2 | `DIL: unsupported component <statRoww> not in the dil-core catalog` | 无变化 |
+| weak | 3 | 正文正常，`bogus` 被丢弃 | 无变化 |
+
+三者都没有被修复版替换。但「页面没变」有两种可能：没发起修复，或修了但没送到页面。下面分开取证。
+
+### 16.3 修复请求有没有发出去：日志代理
+
+修复调用走 `ctx.llm`，**不产生 Session 事件**，所以会话文件里查不到。为了让它可观测，用一个临时 `--patch` 覆盖件把 `llm-pi-ai` 的 `baseURL` 指到本机日志代理（`127.0.0.1:3199`），代理转发到原上游并记录每个请求。
+
+三次对话共四次模型请求，全部被记录：
+
+| 请求 | 字节 | messages | 说明 |
+| --- | --- | --- | --- |
+| 第 1 轮 | 51 713 | 6 | 主回复 |
+| 会话标题 | 1 225 | 2 | `session-title-first-prompt-llm` |
+| 第 2 轮 | 53 498 | 8 | 主回复 |
+| 第 3 轮 | 54 364 | 10 | 主回复 |
+
+修复提示词的首句「你刚才的回答里有 DIL 块」在代理日志中出现 **0 次**。
+
+同一批会话文件里 `turn/end` 事件确实存在（3 个），所以不是没等到触发点。请求头里的工具列表有 33 个，`dil_check` 在其中，说明 `apply()` 跑到了 `tools.register`。
+
+### 16.4 断点一：hard 失败在宿主侧根本不可见
+
+`host.js` 的 `inspectReply` 只调用 `compileSummary`，而编译器的诊断对「重名声明」是空的——重名要到**求值**时才炸，编译期看不出来：
+
+```
+compileDil(重名块).diagnostics  ->  []
+new Function(compileDil(重名块).code)  ->  SyntaxError: Identifier 'n' has already been declared
+```
+
+`load_program_failed` 这个 hard 码要靠 `loadErrors` 注入，`planRepair` 的入参里有这一项，但**宿主从来没有传过它**。所以真实链路里：
+
+```
+classifyReport(report)                     ->  level=none, codes=[], repair=[]
+classifyReport(report, {loadErrors: Map})  ->  level=hard, codes=[load_program_failed]
+planRepair({reply, report})                ->  problems=0, prompt=null
+```
+
+即 spec 写的第一档「必触发修复」在宿主侧没有任何输入。`loadErrors` 在 `packages/` 里只出现在类型注释和测试外的调用点上，测试目录 grep `loadErrors` **零命中**——这条缺口没有被任何单元测试覆盖。
+
+### 16.5 断点二：soft 触发了，取 `ctx.llm` 时抛错
+
+在进程内直接驱动 `createRepair(...).trigger.onEvent`，soft 用例能走到发请求这一步：
+
+```
+prompt: "你刚才的回答里有 DIL 块没能按原意渲染。…"
+results: [{index:0, ok:false, attempt:1, code:null, reason:"request-failed"}]
+observer: [{sessionId, index:0, codes:["unknown_component"], attempt:1, level:"soft", durationMs:0, ok:false}]
+```
+
+`request-failed` 的原因在真实宿主里拿到了。`host.js` 第 31 行是 `export const inject = ['tools']`，而第 416 行 `requestRepair` 第一句就是 `const llm = ctx.llm`。cordis 对未在 `inject` 里声明的服务属性会抛错。用与 `dil-plugin` 完全相同的声明建探针，在真实的 `turn/end` 回调里读同一个属性：
+
+```
+ctx.llm        THREW: cannot get property "llm" without inject
+ctx.sessions   THREW: cannot get property "sessions" without inject
+ctx.get('llm') -> object, prepareCall=function
+延后一个微任务再读 ctx.llm  ->  仍然 THREW（不是时序问题，是访问门控）
+```
+
+直接调用 `dil-plugin` 自己的 `requestRepair`，报的是同一条：
+
+```
+requestRepair THREW: cannot get property "llm" without inject
+```
+
+注释里写的是「`llm` is optional，没有就返回 null」，实际是抛异常而不是返回 `null`。`ctx.sessions` 在本插件里没有被直接访问（`repair/trigger.js` 用的是 `session.snapshotEvents()`），但同一份声明下同样抛错，将来谁去读都会踩。
+
+`apply()` 本身没有因此中断：`ctx.llm` 的读取在 `requestRepair` 内部，只有真正要发修复请求时才执行，所以 `dil_check` 注册、主题配置发布、`session/event` 监听全部正常。这解释了「工具在、修复不在」。
+
+### 16.6 断点三：修复成功也到不了页面
+
+`src/client.js` 里围栏层通过 `recordsOf()` 问「这张卡有没有修复记录」，而这个函数依赖 `setRepairRecords(lookup)` 注入。全仓库 grep 下来，`setRepairRecords` **只有定义，没有调用者**：
+
+| 符号 | 出现处 |
+| --- | --- |
+| `let repairRecords = null` | `src/client.js:102` |
+| `setRepairRecords(lookup)` | `src/client.js:109` |
+| 调用 `setRepairRecords(...)` | 无 |
+
+注释称「a host that can hand them over wires it in」，缺口在于宿主没有一条能把 fence 身份（`lang/meta`）与 coordinator 里那批 records 对上的通路。因此即使前两个断点都修好、模型也给了正确的围栏，页面画的仍然是模型原来那段文本。
+
+### 16.7 k=2 与去重：逻辑正确，但宿主里到不了
+
+这两条是纯策略，能在进程内单独验证。k 取 `MAX_ATTEMPTS = 2`，用四次**内容各不相同**的失败，避免去重混进来：
+
+| 第几次 | planProblems | 模型调用 | 说明 |
+| --- | --- | --- | --- |
+| 1 | 1 | 1 | attempt=1 |
+| 2 | 1 | 1 | attempt=2 |
+| 3 | 0 | 0 | 已用满 k |
+| 4 | 0 | 0 | 已用满 k |
+
+去重单独测，同一条回复连发三次：
+
+| 第几次 | prompt | skipped |
+| --- | --- | --- |
+| 1 | built | — |
+| 2 | null | `["duplicate"]` |
+| 3 | null | `["duplicate"]` |
+
+内容改一个字符后 `problems=1`，去重键随之变化，符合「改一个字不算重复」的设计。
+
+**但这两条在真实宿主里一次也没有被执行到**：hard 根本进不来（16.4），soft 在第一次调用就抛错（16.5），第二个 attempt 永远不会出现。因此它们是「单元层面成立、集成层面未被执行」，不能记作本轮的证实。
+
+### 16.8 结论
+
+| 要验证的行为 | 结论 | 依据 |
+| --- | --- | --- |
+| hard 触发 | **未证实，且被证伪为不可达** | `planRepair` 无 `loadErrors` 时 `problems=0` |
+| soft 触发 | **未证实** | 走到了发请求，但 `ctx.llm` 抛错，`request-failed` |
+| weak 不触发 | **未证实** | 页面确实没变化、代理日志也确实没有请求，但同一条链在 soft 上就没能走通，无法把「没变化」归因于 weak 分级 |
+| k=2 上限 | **单元层成立，集成层未执行** | 进程内 4 次不同失败只调用 2 次；宿主里到不了 |
+| 去重 | **单元层成立，集成层未执行** | 同一条回复 3 次只调用 1 次；宿主里到不了 |
+| 修复结果填回页面 | **未证实，且有明确断点** | `setRepairRecords` 无调用者 |
+
+「weak 不触发」这一条特别说明：本轮观察到的现象（弱诊断卡正常、无请求、无角标）与规格一致，但**现象一致不等于行为被证实**。要证实它，需要先让 soft 那条链真正跑通，再看 weak 是否安静。本轮没有做到，因为做不到。
+
+### 16.9 这一节没有做什么
+
+- 未修改 `packages/` 下任何源码，未修改 profile 配置。
+- 代理覆盖件、诊断插件、全部探针脚本都在系统临时目录（`%TEMP%\dil-verify\repair2-*`）。
+- acp / desktop / ds-bot / headless / qqbot / web 六个既有 profile 未触碰。
+- 端口 3099 与代理 3199 每轮结束确认释放，无残留 `node` / `chrome` 进程。
+
+### 16.10 取证方法的两条经验
+
+**其一，观测点要放在行为真正发生的那一层。** 修复调用不产生 Session 事件，会话文件里永远查不到它。这轮之所以能把「没触发」和「触发了但炸了」分开，靠的是把 provider 的 `baseURL` 临时指向本机日志代理——那是唯一能看到这次调用的地方。
+
+**其二，唯一标记要打进真实用户消息。** 按 `HARD1…` 反查会话文件时，第一遍命中了我自己的会话：任务描述里就写着 `HARD1`。第二遍改成搜完整提示句「开头先写 …」并限定 `user/message` 事件，才定位到真正被测的那个会话。搜索词与语料同源的问题在第 15.5 节已经记过一次，这一轮换个形式又出现了一遍。
+
