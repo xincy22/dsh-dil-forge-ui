@@ -17,7 +17,8 @@
     "spec": "node packages/cli/src/main.js spec --out spec/components.json",
     "verify": "node --import ./packages/plugin/test/css-loader.mjs --test \"packages/core/test/*.test.mjs\" \"packages/cli/test/*.test.mjs\" \"packages/plugin/test/*.test.mjs\" && node packages/cli/src/main.js fixtures --dir spec/fixtures",
     "build:runner": "node scripts/build-runner.mjs",
-    "preview": "node scripts/preview.mjs"
+    "preview": "node scripts/preview.mjs",
+    "check:freshness": "node scripts/check-freshness.mjs"
   },
   "engines": {
     "node": ">=22"
