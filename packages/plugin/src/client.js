@@ -143,9 +143,30 @@ window.__ModuleLoader__.load({
      * One card's state: the sandbox channel, the node map it fills, and the
      * last element tree painted from it.
      */
-    function createState(onUpdate) {
+    function createState(onUpdate, sandbox = createSandbox) {
       const state = { nodes: new Map(), code: null, compiled: null, element: null, error: null, channel: null }
-      state.channel = createSandbox({
+
+      /**
+       * The resolver the decoder is handed.
+       *
+       * A handler travels on the wire as an id and becomes a callable only here.
+       * This has to happen while the batch is decoded: a tree decoded without it
+       * has `onChange` set to `undefined`, and a resolver supplied to a later paint
+       * finds nothing left to resolve — every control paints and is dead.
+       *
+       * It closes over `state` rather than over the channel because a batch can
+       * arrive while `createSandbox` is still running, before `state.channel` has
+       * been assigned. Reading the channel when the interaction happens is safe in
+       * that case and correct in every later one; with no channel (a page that
+       * cannot start a Worker) the event is dropped rather than thrown.
+       */
+      const onHandler = (handler) => (...args) => {
+        const channel = state.channel
+        if (channel === null) return
+        channel.post({ t: 'event', handler, args })
+      }
+
+      state.channel = sandbox({
         source: RUNNER_SOURCE,
         onMessage(message) {
           if (message.ok !== true) {
@@ -160,11 +181,11 @@ window.__ModuleLoader__.load({
             // until the new paint replaces it — otherwise every streamed chunk
             // would flash the raw code block.
             const nodes = new Map()
-            decodeBatch(message, nodes)
+            decodeBatch(message, nodes, { onHandler })
             state.nodes = nodes
             state.error = null
           } else {
-            decodeBatch(message, state.nodes)
+            decodeBatch(message, state.nodes, { onHandler })
           }
           state.element = paint(state)
           onUpdate()
@@ -174,7 +195,12 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Paint the node map as it stands, with handlers that post back to the runner.
+     * Paint the node map as it stands.
+     *
+     * The batch is empty on purpose: the tree was decoded when it arrived, and
+     * re-decoding it here would find handler ids that resolution has already
+     * turned into functions. Handlers are therefore not this function's business
+     * — `onHandler` belongs to `createState`, where the decode happens.
      *
      * The compile report and the card's own source go with it so the renderer can
      * badge the weak problems — an attribute the catalog dropped, a literal of the
@@ -189,10 +215,6 @@ window.__ModuleLoader__.load({
         nodes: state.nodes,
         diagnostics: compiled === null || compiled === undefined ? undefined : compiled.diagnostics,
         source: state.code === null || state.code === undefined ? undefined : String(state.code),
-        onHandler: (handler) => (...args) => {
-          if (state.channel === null) return
-          state.channel.post({ t: 'event', handler, args })
-        },
       }).element
     }
 
@@ -322,6 +344,12 @@ window.__ModuleLoader__.load({
       }, FenceLayer))
     }
 
-    return { inject, apply, FenceLayer, compileCached, setRepairRecords, adoptConfig, publishedConfig, SLOT, KEY, CONFIG_GLOBAL }
+    return {
+      inject, apply, FenceLayer, compileCached, setRepairRecords, adoptConfig, publishedConfig,
+      /* Exposed for the tests that need the exact timing of the first batch: the
+       * factory lets one deliver a batch synchronously, from inside the boot.
+       * Production code reaches this function through `FenceLayer` alone. */
+      createState, SLOT, KEY, CONFIG_GLOBAL,
+    }
   },
 })
