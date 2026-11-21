@@ -235,6 +235,566 @@ body{
       "forbid": [
         "cli"
       ],
+      "order": [
+        "client",
+        "host",
+        "sandbox",
+        "styles",
+        "render",
+        "theme"
+      ],
+      "modules": {
+        "client": {
+          "label": "client",
+          "cn": "浏览器半边",
+          "role": "围栏进来，界面出去",
+          "tag": "module-loader · 通道 · 主题",
+          "color": "#2563eb",
+          "glyph": "apps",
+          "box": {
+            "x": 150,
+            "y": 360,
+            "w": 330,
+            "h": 420
+          },
+          "files": [
+            "client"
+          ],
+          "allow": [
+            {
+              "kind": "module",
+              "name": "sandbox"
+            },
+            {
+              "kind": "module",
+              "name": "render"
+            },
+            {
+              "kind": "module",
+              "name": "styles"
+            }
+          ],
+          "forbid": [
+            "host"
+          ],
+          "note": "只在浏览器里跑：用 __ModuleLoader__.load 注册自身，把源码交给沙箱，把操作流交回渲染层。与 host 互不 import，两半靠 core 的包入口对齐。",
+          "contracts": [
+            {
+              "name": "客户端插件",
+              "kind": "group",
+              "files": [
+                "client"
+              ],
+              "summary": "createSandbox 与 renderBatch 之间的那根线。",
+              "items": [
+                "把程序文本发给 Worker，批次的 ops 留在页面",
+                "样式按插件生命周期挂载与卸载"
+              ]
+            }
+          ]
+        },
+        "host": {
+          "label": "host",
+          "cn": "宿主半边",
+          "role": "从会话里取回复并交给编译器",
+          "tag": "apply · collectFences · inspectReply",
+          "color": "#2563eb",
+          "glyph": "tools",
+          "box": {
+            "x": 660,
+            "y": 120,
+            "w": 300,
+            "h": 300
+          },
+          "files": [
+            "host",
+            "index"
+          ],
+          "allow": [],
+          "forbid": [
+            "sandbox"
+          ],
+          "note": "两件事，都只读：把回复文本从活的 Session 里取出来，再交给 core 的 compileDil 报告保留、丢弃与抱怨。编译器是 core 的，不是这里的第二份实现。",
+          "contracts": [
+            {
+              "name": "apply",
+              "kind": "class",
+              "files": [
+                "host",
+                "index"
+              ],
+              "summary": "注册只读检查工具的入口。",
+              "methods": [
+                {
+                  "sig": "apply(ctx, config) -> void"
+                }
+              ]
+            },
+            {
+              "name": "collectFences",
+              "kind": "class",
+              "files": [
+                "host"
+              ],
+              "summary": "从回复文本里取出围栏块。",
+              "methods": [
+                {
+                  "sig": "collectFences(text, lang) -> fence[]"
+                }
+              ]
+            }
+          ]
+        },
+        "sandbox": {
+          "label": "sandbox",
+          "cn": "沙箱通道",
+          "role": "程序不在页面的作用域里运行",
+          "tag": "Blob Worker · 锁定 · 操作",
+          "color": "#2563eb",
+          "glyph": "core",
+          "box": {
+            "x": 660,
+            "y": 600,
+            "w": 300,
+            "h": 300
+          },
+          "files": [
+            "sandbox"
+          ],
+          "allow": [],
+          "forbid": [],
+          "note": "启动不了 Worker 时返回 null，而不是在这里静默求值。静默降级与沙箱正常工作无法区分，而这正是本模块存在的唯一理由。",
+          "contracts": [
+            {
+              "name": "createSandbox",
+              "kind": "class",
+              "files": [
+                "sandbox"
+              ],
+              "summary": "起一个 Worker 通道，按批次回传。",
+              "methods": [
+                {
+                  "sig": "createSandbox({ source, onMessage }) -> channel"
+                }
+              ],
+              "note": "源码是 RUNNER_SOURCE，正文由构建步骤生成。"
+            }
+          ]
+        },
+        "render": {
+          "label": "render",
+          "cn": "渲染层",
+          "role": "操作流变成元素树",
+          "tag": "decode · board · draw",
+          "color": "#0891b2",
+          "glyph": "executors",
+          "box": {
+            "x": 1080,
+            "y": 600,
+            "w": 330,
+            "h": 420
+          },
+          "files": [
+            "render/index",
+            "render/decode",
+            "render/dom",
+            "render/registry",
+            "render/options",
+            "render/handlers",
+            "render/misc-helpers",
+            "render/board/*",
+            "render/draw/*"
+          ],
+          "allow": [
+            {
+              "kind": "module",
+              "name": "theme"
+            }
+          ],
+          "forbid": [],
+          "note": "拆成了三层：decode 只解操作流，board 只做布局与连线，draw 按组件族绘制。依赖图因此是树不是图——board 与 draw 都要画节点，却都不能直接 import renderNode。",
+          "contracts": [
+            {
+              "name": "renderBatch",
+              "kind": "class",
+              "files": [
+                "render/index"
+              ],
+              "summary": "批次 → 元素树，附本次绘制产生的诊断。",
+              "methods": [
+                {
+                  "sig": "renderBatch(batch, options) -> { element, diagnostics }"
+                },
+                {
+                  "sig": "decodeBatch(batch) -> nodes"
+                }
+              ],
+              "note": "decode 不 import 任何绘制模块，这条由测试钉住。"
+            }
+          ],
+          "order": [
+            "decode",
+            "index",
+            "dom",
+            "registry",
+            "board",
+            "draw"
+          ],
+          "modules": {
+            "decode": {
+              "label": "decode",
+              "cn": "解码",
+              "role": "批次变成节点树，一行不画",
+              "tag": "decodeBatch · 跨批次 root",
+              "color": "#0891b2",
+              "glyph": "mock",
+              "box": {
+                "x": 150,
+                "y": 200,
+                "w": 300,
+                "h": 420
+              },
+              "files": [
+                "render/decode"
+              ],
+              "allow": [],
+              "forbid": [],
+              "note": "core 的 ops 拥有编码与解码，这里只补一件跨批次的东西：每张卡的 root 容器。decodeTree 把 root 当参数收，从不存进节点表，而下一批次仍要往同一个 root 下摆孩子。",
+              "contracts": [
+                {
+                  "name": "decodeBatch",
+                  "kind": "class",
+                  "files": [
+                    "render/decode"
+                  ],
+                  "summary": "一个批次与上一批次的节点表 → 合并后的节点树。",
+                  "methods": [
+                    {
+                      "sig": "decodeBatch(batch, nodes?) -> nodes"
+                    }
+                  ],
+                  "note": "同一批次幂等；不 import 本目录其它模块。"
+                }
+              ]
+            },
+            "index": {
+              "label": "index",
+              "cn": "调度层",
+              "role": "公开面只有三个函数",
+              "tag": "renderNode · 注册 · 片段",
+              "color": "#0891b2",
+              "glyph": "apps",
+              "box": {
+                "x": 540,
+                "y": 200,
+                "w": 300,
+                "h": 420
+              },
+              "files": [
+                "render/index"
+              ],
+              "allow": [
+                {
+                  "kind": "module",
+                  "name": "decode"
+                },
+                {
+                  "kind": "module",
+                  "name": "dom"
+                },
+                {
+                  "kind": "module",
+                  "name": "registry"
+                },
+                {
+                  "kind": "module",
+                  "name": "board"
+                }
+              ],
+              "forbid": [],
+              "note": "renderNode 定义在这里，board 与 draw 又都可能需要它。两边统一走 registry 的延迟 lookup，注册表在模块加载期填表，renderNode 在 index.js 执行到末尾时装入。",
+              "contracts": [
+                {
+                  "name": "renderNode",
+                  "kind": "class",
+                  "files": [
+                    "render/index"
+                  ],
+                  "summary": "按注册表把单个节点画成元素，未注册时画占位。",
+                  "methods": [
+                    {
+                      "sig": "renderNode(node, props, ctx) -> element"
+                    }
+                  ]
+                }
+              ]
+            },
+            "dom": {
+              "label": "dom",
+              "cn": "元素工厂",
+              "role": "唯一的元素来源",
+              "tag": "el · svgEl · kids",
+              "color": "#0891b2",
+              "glyph": "tools",
+              "box": {
+                "x": 930,
+                "y": 200,
+                "w": 300,
+                "h": 420
+              },
+              "files": [
+                "render/dom"
+              ],
+              "allow": [
+                {
+                  "kind": "module",
+                  "name": "registry"
+                }
+              ],
+              "forbid": [],
+              "note": "不读全局状态，颜色只能来自 theme.js 的类名。所有绘制模块都从这里拿元素工厂，因此每个文件都不必自带一份 DOM 适配。",
+              "contracts": [
+                {
+                  "name": "el / svgEl",
+                  "kind": "class",
+                  "files": [
+                    "render/dom"
+                  ],
+                  "summary": "元素与 SVG 元素工厂，外加类名助手。",
+                  "methods": [
+                    {
+                      "sig": "el(tag, props, ...children) -> element"
+                    },
+                    {
+                      "sig": "svgEl(tag, attrs, ...children) -> element"
+                    }
+                  ]
+                }
+              ]
+            },
+            "registry": {
+              "label": "registry",
+              "cn": "组件表",
+              "role": "填表在这里，查表也是",
+              "tag": "RENDERERS · 延迟 lookup",
+              "color": "#0891b2",
+              "glyph": "core",
+              "box": {
+                "x": 1320,
+                "y": 200,
+                "w": 300,
+                "h": 420
+              },
+              "files": [
+                "render/registry"
+              ],
+              "allow": [],
+              "forbid": [],
+              "note": "表本身不 import 任何绘制模块。用 import 取 renderNode 的模块会在表还在构建时捕获 undefined，延迟查表把这条环拆成了树。",
+              "contracts": [
+                {
+                  "name": "register / lookup",
+                  "kind": "class",
+                  "files": [
+                    "render/registry"
+                  ],
+                  "summary": "绘制函数进表；renderNode 后装。",
+                  "methods": [
+                    {
+                      "sig": "register(table) -> void"
+                    },
+                    {
+                      "sig": "lookup() -> renderNode"
+                    }
+                  ]
+                }
+              ]
+            },
+            "board": {
+              "label": "board",
+              "cn": "看板绘制",
+              "role": "面板落位与连线",
+              "tag": "measure · edges · 带回退",
+              "color": "#0891b2",
+              "glyph": "executors",
+              "box": {
+                "x": 150,
+                "y": 740,
+                "w": 330,
+                "h": 420
+              },
+              "files": [
+                "render/board/index",
+                "render/board/measure",
+                "render/board/edges"
+              ],
+              "allow": [
+                {
+                  "kind": "module",
+                  "name": "dom"
+                },
+                {
+                  "kind": "module",
+                  "name": "registry"
+                }
+              ],
+              "forbid": [],
+              "note": "不测量真实文本，尺寸全部来自 measure.js。估算值有上限 ROW.cap，超出时面板照常出图并在正文后打一个溢出标记，差额因此不被吞掉。",
+              "contracts": [
+                {
+                  "name": "board",
+                  "kind": "class",
+                  "files": [
+                    "render/board/index"
+                  ],
+                  "summary": "量尺寸 → 调引擎 → 摆面板 → 连边。",
+                  "methods": [
+                    {
+                      "sig": "board(node, props, ctx) -> element"
+                    }
+                  ],
+                  "note": "连线指向不存在的节点会产生 unknown_edge_target 诊断。"
+                },
+                {
+                  "name": "nodeHeight",
+                  "kind": "class",
+                  "files": [
+                    "render/board/measure"
+                  ],
+                  "summary": "按内容推算高度，返回溢出量。",
+                  "methods": [
+                    {
+                      "sig": "nodeHeight(node) -> { height, needed, overflow }"
+                    }
+                  ]
+                }
+              ]
+            },
+            "draw": {
+              "label": "draw",
+              "cn": "组件绘制",
+              "role": "按组件族分文件",
+              "tag": "layout · text · controls · data",
+              "color": "#0891b2",
+              "glyph": "tools",
+              "box": {
+                "x": 540,
+                "y": 740,
+                "w": 330,
+                "h": 420
+              },
+              "files": [
+                "render/draw/layout",
+                "render/draw/text",
+                "render/draw/controls",
+                "render/draw/data",
+                "render/draw/media",
+                "render/draw/chart",
+                "render/draw/misc"
+              ],
+              "allow": [
+                {
+                  "kind": "module",
+                  "name": "dom"
+                },
+                {
+                  "kind": "module",
+                  "name": "registry"
+                }
+              ],
+              "forbid": [],
+              "note": "每个文件只含一族组件，签名固定为 (node, props, ctx)，用不到的尾部参数可以省略。这里不得出现颜色字面量。",
+              "contracts": [
+                {
+                  "name": "绘制函数族",
+                  "kind": "group",
+                  "files": [
+                    "render/draw/*"
+                  ],
+                  "summary": "七个文件，共约五十个组件。",
+                  "items": [
+                    "layout / text / controls / data",
+                    "media / chart / misc"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "styles": {
+          "label": "styles",
+          "cn": "样式表",
+          "role": "一套结构，四种视觉语言",
+          "tag": "base · soft · neo · glass · lively",
+          "color": "#2563eb",
+          "glyph": "mock",
+          "box": {
+            "x": 1130,
+            "y": 120,
+            "w": 300,
+            "h": 300
+          },
+          "files": [
+            "styles",
+            "theme.css",
+            "styles/soft.css",
+            "styles/neo.css",
+            "styles/glass.css",
+            "styles/lively.css"
+          ],
+          "allow": [],
+          "forbid": [],
+          "note": "这里是 .js 模块而非 .css：构建把 .css 当文本加载，直接 import 会带上 import 语句而不是规则。五个文件拼成一份文本，三个消费者共用。",
+          "contracts": [
+            {
+              "name": "样式文本",
+              "kind": "group",
+              "files": [
+                "styles"
+              ],
+              "summary": "base 加四套主题，拼成一个字符串。",
+              "items": [
+                "浏览器插件内联，CLI 写进页面"
+              ]
+            }
+          ]
+        },
+        "theme": {
+          "label": "theme",
+          "cn": "主题词表",
+          "role": "token 名到类名的映射",
+          "tag": "SPACE · RADIUS · SIZE",
+          "color": "#2563eb",
+          "glyph": "core",
+          "box": {
+            "x": 1500,
+            "y": 600,
+            "w": 260,
+            "h": 300
+          },
+          "files": [
+            "theme"
+          ],
+          "allow": [],
+          "forbid": [],
+          "note": "不发明新 token 名，只把 catalog 已经校验过的名字映射到 theme.css 的自定义属性与渲染器发出的类名。词表归 core，取值归宿主。",
+          "contracts": [
+            {
+              "name": "token 表",
+              "kind": "class",
+              "files": [
+                "theme"
+              ],
+              "summary": "四个尺度与语义 token 的冻结表。",
+              "methods": [
+                {
+                  "sig": "SPACE / RADIUS / SIZE / WEIGHT -> string"
+                }
+              ]
+            }
+          ]
+        }
+      },
       "note": "唯一与宿主对话的一层。围栏进来，编译、求值、渲染全在这里发生。render 已分成三组：decode 只解操作流，board 只做布局与连线，draw 按组件族绘制。",
       "contracts": [
         {
@@ -427,7 +987,449 @@ body{
           ],
           "note": "扁平化只认 import 语句，纯 re-export 不会把目标文件带进作用域——这是 emit/index.js 必须先 import 再局部 export 的原因。"
         }
-      ]
+      ],
+      "order": [
+        "emit",
+        "parse",
+        "scan",
+        "worker",
+        "catalog",
+        "runtime",
+        "ops",
+        "layout"
+      ],
+      "modules": {
+        "emit": {
+          "label": "emit",
+          "cn": "代码生成",
+          "role": "AST 变成可求值的 JS 程序",
+          "tag": "statements · codegen · composite",
+          "color": "#0f766e",
+          "glyph": "executors",
+          "box": {
+            "x": 150,
+            "y": 200,
+            "w": 330,
+            "h": 420
+          },
+          "files": [
+            "emit/index",
+            "emit/statements",
+            "emit/constants",
+            "emit/codegen",
+            "emit/composite",
+            "emit/diagnostics"
+          ],
+          "allow": [
+            {
+              "kind": "module",
+              "name": "parse"
+            },
+            {
+              "kind": "module",
+              "name": "catalog"
+            }
+          ],
+          "forbid": [],
+          "note": "同一输入必得同一输出：没有时间、随机数与全局可变状态参与，诊断顺序也是确定的。被 catalog 拒绝的属性在这里丢弃并留一条诊断，所以不合法属性进不了程序。",
+          "contracts": [
+            {
+              "name": "compileDil",
+              "kind": "class",
+              "files": [
+                "emit/index"
+              ],
+              "summary": "源码或 AST → 纯 JS 源码 + 常量表 + 诊断。",
+              "methods": [
+                {
+                  "sig": "compileDil(source, options) -> { code, constants, diagnostics, fallbackMarkdown, stats }"
+                }
+              ],
+              "note": "code 只调用 __dil.jsx 与 DIL.*，下发前不在这里求值。"
+            },
+            {
+              "name": "compileComposite",
+              "kind": "class",
+              "files": [
+                "emit/composite"
+              ],
+              "summary": "复合组件编译成一个 function (props) { … } 表达式。",
+              "methods": [
+                {
+                  "sig": "compileComposite(source, propNames) -> { code, constants, diagnostics }"
+                }
+              ]
+            },
+            {
+              "name": "lowerStatements",
+              "kind": "group",
+              "files": [
+                "emit/statements"
+              ],
+              "summary": "语句改写：scope 裁剪、状态键、__dilSafe 守卫。",
+              "items": [
+                "文档与复合组件共用同一份改写",
+                "语句始终以文本穿过，不执行"
+              ]
+            }
+          ]
+        },
+        "parse": {
+          "label": "parse",
+          "cn": "解析层",
+          "role": "把源码读成 AST 与语句文本",
+          "tag": "tags · inline · blocks · document",
+          "color": "#0f766e",
+          "glyph": "mock",
+          "box": {
+            "x": 540,
+            "y": 200,
+            "w": 330,
+            "h": 420
+          },
+          "files": [
+            "parse/index",
+            "parse/document",
+            "parse/blocks",
+            "parse/inline",
+            "parse/tags",
+            "parse/literal",
+            "parse/nodes"
+          ],
+          "allow": [
+            {
+              "kind": "module",
+              "name": "scan"
+            }
+          ],
+          "forbid": [],
+          "note": "从不抛错，也从不执行模型代码。截断的标签回滚到最后一个完整位置，未闭合的公式记一条诊断后丢弃——流式输出每来一个前缀都必须能解析出东西。",
+          "contracts": [
+            {
+              "name": "parseDocument",
+              "kind": "class",
+              "files": [
+                "parse/document",
+                "parse/index"
+              ],
+              "summary": "块结构 → AST 节点树 + 语句文本 + 诊断。",
+              "methods": [
+                {
+                  "sig": "parseDocument(source, diagnostics?) -> { children, statements }"
+                }
+              ],
+              "note": "从不抛错，从不执行模型代码，不引用任何渲染概念。"
+            },
+            {
+              "name": "AST 节点",
+              "kind": "group",
+              "files": [
+                "parse/nodes"
+              ],
+              "summary": "只有 el / text / expr / math 四种节点。",
+              "items": [
+                "组件名对 parse 只是一个字符串",
+                "<slider> 与 <div> 同等对待"
+              ]
+            }
+          ]
+        },
+        "scan": {
+          "label": "scan",
+          "cn": "词法助手",
+          "role": "字符串在哪结束、括号在哪闭合",
+          "tag": "readBalanced · splitTopLevel",
+          "color": "#0f766e",
+          "glyph": "core",
+          "box": {
+            "x": 930,
+            "y": 200,
+            "w": 300,
+            "h": 420
+          },
+          "files": [
+            "scan"
+          ],
+          "allow": [],
+          "forbid": [],
+          "note": "三个运行面共用一份：Node CLI、浏览器围栏、沙箱 Worker。它不懂 DIL，只懂刚好够用的 JavaScript——这正是 {…} 与 {@body} 能以源码文本穿过编译器的原因。",
+          "contracts": [
+            {
+              "name": "readBalanced",
+              "kind": "class",
+              "files": [
+                "scan"
+              ],
+              "summary": "从 start 起读一段配平的括号内容，跳过字符串与注释。",
+              "methods": [
+                {
+                  "sig": "readBalanced(src, start, open, close, options) -> { end, text }"
+                }
+              ]
+            },
+            {
+              "name": "splitTopLevel",
+              "kind": "group",
+              "files": [
+                "scan"
+              ],
+              "summary": "按顶层分隔符切分，忽略嵌套与字符串里的同名符号。"
+            }
+          ]
+        },
+        "worker": {
+          "label": "worker",
+          "cn": "运行器源文本",
+          "role": "把运行时拼成 Worker 的正文",
+          "tag": "workerSource · lockdown",
+          "color": "#0f766e",
+          "glyph": "apps",
+          "box": {
+            "x": 1320,
+            "y": 200,
+            "w": 300,
+            "h": 420
+          },
+          "files": [
+            "worker",
+            "generated/runner-source"
+          ],
+          "allow": [],
+          "forbid": [],
+          "note": "Worker 是另一个全局作用域：网络、定时器与动态求值在第一个程序运行前就被移除，剩下的对象冻结。正文由构建步骤从模块文本拼进来，不在本文件里重写一遍。",
+          "contracts": [
+            {
+              "name": "workerSource",
+              "kind": "class",
+              "files": [
+                "worker"
+              ],
+              "summary": "把若干模块正文包成可直接启动的 Worker 源文本。",
+              "methods": [
+                {
+                  "sig": "workerSource(deps) -> string"
+                }
+              ]
+            },
+            {
+              "name": "lockdownSource",
+              "kind": "group",
+              "files": [
+                "worker"
+              ],
+              "summary": "插在正文前的锁定片段。",
+              "items": [
+                "移除网络、定时器与动态求值",
+                "锁定后剩下的对象冻结"
+              ]
+            }
+          ]
+        },
+        "catalog": {
+          "label": "catalog",
+          "cn": "组件目录",
+          "role": "组件与 token 的唯一真相",
+          "tag": "entries · tokens · prompt",
+          "color": "#7c3aed",
+          "glyph": "tools",
+          "box": {
+            "x": 150,
+            "y": 740,
+            "w": 330,
+            "h": 420
+          },
+          "files": [
+            "catalog/index",
+            "catalog/entries",
+            "catalog/contracts",
+            "catalog/tokens",
+            "catalog/prompt"
+          ],
+          "allow": [],
+          "forbid": [],
+          "note": "被依赖的叶子：编译期校验、宿主渲染、提示词生成共用这一份数据，所以它不 import 任何一方，也不含 DOM 与颜色字面量。未知组件原样放行，由渲染层画占位符。",
+          "contracts": [
+            {
+              "name": "validateProps",
+              "kind": "class",
+              "files": [
+                "catalog/entries"
+              ],
+              "summary": "组件名 + 属性 → 被接受的属性与诊断。",
+              "methods": [
+                {
+                  "sig": "validateProps(name, props) -> { props, diagnostics }"
+                }
+              ],
+              "note": "目录外的组件原样放行，不报错。"
+            },
+            {
+              "name": "catalogText",
+              "kind": "group",
+              "files": [
+                "catalog/prompt"
+              ],
+              "summary": "可直接拼进系统提示词的目录文本。",
+              "items": [
+                "由 COMPONENTS 与 token 表生成，不另写一份"
+              ]
+            },
+            {
+              "name": "tokens",
+              "kind": "group",
+              "files": [
+                "catalog/tokens"
+              ],
+              "summary": "四个尺度与四个枚举，全部冻结。",
+              "items": [
+                "SPACE / RADIUS / SIZE / WEIGHT",
+                "TONE / JUSTIFY / ALIGN / BACKGROUND"
+              ]
+            }
+          ]
+        },
+        "runtime": {
+          "label": "runtime",
+          "cn": "运行时",
+          "role": "求值程序、产出操作流",
+          "tag": "求值 · hooks · 差异",
+          "color": "#0f766e",
+          "glyph": "apps",
+          "box": {
+            "x": 540,
+            "y": 740,
+            "w": 330,
+            "h": 420
+          },
+          "files": [
+            "runtime"
+          ],
+          "allow": [
+            {
+              "kind": "module",
+              "name": "ops"
+            }
+          ],
+          "forbid": [],
+          "note": "模型写的程序是代码，因此不在页面里运行。运行时把程序求值成操作流，宿主再把操作应用到自己的组件树上——一个 core 可以服务多个宿主，彼此不需要知道对方。",
+          "contracts": [
+            {
+              "name": "createDilRuntime",
+              "kind": "class",
+              "files": [
+                "runtime"
+              ],
+              "summary": "求值器与 hooks：状态属于卡片，不属于组件体。",
+              "methods": [
+                {
+                  "sig": "createDilRuntime(options) -> runtime"
+                }
+              ],
+              "items": [
+                "函数型 prop 不过线，转成整数句柄 fn#N"
+              ]
+            }
+          ]
+        },
+        "ops": {
+          "label": "ops",
+          "cn": "操作线格式",
+          "role": "运行时与宿主之间的数据形状",
+          "tag": "OP · VAL · StringTable",
+          "color": "#0f766e",
+          "glyph": "executors",
+          "box": {
+            "x": 930,
+            "y": 740,
+            "w": 300,
+            "h": 420
+          },
+          "files": [
+            "ops"
+          ],
+          "allow": [],
+          "forbid": [],
+          "note": "运行时从不绘制。它产出差异操作，宿主把操作应用到 React、原生 DOM 或终端皆可——把线格式保持成纯数据，是 core 能同时服务多个宿主的原因。",
+          "contracts": [
+            {
+              "name": "decodeTree",
+              "kind": "class",
+              "files": [
+                "ops"
+              ],
+              "summary": "批次 → 节点树；字符串表与 handler 句柄在这里还原。",
+              "methods": [
+                {
+                  "sig": "decodeTree(batch, options) -> { nodes, root }"
+                }
+              ]
+            },
+            {
+              "name": "OP / VAL",
+              "kind": "group",
+              "files": [
+                "ops"
+              ],
+              "summary": "操作码与值类型的冻结枚举。",
+              "items": [
+                "CREATE / SET / TEXT / PLACE / REMOVE",
+                "VOID / NUMBER / BOOLEAN / STRING / JSON / HANDLER"
+              ]
+            }
+          ]
+        },
+        "layout": {
+          "label": "layout",
+          "cn": "布局引擎",
+          "role": "面板放哪里，与面板内容无关",
+          "tag": "layered · 注册表 · 纯几何",
+          "color": "#0f766e",
+          "glyph": "tools",
+          "box": {
+            "x": 1320,
+            "y": 740,
+            "w": 300,
+            "h": 420
+          },
+          "files": [
+            "layout"
+          ],
+          "allow": [],
+          "forbid": [],
+          "note": "引擎是纯函数：给节点、连线与选项，返回尺寸与坐标。默认 layered，未知名字回退到它；宿主可以注册自己的引擎，语法不动。",
+          "contracts": [
+            {
+              "name": "registerLayout",
+              "kind": "class",
+              "files": [
+                "layout"
+              ],
+              "summary": "引擎注册表与调用口。",
+              "methods": [
+                {
+                  "sig": "registerLayout(name, engine) -> dispose"
+                },
+                {
+                  "sig": "layoutWith(name, nodes, edges, options) -> { width, height, positions }"
+                }
+              ]
+            },
+            {
+              "name": "routeEdge",
+              "kind": "class",
+              "files": [
+                "layout"
+              ],
+              "summary": "两端盒子 → 一条连线路由。",
+              "methods": [
+                {
+                  "sig": "routeEdge(fromBox, toBox, options) -> route"
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   }
 }</script>
@@ -435,14 +1437,15 @@ body{
 (function(){
 'use strict';
 var DATA = JSON.parse(document.getElementById('board-data').textContent);
-var META = DATA.meta, WORLD = META.world, MODS = DATA.modules, ORDER = DATA.order;
+var META = DATA.meta, WORLD = META.world;
 var svg = document.getElementById('world');
 var stage = document.getElementById('stage');
 var panel = document.getElementById('panel');
 var back = document.getElementById('back');
 var legend = document.getElementById('legend');
 var crumb = document.getElementById('crumb');
-var state = { level: 0, focus: null, extent: null, prev: null };
+var state = { path: [], extent: null, focus: null };
+var view = { order: DATA.order, modules: DATA.modules };
 
 function svgEl(tag, attrs, text){
   var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -451,89 +1454,35 @@ function svgEl(tag, attrs, text){
   return e }
 function htmlEl(tag, cls){ var e = document.createElement(tag); if (cls) e.className = cls; return e }
 function clamp(v,a,b){ return Math.min(b, Math.max(a, v)) }
-function rgba(hex, a){ var n = parseInt(hex.slice(1),16);
+function rgba(hex, a){ var n = parseInt(String(hex).slice(1),16);
   return 'rgba(' + ((n>>16)&255) + ',' + ((n>>8)&255) + ',' + (n&255) + ',' + a + ')' }
-
-var NS = 'http://www.w3.org/2000/svg';
-var defs = svgEl('defs'); svg.appendChild(defs);
-
-/* 光晕渐变，每个模块一个，颜色取自模块识别色 */
-ORDER.forEach(function(id){
-  var c = MODS[id].color;
-  var rg = svgEl('radialGradient', { id: 'halo-' + id });
-  [[0, .17], [55, .07], [100, 0]].forEach(function(stop){
-    var s = svgEl('stop', { offset: stop[0] + '%', 'stop-color': c, 'stop-opacity': stop[1] });
-    rg.appendChild(s);
-  });
-  defs.appendChild(rg);
-});
-
-/* 连线 */
-var gEdges = svgEl('g', { id: 'edges' }); svg.appendChild(gEdges);
-var gMod = svgEl('g', { id: 'modules' }); svg.appendChild(gMod);
-var gLabels = svgEl('g', { id: 'edge-labels' }); svg.appendChild(gLabels);
-
-var EDGES = [];
-Object.keys(MODS).forEach(function(from){
-  var seen = {};
-  (MODS[from].allow || []).forEach(function(dep){
-    if (dep.kind !== 'module' || !MODS[dep.name] || seen[dep.name]) return;
-    seen[dep.name] = 1;
-    EDGES.push({ from: from, to: dep.name, forbid: false });
-  });
-  (MODS[from].forbid || []).forEach(function(name){
-    if (!MODS[name] || seen[name]) return;
-    seen[name] = 1;
-    EDGES.push({ from: from, to: name, forbid: true });
-  });
-});
-
-function boxCenter(b){ return { x: b.x + b.w / 2, y: b.y + b.h / 2 } }
-function anchor(from, to){
-  var a = boxCenter(from), b = boxCenter(to);
-  var dx = b.x - a.x, dy = b.y - a.y;
-  var box = from;
-  if (Math.abs(dx) * box.h > Math.abs(dy) * box.w) {
-    return { x: dx > 0 ? box.x + box.w : box.x, y: a.y };
+function esc(s){ return String(s === undefined ? '' : s).replace(/[&<>"]/g, function(c){ return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c] }) }
+function levelAt(path){
+  var level = { order: DATA.order, modules: DATA.modules, parent: null };
+  for (var i = 0; i < path.length; i += 1) {
+    var node = level.modules[path[i]];
+    if (!node || !node.modules) return null;
+    level = { order: node.order || Object.keys(node.modules), modules: node.modules, parent: node };
   }
-  return { x: a.x, y: dy > 0 ? box.y + box.h : box.y };
-}
-
-EDGES.forEach(function(e, i){
-  var fb = MODS[e.from].box, tb = MODS[e.to].box;
-  var p1 = anchor(fb, tb), p2 = anchor(tb, fb);
-  var mx = (p1.x + p2.x) / 2;
-  var d = 'M ' + p1.x + ' ' + p1.y + ' C ' + mx + ' ' + p1.y + ', ' + mx + ' ' + p2.y + ', ' + p2.x + ' ' + p2.y;
-  var to = MODS[e.to];
-  var g = svgEl('g', { 'class': 'edge-group' + (e.forbid ? ' is-forbid' : ''), 'data-from': e.from, 'data-to': e.to });
-  g.appendChild(svgEl('path', { 'class': 'edge', d: d, stroke: e.forbid ? 'rgba(179,38,30,.5)' : rgba(to.color, .55) }));
-  if (!e.forbid) {
-    var flow = svgEl('path', { 'class': 'edge-flow', d: d, stroke: to.color, 'stroke-opacity': '.5' });
-    flow.style.animationDelay = (-i * 1.7) + 's';
-    g.appendChild(flow);
-  }
-  gEdges.appendChild(g);
-});
-
-/* 图标 */
-function glyphParts(kind){
-  if (kind === 'core') return [['circle',{cx:'24',cy:'24',r:'17'}],['circle',{cx:'24',cy:'24',r:'8'}],
-    ['circle',{cx:'24',cy:'24',r:'2.6',fill:'currentColor',stroke:'none'}]];
-  if (kind === 'tools') return [['rect',{x:'7',y:'7',width:'14',height:'14',rx:'4.5'}],
+  return level }
+var GLYPHS = {
+  core: [['circle',{cx:'24',cy:'24',r:'17'}],['circle',{cx:'24',cy:'24',r:'8'}],
+    ['circle',{cx:'24',cy:'24',r:'2.6',fill:'currentColor',stroke:'none'}]],
+  tools: [['rect',{x:'7',y:'7',width:'14',height:'14',rx:'4.5'}],
     ['rect',{x:'27',y:'7',width:'14',height:'14',rx:'4.5'}],
     ['rect',{x:'7',y:'27',width:'14',height:'14',rx:'4.5'}],
-    ['rect',{x:'27',y:'27',width:'14',height:'14',rx:'4.5',fill:'currentColor',stroke:'none'}]];
-  if (kind === 'executors') return [['path',{d:'M12 9 L27 24 L12 39'}],['path',{d:'M27 9 L42 24 L27 39'}]];
-  if (kind === 'mock') return [['rect',{x:'5',y:'9',width:'38',height:'9',rx:'4.5'}],
+    ['rect',{x:'27',y:'27',width:'14',height:'14',rx:'4.5',fill:'currentColor',stroke:'none'}]],
+  executors: [['path',{d:'M12 9 L27 24 L12 39'}],['path',{d:'M27 9 L42 24 L27 39'}]],
+  mock: [['rect',{x:'5',y:'9',width:'38',height:'9',rx:'4.5'}],
     ['rect',{x:'5',y:'23',width:'38',height:'9',rx:'4.5'}],
-    ['rect',{x:'5',y:'37',width:'38',height:'9',rx:'4.5',opacity:'.4'}]];
-  return [['rect',{x:'5',y:'8',width:'38',height:'34',rx:'7'}],
-    ['path',{d:'M14 21 L21 26 L14 31'}],['path',{d:'M25 31 h9'}]];
-}
+    ['rect',{x:'5',y:'37',width:'38',height:'9',rx:'4.5',opacity:'.4'}]],
+  apps: [['rect',{x:'5',y:'8',width:'38',height:'34',rx:'7'}],
+    ['path',{d:'M14 21 L21 26 L14 31'}],['path',{d:'M25 31 h9'}]]
+};
 function buildGlyph(kind, color){
   var g = svgEl('g', { fill:'none', stroke:color, 'stroke-width':'2.3',
     'stroke-linecap':'round', 'stroke-linejoin':'round', color:color });
-  glyphParts(kind).forEach(function(part){
+  (GLYPHS[kind] || GLYPHS.apps).forEach(function(part){
     var e = svgEl(part[0], part[1]);
     e.setAttribute('style','stroke:inherit');
     g.appendChild(e);
@@ -541,155 +1490,200 @@ function buildGlyph(kind, color){
   return g;
 }
 
-/* 模块卡 */
-ORDER.forEach(function(id, idx){
-  var m = MODS[id], b = m.box;
-
-  // One vertical stack, computed top-down. Every row's y follows the row above
-  // it, so a card of any height keeps its own rhythm instead of borrowing the
-  // spacing of one of two hard-coded sizes.
+function drawCard(id, m, idx, parent){
+  var b = m.box;
   var tall = b.h >= 420;
-  var gx = tall ? 34 : 30;
-  var gy = tall ? 32 : 24;
-  var gs = tall ? 1.2 : .95;
+  var gx = tall ? 34 : 30, gy = tall ? 32 : 24, gs = tall ? 1.2 : .95;
   var footerY = b.h - (tall ? 26 : 22);
-
-  // The stack must fit the box the author gave it. Measure what the rows want,
-  // then scale the gaps if the box is smaller — a card is allowed to be short,
-  // it is not allowed to print its tag on top of its footer.
   var wants = [
-    { key:'name', gap: tall ? 40 : 30 },
-    { key:'cn',   gap: tall ? 26 : 18 },
-    { key:'rule', gap: tall ? 40 : 30 },
-    { key:'role', gap: tall ? 34 : 28 },
-    { key:'tag',  gap: tall ? 52 : 34 },
-  ];
+    { key:'name', gap: tall ? 40 : 30 }, { key:'cn', gap: tall ? 26 : 18 },
+    { key:'rule', gap: tall ? 40 : 30 }, { key:'role', gap: tall ? 34 : 28 },
+    { key:'tag', gap: tall ? 52 : 34 }];
   var top = gy + 48 * gs + (tall ? 30 : 18);
-  var need = wants.reduce(function(s, w){ return s + w.gap }, 0);
+  var need = 0;
+  wants.forEach(function(w){ need += w.gap });
   var have = footerY - 22 - top;
-  var k = need > 0 && have > 0 ? Math.min(1, have / need) : 1;
-
-  var L = { gx: gx, gy: gy, gs: gs, footer: footerY, dots: null };
+  var k = (need > 0 && have > 0) ? Math.min(1, have / need) : 1;
   var y = top;
+  var L = { gx: gx, gy: gy, gs: gs, footer: footerY, dots: null };
   wants.forEach(function(w){
     y += w.gap * k;
     L[w.key] = w.key === 'name' ? y - 8 : y;
   });
-  // The dot grid sits in whatever space is left between the tag and the footer,
-  // not jammed under the tag. On a short card there is no room and it is
-  // dropped; the footer states the count either way.
   var free = footerY - 30 - y;
   if (free >= 40) L.dots = y + free * 0.42;
 
+  var color = m.color || '#4d5a70';
   var g = svgEl('g', { 'class':'module', 'data-id':id, tabindex:'0', role:'button',
-    'aria-label': m.label + ' ' + m.cn + '，' + m.role });
-  g.setAttribute('style', '--c:' + m.color + ';--c-soft:' + rgba(m.color,.28)
-    + ';--c-mid:' + rgba(m.color,.62));
+    'aria-label': m.label + ' ' + m.cn });
+  g.setAttribute('style', '--c:' + color + ';--c-soft:' + rgba(color,.28) + ';--c-mid:' + rgba(color,.62));
   g.setAttribute('transform', 'translate(' + b.x + ' ' + b.y + ')');
 
   var inner = svgEl('g', { 'class':'mod-inner' });
   inner.style.animationDelay = (idx * 95) + 'ms';
-
-  var haloPad = 26;
-  var halo = svgEl('rect', { 'class':'halo', x:-haloPad, y:-haloPad,
-    width:b.w + haloPad * 2, height:b.h + haloPad * 2, rx:'52', fill:'url(#halo-' + id + ')' });
+  var pad = 26;
+  var halo = svgEl('rect', { 'class':'halo', x:-pad, y:-pad, width:b.w + pad*2, height:b.h + pad*2,
+    rx:'52', fill:'url(#halo-' + id + ')' });
   halo.style.animationDuration = (12 + idx * 1.6) + 's';
   halo.style.animationDelay = (-idx * 2.1) + 's';
   inner.appendChild(halo);
   inner.appendChild(svgEl('rect', { 'class':'module-card', x:'0', y:'0', width:b.w, height:b.h, rx:'30' }));
-  inner.appendChild(svgEl('rect', { 'class':'focus-ring', x:'-13', y:'-13',
-    width:b.w + 26, height:b.h + 26, rx:'41' }));
-
+  inner.appendChild(svgEl('rect', { 'class':'focus-ring', x:'-13', y:'-13', width:b.w + 26, height:b.h + 26, rx:'41' }));
   if (tall) {
-    var wm = buildGlyph(m.glyph, m.color);
+    var wm = buildGlyph(m.glyph, color);
     wm.setAttribute('class','m-glyph-ghost');
     wm.setAttribute('transform','translate(' + (b.w - 158) + ' ' + (b.h - 186) + ') scale(2.8)');
     wm.setAttribute('opacity','.03');
     inner.appendChild(wm);
   }
-
-  var gl = buildGlyph(m.glyph, m.color);
+  var gl = buildGlyph(m.glyph, color);
   gl.setAttribute('class','m-glyph');
   gl.setAttribute('transform','translate(' + L.gx + ' ' + L.gy + ') scale(' + L.gs + ')');
   inner.appendChild(gl);
-
   inner.appendChild(svgEl('text', { 'class':'m-name', x:L.gx + 2, y:L.name }, m.label));
   inner.appendChild(svgEl('text', { 'class':'m-cn', x:L.gx + 3, y:L.cn }, m.cn));
   inner.appendChild(svgEl('line', { 'class':'m-rule', x1:L.gx + 2, y1:L.rule, x2:L.gx + 56, y2:L.rule }));
   inner.appendChild(svgEl('text', { 'class':'m-role', x:L.gx + 2, y:L.role }, m.role));
   inner.appendChild(svgEl('text', { 'class':'m-tag', x:L.gx + 2, y:L.tag }, m.tag));
-
   if (L.dots !== null) {
     var dots = svgEl('g', { 'class':'m-dots' });
     (m.contracts || []).forEach(function(c, ci){
       var col = ci % 5, row = Math.floor(ci / 5);
       if (L.dots + row * 21 > L.footer - 16) return;
-      var dot = svgEl('circle', { 'class':'m-dot', cx:L.gx + 2 + col * 21,
-        cy:L.dots + row * 21, r:'4.2', fill:m.color });
+      var dot = svgEl('circle', { 'class':'m-dot', cx:L.gx + 2 + col * 21, cy:L.dots + row * 21, r:'4.2', fill:color });
       dot.style.animation = 'fadeIn .8s var(--ease) both';
       dot.style.animationDelay = (280 + ci * 45) + 'ms';
       dots.appendChild(dot);
     });
     inner.appendChild(dots);
   }
-
-  inner.appendChild(svgEl('text', { 'class':'m-count', x:L.gx + 2, y:L.footer },
-    (m.contracts || []).length + ' 契约 · ' + (m.files || []).length + ' 文件'));
-  inner.appendChild(svgEl('text', { 'class':'m-cue', x:b.w - 34, y:L.footer, 'text-anchor':'end' }, '↗'));
-
+  var subs = m.modules ? Object.keys(m.modules).length : 0;
+  var label = subs > 0
+    ? subs + ' 子模块 · ' + (m.contracts || []).length + ' 契约'
+    : (m.contracts || []).length + ' 契约 · ' + (m.files || []).length + ' 文件';
+  inner.appendChild(svgEl('text', { 'class':'m-count', x:L.gx + 2, y:L.footer }, label));
+  inner.appendChild(svgEl('text', { 'class':'m-cue', x:b.w - 34, y:L.footer, 'text-anchor':'end' },
+    subs > 0 ? '\u2193 \u8fdb\u5165' : '\u2197'));
   g.appendChild(inner);
-  g.addEventListener('click', function(){ focusModule(id) });
-  g.addEventListener('keydown', function(ev){
-    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); focusModule(id) }
+  g.addEventListener('click', function(){ if (subs > 0) descend(id); else focusModule(id) });
+  parent.appendChild(g);
+}
+
+function drawEdges(level, into){
+  var edges = [];
+  level.order.forEach(function(from){
+    var m = level.modules[from];
+    var seen = {};
+    (m.allow || []).forEach(function(dep){
+      if (dep.kind !== 'module' || !level.modules[dep.name] || seen[dep.name]) return;
+      seen[dep.name] = 1;
+      edges.push({ from: from, to: dep.name, forbid: false });
+    });
+    (m.forbid || []).forEach(function(name){
+      if (!level.modules[name] || seen[name]) return;
+      seen[name] = 1;
+      edges.push({ from: from, to: name, forbid: true });
+    });
   });
-  gMod.appendChild(g);
+  function ctr(b){ return { x: b.x + b.w/2, y: b.y + b.h/2 } }
+  function anchor(f, t){
+    var a = ctr(f), b2 = ctr(t);
+    var dx = b2.x - a.x, dy = b2.y - a.y;
+    if (Math.abs(dx) * f.h > Math.abs(dy) * f.w) return { x: dx > 0 ? f.x + f.w : f.x, y: a.y };
+    return { x: a.x, y: dy > 0 ? f.y + f.h : f.y };
+  }
+  edges.forEach(function(e, i){
+    var fb = level.modules[e.from].box, tb = level.modules[e.to].box;
+    var p1 = anchor(fb, tb), p2 = anchor(tb, fb);
+    var mx = (p1.x + p2.x) / 2;
+    var d = 'M ' + p1.x + ' ' + p1.y + ' C ' + mx + ' ' + p1.y + ', ' + mx + ' ' + p2.y + ', ' + p2.x + ' ' + p2.y;
+    var color = level.modules[e.to].color || '#4d5a70';
+    var g = svgEl('g', { 'class':'edge-group' + (e.forbid ? ' is-forbid' : ''), 'data-from':e.from, 'data-to':e.to });
+    g.appendChild(svgEl('path', { 'class':'edge', d:d, stroke: e.forbid ? 'rgba(179,38,30,.5)' : rgba(color,.55) }));
+    if (!e.forbid) {
+      var flow = svgEl('path', { 'class':'edge-flow', d:d, stroke:color, 'stroke-opacity':'.5' });
+      flow.style.animationDelay = (-i * 1.7) + 's';
+      g.appendChild(flow);
+    }
+    into.appendChild(g);
+  });
+}
 
-  var leg = htmlEl('button','leg'); leg.type = 'button';
-  leg.setAttribute('style','--c:' + m.color);
-  leg.setAttribute('aria-label','聚焦 ' + m.label);
-  leg.appendChild(htmlEl('i'));
-  leg.appendChild(document.createTextNode(m.label));
-  leg.addEventListener('click', function(){ focusModule(id) });
-  legend.appendChild(leg);
-});
+function renderLevel(){
+  var level = levelAt(state.path);
+  if (level === null) { state.path = state.path.slice(0, -1); return renderLevel() }
+  view = level;
+  state.focus = null;
+  state.extent = null;
+  svg.innerHTML = '';
+  var defs = svgEl('defs'); svg.appendChild(defs);
+  var gEdges = svgEl('g', { id:'edges' });
+  var gMod = svgEl('g', { id:'modules' });
+  svg.appendChild(gEdges); svg.appendChild(gMod);
+  level.order.forEach(function(id){
+    var color = level.modules[id].color || '#4d5a70';
+    var rg = svgEl('radialGradient', { id:'halo-' + id });
+    [[0,.17],[55,.07],[100,0]].forEach(function(stop){
+      rg.appendChild(svgEl('stop', { offset: stop[0] + '%', 'stop-color': color, 'stop-opacity': stop[1] }));
+    });
+    defs.appendChild(rg);
+  });
+  drawEdges(level, gEdges);
+  level.order.forEach(function(id, idx){ drawCard(id, level.modules[id], idx, gMod) });
+  legend.innerHTML = '';
+  level.order.forEach(function(id){
+    var m = level.modules[id];
+    var b = htmlEl('button','leg'); b.type = 'button';
+    b.setAttribute('style','--c:' + (m.color || '#4d5a70'));
+    b.setAttribute('aria-label','聚焦 ' + m.label);
+    b.appendChild(htmlEl('i'));
+    b.appendChild(document.createTextNode(m.label));
+    b.addEventListener('click', function(){ if (m.modules) descend(id); else focusModule(id) });
+    legend.appendChild(b);
+  });
+  setBox(computeTarget());
+  renderCrumb();
+}
 
-/* 相机 */
+/* ---------------- 相机 ---------------- */
+
 var camRaf = null;
 function currentBox(){ var v = svg.getAttribute('viewBox').split(' ').map(Number);
   return { x:v[0], y:v[1], w:v[2], h:v[3] } }
 function setBox(b){ svg.setAttribute('viewBox', b.x + ' ' + b.y + ' ' + b.w + ' ' + b.h) }
-function easeInOutCubic(t){ return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2 }
+function easeInOutCubic(t){ return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2 }
 function panelW(){ return clamp(window.innerWidth * .34, 340, 460) }
 function isSide(){ return window.innerWidth > 980 }
+
+function boundsOf(level){
+  var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  level.order.forEach(function(id){
+    var b = level.modules[id].box;
+    minX = Math.min(minX, b.x); minY = Math.min(minY, b.y);
+    maxX = Math.max(maxX, b.x + b.w); maxY = Math.max(maxY, b.y + b.h);
+  });
+  if (!isFinite(minX)) return { x:0, y:0, w:WORLD.w, h:WORLD.h };
+  return { x:minX, y:minY, w:Math.max(1, maxX - minX), h:Math.max(1, maxY - minY) };
+}
 
 function computeTarget(){
   var vw = stage.clientWidth || window.innerWidth;
   var vh = stage.clientHeight || window.innerHeight;
-  var aspect = vw / vh;
-  if (state.level === 0 || !state.focus) {
-    var W = WORLD.w * 1.06, H = W / aspect;
-    if (H < WORLD.h * 1.06) { H = WORLD.h * 1.06; W = H * aspect }
+  if (state.path.length === 0) {
+    var W = WORLD.w * 1.06, H = W / (vw / vh);
+    if (H < WORLD.h * 1.06) { H = WORLD.h * 1.06; W = H * (vw / vh) }
     return { x:(WORLD.w - W)/2, y:(WORLD.h - H)/2, w:W, h:H };
   }
   var open = panel.classList.contains('open');
   var side = isSide();
-  var b = state.extent;
-  // A zoom that fills the viewport loses the point of zooming: the card has to
-  // sit in its surroundings, with the halo and the neighbours visible. Cap the
-  // magnification and leave a margin instead.
+  var b = state.extent || boundsOf(view);
   var margin = 1.55;
-  var cx = b.x + b.w / 2;
-  var cy = b.y + b.h / 2;
-
-  var targetW = b.w * margin;
-  var targetH = b.h * margin;
-  // Fit both axes, then correct for the panel that covers part of the stage.
-  var k = Math.max(targetW / vw, targetH / vh);
-  var W2 = vw * k;
-  var H2 = vh * k;
+  var cx = b.x + b.w/2, cy = b.y + b.h/2;
+  var k = Math.max(b.w * margin / vw, b.h * margin / vh);
+  var W2 = vw * k, H2 = vh * k;
   var shift = (open && side) ? panelW() * (W2 / vw) / 2 : 0;
   var lift = (open && !side) ? (vh * .56) * (H2 / vh) / 2 : 0;
-  return { x: cx - W2 / 2 + shift, y: cy - H2 / 2 - lift, w: W2, h: H2 };
+  return { x: cx - W2/2 + shift, y: cy - H2/2 - lift, w:W2, h:H2 };
 }
 
 function animateTo(target, ms){
@@ -698,8 +1692,7 @@ function animateTo(target, ms){
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setBox(target); return }
   var t0 = performance.now();
   function step(now){
-    var p = clamp((now - t0) / ms, 0, 1);
-    var e = easeInOutCubic(p);
+    var p = clamp((now - t0) / ms, 0, 1), e = easeInOutCubic(p);
     setBox({ x: from.x + (target.x - from.x)*e, y: from.y + (target.y - from.y)*e,
       w: from.w + (target.w - from.w)*e, h: from.h + (target.h - from.h)*e });
     if (p < 1) camRaf = requestAnimationFrame(step); else camRaf = null;
@@ -707,74 +1700,128 @@ function animateTo(target, ms){
   camRaf = requestAnimationFrame(step);
 }
 
-function setMute(focusId){
-  gMod.querySelectorAll('.module').forEach(function(g){
-    var id = g.getAttribute('data-id');
+/* ---------------- 侧栏 ---------------- */
+
+function mute(focusId){
+  var mods = svg.querySelectorAll('.module');
+  for (var i = 0; i < mods.length; i += 1) {
+    var g = mods[i], id = g.getAttribute('data-id');
     g.classList.toggle('is-focus', id === focusId);
     g.classList.toggle('is-dim', !!focusId && id !== focusId);
-  });
-  gEdges.querySelectorAll('.edge-group').forEach(function(g){
-    if (!focusId) { g.classList.remove('is-active','is-mute'); return }
-    var on = g.getAttribute('data-from') === focusId || g.getAttribute('data-to') === focusId;
-    g.classList.toggle('is-active', on);
-    g.classList.toggle('is-mute', !on);
-  });
+  }
+  var lines = svg.querySelectorAll('.edge-group');
+  for (var j = 0; j < lines.length; j += 1) {
+    var e = lines[j];
+    if (!focusId) { e.classList.remove('is-active','is-mute'); continue }
+    var on = e.getAttribute('data-from') === focusId || e.getAttribute('data-to') === focusId;
+    e.classList.toggle('is-active', on);
+    e.classList.toggle('is-mute', !on);
+  }
 }
 
 function reveal(){
   var stages = panel.querySelectorAll('.stage');
-  stages.forEach(function(s){ s.classList.remove('in') });
-  stages.forEach(function(s, i){ setTimeout(function(){ s.classList.add('in') }, 90 + i * 105) });
+  for (var i = 0; i < stages.length; i += 1) stages[i].classList.remove('in');
+  for (var j = 0; j < stages.length; j += 1) {
+    (function(s, n){ setTimeout(function(){ s.classList.add('in') }, 90 + n * 105) })(stages[j], j);
+  }
+}
+
+function renderCrumb(){
+  if (state.path.length === 0) {
+    crumb.innerHTML = '<span class="c">' + view.order.length + '</span> 模块';
+    return;
+  }
+  var parts = [];
+  for (var i = 1; i <= state.path.length; i += 1) {
+    var lvl = levelAt(state.path.slice(0, i - 1));
+    var node = lvl && lvl.modules[state.path[i - 1]];
+    parts.push('<span class="c">' + esc(node ? node.label : state.path[i - 1]) + '</span>');
+  }
+  crumb.innerHTML = parts.join(' / ') + ' · ' + view.order.length + ' 子模块';
 }
 
 function renderPanel(id){
-  var m = MODS[id];
-  var allow = (m.allow || []).filter(function(d){ return d.kind === 'module' });
-  var forbid = m.forbid || [];
+  var m = view.modules[id];
+  if (!m) return;
   panel.innerHTML = '';
   panel.scrollTop = 0;
 
   var head = htmlEl('div','p-head stage');
-  head.innerHTML = '<div class="p-kicker">' + (m.kind || 'MODULE') + '</div>'
+  head.innerHTML = '<div class="p-kicker">' + (m.modules ? 'MODULE · 可下钻' : 'MODULE') + '</div>'
     + '<div class="p-title">' + esc(m.label) + '</div>'
     + '<div class="p-cn">' + esc(m.cn) + '</div>';
   panel.appendChild(head);
 
-  var role = htmlEl('div','p-role stage'); role.textContent = m.role; panel.appendChild(role);
-  if (m.note) { var note = htmlEl('div','p-note stage'); note.textContent = m.note; panel.appendChild(note) }
+  var role = htmlEl('div','p-role stage');
+  role.textContent = m.role;
+  panel.appendChild(role);
 
+  if (m.note) {
+    var note = htmlEl('div','p-note stage');
+    note.textContent = m.note;
+    panel.appendChild(note);
+  }
+
+  if (m.modules) {
+    var sh = htmlEl('div','s-head stage');
+    sh.textContent = '子模块 · ' + Object.keys(m.modules).length;
+    panel.appendChild(sh);
+    var sb = htmlEl('div','stage');
+    (m.order || Object.keys(m.modules)).forEach(function(k){
+      var child = m.modules[k];
+      var row = htmlEl('div','ct');
+      var h = htmlEl('div','ct-h');
+      h.innerHTML = '<span class="ct-n">' + esc(child.label) + '</span>'
+        + '<span class="ct-k">' + esc(child.tag || '') + '</span>';
+      row.appendChild(h);
+      if (child.role) { var s = htmlEl('div','ct-s'); s.textContent = child.role; row.appendChild(s) }
+      if ((child.files || []).length) {
+        var fb = htmlEl('div'); fb.style.marginTop = '8px';
+        child.files.forEach(function(file){
+          var sp = htmlEl('span','ct-ref');
+          sp.innerHTML = '<b>' + esc(file) + '</b>';
+          fb.appendChild(sp);
+        });
+        row.appendChild(fb);
+      }
+      row.addEventListener('click', function(){ descendPath(state.path.concat([id, k])) });
+      sb.appendChild(row);
+    });
+    panel.appendChild(sb);
+  }
+
+  var allow = (m.allow || []).filter(function(dep){ return dep.kind === 'module' && view.modules[dep.name] });
+  var forbid = (m.forbid || []).filter(function(n){ return view.modules[n] });
   if (allow.length || forbid.length) {
-    var depHead = htmlEl('div','s-head stage'); depHead.textContent = '依赖边界'; panel.appendChild(depHead);
-    var depBox = htmlEl('div','stage');
-    allow.forEach(function(d){
+    var dh = htmlEl('div','s-head stage'); dh.textContent = '依赖边界'; panel.appendChild(dh);
+    var db = htmlEl('div','stage');
+    allow.forEach(function(dep){
+      var t = view.modules[dep.name];
       var row = htmlEl('div','dep-row');
-      var target = MODS[d.name];
-      row.innerHTML = '<span class="dot" style="background:' + (target ? target.color : 'var(--faint)') + '"></span>'
-        + '<span class="nm">' + esc(d.name) + '</span><span class="ar">→</span>'
-        + '<span class="to">' + esc(target ? target.role : '') + '</span>'
-        + '<span class="tagbox">允许</span>';
-      row.style.cursor = 'pointer';
-      row.addEventListener('click', function(){ if (MODS[d.name]) focusModule(d.name) });
-      depBox.appendChild(row);
+      row.innerHTML = '<span class="dot" style="background:' + (t.color || '#4d5a70') + '"></span>'
+        + '<span class="nm">' + esc(dep.name) + '</span><span class="ar">\u2192</span>'
+        + '<span class="to">' + esc(t.role || '') + '</span><span class="tagbox">\u5141\u8bb8</span>';
+      row.addEventListener('click', function(){ focusModule(dep.name) });
+      db.appendChild(row);
     });
     forbid.forEach(function(name){
       var row = htmlEl('div','dep-row bad');
       row.innerHTML = '<span class="dot" style="background:var(--red)"></span>'
-        + '<span class="nm">' + esc(name) + '</span><span class="ar">✕</span>'
-        + '<span class="to">禁止依赖</span><span class="tagbox">禁止</span>';
-      depBox.appendChild(row);
+        + '<span class="nm">' + esc(name) + '</span><span class="ar">\u2715</span>'
+        + '<span class="to">\u7981\u6b62\u4f9d\u8d56</span><span class="tagbox">\u7981\u6b62</span>';
+      db.appendChild(row);
     });
-    panel.appendChild(depBox);
+    panel.appendChild(db);
   }
 
   if ((m.contracts || []).length) {
-    var cHead = htmlEl('div','s-head stage'); cHead.textContent = '对外契约'; panel.appendChild(cHead);
-    var cBox = htmlEl('div','stage');
+    var ch = htmlEl('div','s-head stage'); ch.textContent = '对外契约'; panel.appendChild(ch);
+    var cb = htmlEl('div','stage');
     m.contracts.forEach(function(c){
       var box = htmlEl('div','ct');
       var h = htmlEl('div','ct-h');
-      h.innerHTML = '<span class="ct-n">' + esc(c.name) + '</span>'
-        + '<span class="ct-k">' + esc(c.kind || '') + '</span>';
+      h.innerHTML = '<span class="ct-n">' + esc(c.name) + '</span><span class="ct-k">' + esc(c.kind || '') + '</span>';
       box.appendChild(h);
       if (c.summary) { var s = htmlEl('div','ct-s'); s.textContent = c.summary; box.appendChild(s) }
       if ((c.methods || []).length) {
@@ -786,77 +1833,144 @@ function renderPanel(id){
       }
       if ((c.items || []).length) {
         var ib = htmlEl('div','ct-m');
-        c.items.forEach(function(it){ var li = htmlEl('div','ct-i'); li.textContent = it; ib.appendChild(li) });
+        c.items.forEach(function(it){
+          var li = htmlEl('div','ct-i'); li.textContent = it; ib.appendChild(li);
+        });
         box.appendChild(ib);
       }
       if ((c.refs || []).length) {
         var rf = htmlEl('div');
         c.refs.forEach(function(r){
-          var span = htmlEl('span','ct-ref');
-          span.innerHTML = '<b>' + esc(r.label || r.contract) + '</b> ← ' + esc(r.module);
-          rf.appendChild(span);
+          var sp = htmlEl('span','ct-ref');
+          sp.innerHTML = '<b>' + esc(r.label || r.contract) + '</b> \u2190 ' + esc(r.module);
+          rf.appendChild(sp);
         });
         box.appendChild(rf);
       }
-      if (c.note) { var n = htmlEl('div','ct-s'); n.style.marginTop = '8px'; n.style.fontSize = '11.5px';
-        n.style.color = 'var(--faint)'; n.textContent = c.note; box.appendChild(n) }
-      cBox.appendChild(box);
+      if (c.note) {
+        var n = htmlEl('div','ct-s');
+        n.style.marginTop = '8px'; n.style.fontSize = '11.5px'; n.style.color = 'var(--faint)';
+        n.textContent = c.note;
+        box.appendChild(n);
+      }
+      cb.appendChild(box);
     });
-    panel.appendChild(cBox);
+    panel.appendChild(cb);
   }
 
   if ((m.files || []).length) {
-    var fHead = htmlEl('div','s-head stage'); fHead.textContent = '源文件'; panel.appendChild(fHead);
-    var fBox = htmlEl('div','stage');
-    fBox.innerHTML = (m.files || []).map(function(f){
-      return '<span class="ct-ref"><b>' + esc(f) + '</b></span>';
+    var fh = htmlEl('div','s-head stage'); fh.textContent = '源文件'; panel.appendChild(fh);
+    var fb2 = htmlEl('div','stage');
+    fb2.innerHTML = (m.files || []).map(function(file){
+      return '<span class="ct-ref"><b>' + esc(file) + '</b></span>';
     }).join('');
-    panel.appendChild(fBox);
+    panel.appendChild(fb2);
   }
 }
 
-function esc(s){ return String(s === undefined ? '' : s).replace(/[&<>"]/g, function(c){
-  return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c] }) }
+/* ---------------- 导航 ---------------- */
 
 function focusModule(id){
-  if (!MODS[id]) return;
-  if (state.level === 0) state.prev = null;
-  state.level = 1; state.focus = id; state.extent = MODS[id].box;
-  setMute(id);
+  var m = view.modules[id];
+  if (!m) return;
+  /* A panel belongs to the level that owns the card; going up drops it first,
+   * so a stale panel never survives a descent. */
+  state.focus = id;
+  state.extent = m.box;
+  mute(id);
   renderPanel(id);
   panel.classList.add('open');
   back.hidden = false;
-  crumb.innerHTML = '<span class="c">' + esc(MODS[id].label) + '</span> · ' + (MODS[id].contracts || []).length + ' 契约';
-  try { history.replaceState(null, '', '#' + id) } catch (e) {}
+  try { history.replaceState(null, '', '#' + state.path.concat([id]).join('/')) } catch (e) {}
   requestAnimationFrame(function(){ animateTo(computeTarget(), 900) });
   setTimeout(reveal, 320);
 }
 
-function goOverview(){
-  state.level = 0; state.focus = null; state.extent = null;
-  setMute(null);
+function descendPath(path){
+  if (levelAt(path) === null) return;
+  if (state.focus) { mute(null); panel.classList.remove('open') }
+  state.path = path.slice();
+  state.extent = null;
+  state.focus = null;
+  panel.classList.remove('open');
+  back.hidden = false;
+  renderLevel();
+  try { history.replaceState(null, '', '#' + state.path.join('/')) } catch (e) {}
+  requestAnimationFrame(function(){ animateTo(computeTarget(), 900) });
+}
+
+function descend(id){ descendPath(state.path.concat([id])) }
+
+/* Closing an open panel is one step of going up, not a no-op: a leaf card at
+ * depth 2 opens a panel without changing the level, so an Esc that ignored the
+ * panel would cut two levels at once. */
+function closeFocus(){
+  if (!state.focus) return false
+  state.focus = null;
+  state.extent = null;
+  mute(null);
+  panel.classList.remove('open');
+  back.hidden = state.path.length === 0;
+  try {
+    history.replaceState(null, '', state.path.length ? '#' + state.path.join('/') : location.pathname)
+  } catch (e) {}
+  requestAnimationFrame(function(){ animateTo(computeTarget(), 900) });
+  return true
+}
+
+function goUp(){
+  if (closeFocus()) return
+  if (state.path.length === 0) { goHome(); return }
+  state.path = state.path.slice(0, -1);
+  state.extent = null;
+  state.focus = null;
+  panel.classList.remove('open');
+  back.hidden = state.path.length === 0;
+  renderLevel();
+  try {
+    history.replaceState(null, '', state.path.length ? '#' + state.path.join('/') : location.pathname);
+  } catch (e) {}
+  requestAnimationFrame(function(){ animateTo(computeTarget(), 900) });
+}
+
+function goHome(){
+  state.path = [];
+  state.extent = null;
+  state.focus = null;
   panel.classList.remove('open');
   back.hidden = true;
-  crumb.innerHTML = ORDER.length + ' 模块 · ' + EDGES.filter(function(e){ return !e.forbid }).length + ' 依赖';
+  renderLevel();
   try { history.replaceState(null, '', location.pathname) } catch (e) {}
   requestAnimationFrame(function(){ animateTo(computeTarget(), 900) });
 }
 
-back.addEventListener('click', goOverview);
+back.addEventListener('click', goUp);
 document.addEventListener('keydown', function(ev){
-  if (ev.key === 'Escape' && state.level > 0) { ev.preventDefault(); goOverview() }
+  if (ev.key !== 'Escape') return;
+  if (state.path.length === 0 && !state.focus) return;
+  ev.preventDefault();
+  goUp()
 });
+
 var resizeT = null;
 window.addEventListener('resize', function(){
   clearTimeout(resizeT);
   resizeT = setTimeout(function(){ setBox(computeTarget()) }, 160);
 });
 
-setBox(computeTarget());
-setMute(null);
-crumb.innerHTML = ORDER.length + ' 模块 · ' + EDGES.filter(function(e){ return !e.forbid }).length + ' 依赖';
-var initial = location.hash.replace('#','');
-if (initial && MODS[initial]) setTimeout(function(){ focusModule(initial) }, 380);
+renderLevel();
+/* A hash names either a level (#core/parse) or a card in a level
+ * (#core/emit); the last segment may be a leaf, so the level check stops one
+ * short of the end and the stray segment becomes a focused panel. */
+var initial = location.hash.replace('#','').split('/').filter(function(x){ return x !== '' });
+var initialLevel = initial.slice();
+if (initialLevel.length && levelAt(initialLevel) === null) initialLevel = initialLevel.slice(0, -1);
+var initialFocus = initial.length > initialLevel.length ? initial[initial.length - 1] : null;
+var initialOk = initialLevel.length > 0 && levelAt(initialLevel) !== null;
+if (initialOk) setTimeout(function(){
+  descendPath(initialLevel)
+  if (initialFocus) setTimeout(function(){ focusModule(initialFocus) }, 520)
+}, 260);
 })();
 </script>
 </body>
