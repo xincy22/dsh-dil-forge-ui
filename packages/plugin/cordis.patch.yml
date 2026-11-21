@@ -1,0 +1,7 @@
+# One Host row. Its name resolves to a package whose exports['.'] is lib/index.js:
+# that module registers the read-only正文 inspection tool. The browser half loads
+# through the same package's dsh.client declaration (exports['./client']), which
+# registers the 'dil' fence layer. There is nothing to configure here.
+- insert:
+    - id: dil-plugin
+      name: 'dil-plugin'

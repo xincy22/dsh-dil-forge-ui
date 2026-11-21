@@ -1,0 +1,5 @@
+# Choose a plan
+
+<statRow items={[{ label: "Seats", value: 8, unit: " seats" }]} columns={2}/>
+
+<choiceCard prompt="Which plan?" options={[{ value: "team", label: "Team" }]} name="plan"/>

@@ -1,0 +1,19 @@
+{
+  "stats": {
+    "nodes": 3,
+    "constants": 4,
+    "statements": 0,
+    "expressions": 0,
+    "math": 0
+  },
+  "diagnostics": [],
+  "constantsContains": [
+    "Team plan",
+    "Your seats are ready. Pick ",
+    " add-on before Friday."
+  ],
+  "codeContains": [
+    "__dil.jsx(\"title\", { size: \"2xl\" }",
+    "__dil.jsx(\"bold\", null, __dilConstants[\"2\"])"
+  ]
+}

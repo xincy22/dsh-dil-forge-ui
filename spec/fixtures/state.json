@@ -1,0 +1,21 @@
+{
+  "stats": {
+    "nodes": 3,
+    "constants": 1,
+    "statements": 4,
+    "expressions": 0,
+    "math": 0
+  },
+  "diagnostics": [],
+  "constantsContains": [
+    "Seat budget"
+  ],
+  "codeContains": [
+    "DIL.useState(8, { key: \"seats\" })",
+    "DIL.useState(2, { key: \"extra\" })",
+    "const total = __dilSafe(() => (seats * 12 + extra), undefined)",
+    "const monthly = __dilSafe(() => (total / 12), undefined)",
+    "value: (seats)",
+    "value: (monthly)"
+  ]
+}

@@ -1,0 +1,2209 @@
+{
+  "package": "dil-core",
+  "components": [
+    {
+      "name": "box",
+      "doc": "Vertical stack. The general container.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "padding",
+          "type": "token",
+          "description": "Inner spacing step.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "gap",
+          "type": "token",
+          "description": "Space between children.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "border",
+          "type": "bool",
+          "description": "Draw a hairline border."
+        },
+        {
+          "name": "radius",
+          "type": "token",
+          "description": "Corner rounding token.",
+          "scale": "radius",
+          "valueType": "string"
+        },
+        {
+          "name": "background",
+          "type": "enum",
+          "description": "Surface token.",
+          "values": [
+            "none",
+            "base",
+            "layer-1",
+            "layer-2",
+            "layer-3",
+            "overlay"
+          ]
+        },
+        {
+          "name": "align",
+          "type": "enum",
+          "description": "Cross-axis alignment.",
+          "values": [
+            "start",
+            "center",
+            "end",
+            "stretch",
+            "baseline"
+          ]
+        },
+        {
+          "name": "justify",
+          "type": "enum",
+          "description": "Main-axis distribution.",
+          "values": [
+            "start",
+            "center",
+            "end",
+            "between",
+            "around"
+          ]
+        },
+        {
+          "name": "grow",
+          "type": "bool",
+          "description": "Take the remaining main-axis space."
+        },
+        {
+          "name": "width",
+          "type": "enum",
+          "description": "Relative width.",
+          "values": [
+            "auto",
+            "full",
+            "half",
+            "third",
+            "twothirds"
+          ]
+        },
+        {
+          "name": "css",
+          "type": "str",
+          "description": "Raw CSS escape hatch. Prefer tokens."
+        }
+      ]
+    },
+    {
+      "name": "row",
+      "doc": "Horizontal stack of items.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "padding",
+          "type": "token",
+          "description": "Inner spacing step.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "gap",
+          "type": "token",
+          "description": "Space between children.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "align",
+          "type": "enum",
+          "description": "Cross-axis alignment.",
+          "values": [
+            "start",
+            "center",
+            "end",
+            "stretch",
+            "baseline"
+          ]
+        },
+        {
+          "name": "justify",
+          "type": "enum",
+          "description": "Main-axis distribution.",
+          "values": [
+            "start",
+            "center",
+            "end",
+            "between",
+            "around"
+          ]
+        },
+        {
+          "name": "wrap",
+          "type": "bool",
+          "description": "Wrap onto multiple lines."
+        },
+        {
+          "name": "border",
+          "type": "bool",
+          "description": "Draw a hairline border."
+        },
+        {
+          "name": "radius",
+          "type": "token",
+          "description": "Corner rounding token.",
+          "scale": "radius",
+          "valueType": "string"
+        },
+        {
+          "name": "background",
+          "type": "enum",
+          "description": "Surface token.",
+          "values": [
+            "none",
+            "base",
+            "layer-1",
+            "layer-2",
+            "layer-3",
+            "overlay"
+          ]
+        },
+        {
+          "name": "grow",
+          "type": "bool",
+          "description": "Take the remaining main-axis space."
+        },
+        {
+          "name": "css",
+          "type": "str",
+          "description": "Raw CSS escape hatch. Prefer tokens."
+        }
+      ]
+    },
+    {
+      "name": "column",
+      "doc": "Vertical stack. Alias of `box` with an explicit direction.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "padding",
+          "type": "token",
+          "description": "Inner spacing step.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "gap",
+          "type": "token",
+          "description": "Space between children.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "border",
+          "type": "bool",
+          "description": "Draw a hairline border."
+        },
+        {
+          "name": "radius",
+          "type": "token",
+          "description": "Corner rounding token.",
+          "scale": "radius",
+          "valueType": "string"
+        },
+        {
+          "name": "background",
+          "type": "enum",
+          "description": "Surface token.",
+          "values": [
+            "none",
+            "base",
+            "layer-1",
+            "layer-2",
+            "layer-3",
+            "overlay"
+          ]
+        },
+        {
+          "name": "align",
+          "type": "enum",
+          "description": "Cross-axis alignment.",
+          "values": [
+            "start",
+            "center",
+            "end",
+            "stretch",
+            "baseline"
+          ]
+        },
+        {
+          "name": "justify",
+          "type": "enum",
+          "description": "Main-axis distribution.",
+          "values": [
+            "start",
+            "center",
+            "end",
+            "between",
+            "around"
+          ]
+        },
+        {
+          "name": "grow",
+          "type": "bool",
+          "description": "Take the remaining main-axis space."
+        },
+        {
+          "name": "css",
+          "type": "str",
+          "description": "Raw CSS escape hatch. Prefer tokens."
+        }
+      ]
+    },
+    {
+      "name": "grid",
+      "doc": "Even grid; `columns` sets the track count.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "columns",
+          "type": "num",
+          "description": "Track count, 1-6.",
+          "min": 1,
+          "max": 6
+        },
+        {
+          "name": "gap",
+          "type": "token",
+          "description": "Space between children.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "padding",
+          "type": "token",
+          "description": "Inner spacing step.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "css",
+          "type": "str",
+          "description": "Raw CSS escape hatch. Prefer tokens."
+        }
+      ]
+    },
+    {
+      "name": "card",
+      "doc": "Elevated surface for one grouped idea.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "title",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "padding",
+          "type": "token",
+          "description": "Inner spacing step.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "gap",
+          "type": "token",
+          "description": "Space between children.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "css",
+          "type": "str",
+          "description": "Raw CSS escape hatch. Prefer tokens."
+        }
+      ]
+    },
+    {
+      "name": "divider",
+      "doc": "Hairline separator, optionally labelled.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "spacing",
+          "type": "token",
+          "description": "Inner spacing step.",
+          "scale": "space",
+          "valueType": "number"
+        }
+      ]
+    },
+    {
+      "name": "spacer",
+      "doc": "Fixed empty space.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "size",
+          "type": "token",
+          "description": "Vertical space step.",
+          "scale": "space",
+          "valueType": "number"
+        }
+      ]
+    },
+    {
+      "name": "scroll",
+      "doc": "Scrollable region with a height cap.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "height",
+          "type": "num",
+          "description": "Height in px.",
+          "min": 40
+        },
+        {
+          "name": "maxHeight",
+          "type": "num",
+          "description": "Max height in px.",
+          "min": 40
+        }
+      ]
+    },
+    {
+      "name": "tabs",
+      "doc": "Tab strip over `tab` children. Local state; no model round trip.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "str",
+          "description": "Active tab id; bind to state for control."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        }
+      ]
+    },
+    {
+      "name": "tab",
+      "doc": "One panel inside `tabs`.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "id",
+          "type": "str",
+          "description": "Stable id, matched against `tabs.value`."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        }
+      ]
+    },
+    {
+      "name": "reveal",
+      "doc": "Collapsible disclosure; keeps its own open state.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "title",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "description": "Start expanded."
+        }
+      ]
+    },
+    {
+      "name": "columns",
+      "doc": "Two side-by-side panes with independent widths.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "ratio",
+          "type": "enum",
+          "description": "Width ratio.",
+          "values": [
+            "1:1",
+            "2:1",
+            "1:2",
+            "3:1",
+            "1:3"
+          ]
+        },
+        {
+          "name": "gap",
+          "type": "token",
+          "description": "Space between children.",
+          "scale": "space",
+          "valueType": "number"
+        }
+      ]
+    },
+    {
+      "name": "title",
+      "doc": "Heading. Markdown `#`/`##`/`###` compile into this.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "size",
+          "type": "token",
+          "description": "Type scale.",
+          "scale": "size",
+          "valueType": "string"
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "align",
+          "type": "enum",
+          "description": "Text alignment.",
+          "values": [
+            "start",
+            "center",
+            "end",
+            "stretch",
+            "baseline"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "text",
+      "doc": "Body copy. Markdown paragraphs compile into this. Carries inline LaTeX.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "size",
+          "type": "token",
+          "description": "Type scale.",
+          "scale": "size",
+          "valueType": "string"
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "weight",
+          "type": "token",
+          "description": "Font weight.",
+          "scale": "weight",
+          "valueType": "string"
+        },
+        {
+          "name": "align",
+          "type": "enum",
+          "description": "Text alignment.",
+          "values": [
+            "start",
+            "center",
+            "end",
+            "stretch",
+            "baseline"
+          ]
+        },
+        {
+          "name": "mono",
+          "type": "bool",
+          "description": "Monospaced."
+        }
+      ]
+    },
+    {
+      "name": "bold",
+      "doc": "Strong emphasis.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "italic",
+      "doc": "Italic emphasis.",
+      "children": "any",
+      "composite": false,
+      "props": []
+    },
+    {
+      "name": "code",
+      "doc": "Inline code span.",
+      "children": "text",
+      "composite": false,
+      "props": [
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "caption",
+      "doc": "Small secondary line. Carries inline LaTeX.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "label",
+      "doc": "Form-field label.",
+      "children": "text",
+      "composite": false,
+      "props": [
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "link",
+      "doc": "External or in-page link.",
+      "children": "text",
+      "composite": false,
+      "props": [
+        {
+          "name": "href",
+          "type": "str",
+          "description": "Destination URL."
+        },
+        {
+          "name": "onClick",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        }
+      ]
+    },
+    {
+      "name": "kbd",
+      "doc": "Keyboard key.",
+      "children": "text",
+      "composite": false,
+      "props": []
+    },
+    {
+      "name": "quote",
+      "doc": "Quoted passage with a leading rule.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "cite",
+          "type": "str",
+          "description": "Attribution."
+        }
+      ]
+    },
+    {
+      "name": "callout",
+      "doc": "Tinted note. Use `tone` for its role.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "title",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "icon",
+          "type": "str",
+          "description": "Leading glyph or icon name."
+        }
+      ]
+    },
+    {
+      "name": "list",
+      "doc": "Bulleted or numbered list of `item` children.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "ordered",
+          "type": "bool",
+          "description": "Number the items."
+        },
+        {
+          "name": "gap",
+          "type": "token",
+          "description": "Space between children.",
+          "scale": "space",
+          "valueType": "number"
+        }
+      ]
+    },
+    {
+      "name": "item",
+      "doc": "One list entry.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "marker",
+          "type": "str",
+          "description": "Custom bullet text."
+        }
+      ]
+    },
+    {
+      "name": "math",
+      "doc": "LaTeX formula as a component. Use this when the formula comes from an expression, e.g. `<math value={String.raw`\\frac{a}{b}`}/>`. Inline formulas in prose use `\\(…\\)` instead.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "str",
+          "description": "The TeX source."
+        },
+        {
+          "name": "inline",
+          "type": "bool",
+          "description": "Sit in a text run instead of its own block."
+        },
+        {
+          "name": "display",
+          "type": "bool",
+          "description": "Force display mode; defaults to the inverse of `inline`."
+        }
+      ]
+    },
+    {
+      "name": "slider",
+      "doc": "Continuous range input.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "min",
+          "type": "num",
+          "description": "Lower bound."
+        },
+        {
+          "name": "max",
+          "type": "num",
+          "description": "Upper bound."
+        },
+        {
+          "name": "step",
+          "type": "num",
+          "description": "Increment.",
+          "min": 0
+        },
+        {
+          "name": "value",
+          "type": "num",
+          "description": "Current value; bind to state."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "unit",
+          "type": "str",
+          "description": "Unit suffix, e.g. \" seats\"."
+        },
+        {
+          "name": "format",
+          "type": "enum",
+          "description": "Number formatting.",
+          "values": [
+            "number",
+            "currency",
+            "percent"
+          ]
+        },
+        {
+          "name": "marks",
+          "type": "bool",
+          "description": "Show min/max labels."
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "doc": "Boolean toggle.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "checked",
+          "type": "bool",
+          "description": "Current value."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "description": "Render inactive and ignore interaction."
+        }
+      ]
+    },
+    {
+      "name": "checkbox",
+      "doc": "Boolean checkbox, optionally in a card row.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "checked",
+          "type": "bool",
+          "description": "Current value."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "description",
+          "type": "str",
+          "description": "Secondary line."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "description": "Render inactive and ignore interaction."
+        }
+      ]
+    },
+    {
+      "name": "radio",
+      "doc": "Single choice from `options`.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "options",
+          "type": "array",
+          "description": "Choices: strings, or {value,label,description}.",
+          "item": "any"
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "description": "Current value."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        }
+      ]
+    },
+    {
+      "name": "radio-group",
+      "doc": "Single choice shown as a list of rows.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "options",
+          "type": "array",
+          "description": "Choices.",
+          "item": "any"
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "description": "Current value."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "direction",
+          "type": "enum",
+          "description": "Layout direction.",
+          "values": [
+            "row",
+            "col"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "segmented",
+      "doc": "Compact single choice from 2-5 `options`.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "options",
+          "type": "array",
+          "description": "Choices: strings, or {value,label}.",
+          "item": "any"
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "description": "Current value."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        }
+      ]
+    },
+    {
+      "name": "segmented-control",
+      "doc": "Compact single choice. Live alias of `segmented`.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "options",
+          "type": "array",
+          "description": "Choices.",
+          "item": "any"
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "description": "Current value."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        }
+      ]
+    },
+    {
+      "name": "select",
+      "doc": "Dropdown single choice. Use `segmented` for 2-5 options.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "options",
+          "type": "array",
+          "description": "Choices.",
+          "item": "any"
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "description": "Current value."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "placeholder",
+          "type": "str",
+          "description": "Empty-state text."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        }
+      ]
+    },
+    {
+      "name": "input",
+      "doc": "Single-line text field.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "str",
+          "description": "Current value; bind to state for control."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "placeholder",
+          "type": "str",
+          "description": "Empty-state text."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "description": "Render inactive and ignore interaction."
+        }
+      ]
+    },
+    {
+      "name": "textarea",
+      "doc": "Multi-line text field.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "str",
+          "description": "Current value."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "placeholder",
+          "type": "str",
+          "description": "Empty-state text."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "rows",
+          "type": "num",
+          "description": "Visible rows.",
+          "min": 2,
+          "max": 12
+        }
+      ]
+    },
+    {
+      "name": "stepper",
+      "doc": "Numeric field with minus/plus buttons.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "num",
+          "description": "Current value."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "min",
+          "type": "num",
+          "description": "Lower bound."
+        },
+        {
+          "name": "max",
+          "type": "num",
+          "description": "Upper bound."
+        },
+        {
+          "name": "step",
+          "type": "num",
+          "description": "Increment.",
+          "min": 0
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        }
+      ]
+    },
+    {
+      "name": "rating",
+      "doc": "Star rating.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "max",
+          "type": "num",
+          "description": "Star count.",
+          "min": 1,
+          "max": 10
+        },
+        {
+          "name": "value",
+          "type": "num",
+          "description": "Current value."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        }
+      ]
+    },
+    {
+      "name": "field",
+      "doc": "Declares one name/value pair for the card answer without drawing anything.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name in the answer."
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "description": "Value handed back with the answer."
+        }
+      ]
+    },
+    {
+      "name": "option",
+      "doc": "One selectable tile. `choiceCard` composes these.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "description",
+          "type": "str",
+          "description": "Secondary line under the label."
+        },
+        {
+          "name": "meta",
+          "type": "str",
+          "description": "Short right-aligned detail, e.g. a price."
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "description": "Opaque value handed to `onClick`."
+        },
+        {
+          "name": "selected",
+          "type": "bool",
+          "description": "Draw as the current selection."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "description": "Render inactive and ignore interaction."
+        },
+        {
+          "name": "onClick",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        }
+      ]
+    },
+    {
+      "name": "button",
+      "doc": "One action. `submit` sends the card answer back to the model; `onClick` just runs locally.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "variant",
+          "type": "enum",
+          "description": "Visual weight.",
+          "values": [
+            "primary",
+            "secondary",
+            "ghost",
+            "outline",
+            "danger"
+          ]
+        },
+        {
+          "name": "onClick",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "description": "Render inactive and ignore interaction."
+        },
+        {
+          "name": "submit",
+          "type": "bool",
+          "description": "Send this card's answer to the model as the user's reply."
+        },
+        {
+          "name": "action",
+          "type": "str",
+          "description": "Opaque payload handed to `onClick` when clicked."
+        }
+      ]
+    },
+    {
+      "name": "actions",
+      "doc": "Row of `button` children, right-aligned.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "align",
+          "type": "enum",
+          "description": "Distribution.",
+          "values": [
+            "start",
+            "center",
+            "end",
+            "between"
+          ]
+        },
+        {
+          "name": "gap",
+          "type": "token",
+          "description": "Space between children.",
+          "scale": "space",
+          "valueType": "number"
+        }
+      ]
+    },
+    {
+      "name": "form",
+      "doc": "Collects every named control inside it and hands them to `onSubmit`.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "onSubmit",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "gap",
+          "type": "token",
+          "description": "Space between children.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "padding",
+          "type": "token",
+          "description": "Inner spacing step.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "submitLabel",
+          "type": "str",
+          "description": "Label of the generated submit button."
+        }
+      ]
+    },
+    {
+      "name": "table",
+      "doc": "Tabular data. `columns` are headers or {key,label,align} objects.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "columns",
+          "type": "array",
+          "description": "Header labels or {key,label,align} objects.",
+          "item": "any"
+        },
+        {
+          "name": "rows",
+          "type": "array",
+          "description": "Row arrays or objects keyed by column key.",
+          "item": "any"
+        },
+        {
+          "name": "striped",
+          "type": "bool",
+          "description": "Zebra rows."
+        },
+        {
+          "name": "compact",
+          "type": "bool",
+          "description": "Denser rows."
+        },
+        {
+          "name": "caption",
+          "type": "str",
+          "description": "Table caption."
+        }
+      ]
+    },
+    {
+      "name": "kv",
+      "doc": "Definition list of label/value pairs.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "items",
+          "type": "array",
+          "description": "Array of {label, value, tone?}.",
+          "item": "any"
+        },
+        {
+          "name": "columns",
+          "type": "num",
+          "description": "Layout columns.",
+          "min": 1,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "name": "stat",
+      "doc": "One headline number with a label and an optional delta.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "description": "The headline value."
+        },
+        {
+          "name": "unit",
+          "type": "str",
+          "description": "Unit suffix."
+        },
+        {
+          "name": "delta",
+          "type": "str",
+          "description": "Change, e.g. \"+12%\"."
+        },
+        {
+          "name": "trend",
+          "type": "enum",
+          "description": "Direction of the delta.",
+          "values": [
+            "up",
+            "down",
+            "flat"
+          ]
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "help",
+          "type": "str",
+          "description": "Explanatory line."
+        }
+      ]
+    },
+    {
+      "name": "progress",
+      "doc": "Progress or quota bar.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "num",
+          "description": "Current value."
+        },
+        {
+          "name": "max",
+          "type": "num",
+          "description": "Value at full width."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "showValue",
+          "type": "bool",
+          "description": "Print the percentage."
+        }
+      ]
+    },
+    {
+      "name": "badge",
+      "doc": "Small inline status chip.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "variant",
+          "type": "enum",
+          "description": "Fill style.",
+          "values": [
+            "solid",
+            "soft",
+            "outline"
+          ]
+        },
+        {
+          "name": "dot",
+          "type": "bool",
+          "description": "Leading status dot."
+        }
+      ]
+    },
+    {
+      "name": "pill",
+      "doc": "Neutral chip, for tags and metadata.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "avatar",
+      "doc": "Person or entity mark.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "src",
+          "type": "str",
+          "description": "Image URL."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Name; drives the initial fallback."
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "description": "Diameter.",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "image",
+      "doc": "One image with an optional caption.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "src",
+          "type": "str",
+          "description": "Image URL."
+        },
+        {
+          "name": "alt",
+          "type": "str",
+          "description": "Alternative text."
+        },
+        {
+          "name": "caption",
+          "type": "str",
+          "description": "Caption below."
+        },
+        {
+          "name": "ratio",
+          "type": "enum",
+          "description": "Aspect box.",
+          "values": [
+            "auto",
+            "1:1",
+            "4:3",
+            "16:9",
+            "3:2"
+          ]
+        },
+        {
+          "name": "radius",
+          "type": "token",
+          "description": "Corner rounding token.",
+          "scale": "radius",
+          "valueType": "string"
+        }
+      ]
+    },
+    {
+      "name": "gallery",
+      "doc": "Image grid from `items` ({src, alt, caption?}).",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "items",
+          "type": "array",
+          "description": "Image objects.",
+          "item": "any"
+        },
+        {
+          "name": "columns",
+          "type": "num",
+          "description": "Track count.",
+          "min": 1,
+          "max": 4
+        },
+        {
+          "name": "ratio",
+          "type": "enum",
+          "description": "Aspect box.",
+          "values": [
+            "1:1",
+            "4:3",
+            "16:9"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "icon",
+      "doc": "A named glyph from the host icon set.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Icon name, e.g. \"check\", \"search\", \"sparkle\"."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "size",
+          "type": "token",
+          "description": "Glyph size.",
+          "scale": "size",
+          "valueType": "string"
+        }
+      ]
+    },
+    {
+      "name": "chart",
+      "doc": "A real chart. Data comes from the card, never from a network call.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "type",
+          "type": "enum",
+          "description": "Default family for every series.",
+          "values": [
+            "bar",
+            "line",
+            "area",
+            "pie",
+            "donut",
+            "scatter"
+          ]
+        },
+        {
+          "name": "series",
+          "type": "array",
+          "description": "Series objects: {name, type?, data, tone?, smooth?, stacked?, area?, dashed?, symbolSize?}.",
+          "item": "any"
+        },
+        {
+          "name": "categories",
+          "type": "array",
+          "description": "Category labels. Derived from the first series when omitted.",
+          "item": "any"
+        },
+        {
+          "name": "height",
+          "type": "num",
+          "description": "Plot height in px.",
+          "min": 60,
+          "max": 420
+        },
+        {
+          "name": "stacked",
+          "type": "bool",
+          "description": "Stack every bar/area series into one band."
+        },
+        {
+          "name": "legend",
+          "type": "bool",
+          "description": "Show the legend."
+        },
+        {
+          "name": "horizontal",
+          "type": "bool",
+          "description": "Lay bar charts out left-to-right."
+        },
+        {
+          "name": "smooth",
+          "type": "bool",
+          "description": "Draw every line series as a smoothed curve."
+        },
+        {
+          "name": "area",
+          "type": "bool",
+          "description": "Fill under every line series."
+        },
+        {
+          "name": "symbols",
+          "type": "bool",
+          "description": "Draw a symbol on each line point."
+        },
+        {
+          "name": "labels",
+          "type": "bool",
+          "description": "Label pie and donut slices."
+        },
+        {
+          "name": "min",
+          "type": "num",
+          "description": "Lower bound of the value axis."
+        },
+        {
+          "name": "max",
+          "type": "num",
+          "description": "Upper bound of the value axis."
+        },
+        {
+          "name": "valueFormat",
+          "type": "enum",
+          "description": "Number formatting for axes, tooltips and labels.",
+          "values": [
+            "number",
+            "currency",
+            "percent"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sparkline",
+      "doc": "Inline micro-chart for a number series. Drawn as one SVG path.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "data",
+          "type": "array",
+          "description": "Numbers, [x,y] pairs, or {x,y} points.",
+          "item": "any"
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "height",
+          "type": "num",
+          "description": "Height in px.",
+          "min": 16,
+          "max": 80
+        },
+        {
+          "name": "area",
+          "type": "bool",
+          "description": "Fill under the line."
+        },
+        {
+          "name": "last",
+          "type": "bool",
+          "description": "Mark the final point."
+        }
+      ]
+    },
+    {
+      "name": "timeline",
+      "doc": "Vertical event timeline from `items`.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "items",
+          "type": "array",
+          "description": "Array of {title, time?, body?, tone?}.",
+          "item": "any"
+        },
+        {
+          "name": "compact",
+          "type": "bool",
+          "description": "Denser rows."
+        }
+      ]
+    },
+    {
+      "name": "steps",
+      "doc": "Numbered steps with a completion state.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "steps",
+          "type": "array",
+          "description": "Array of {title, body?, done?}.",
+          "item": "any"
+        },
+        {
+          "name": "current",
+          "type": "num",
+          "description": "Active index, 0-based."
+        }
+      ]
+    },
+    {
+      "name": "codeblock",
+      "doc": "Fenced code. Markdown fences compile into this.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "language",
+          "type": "str",
+          "description": "Language hint."
+        },
+        {
+          "name": "filename",
+          "type": "str",
+          "description": "Optional filename header."
+        },
+        {
+          "name": "wrap",
+          "type": "bool",
+          "description": "Soft-wrap long lines."
+        }
+      ]
+    },
+    {
+      "name": "json",
+      "doc": "Collapsible JSON value.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "value",
+          "type": "any",
+          "description": "Any JSON value."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        }
+      ]
+    },
+    {
+      "name": "statRow",
+      "doc": "Composite: a row of stat tiles from `items` ({label, value, unit?, delta?, trend?, tone?}).",
+      "children": "none",
+      "composite": true,
+      "props": [
+        {
+          "name": "items",
+          "type": "array",
+          "description": "Stat descriptors.",
+          "item": "any"
+        },
+        {
+          "name": "columns",
+          "type": "num",
+          "description": "Tiles per row.",
+          "min": 1,
+          "max": 4
+        }
+      ]
+    },
+    {
+      "name": "pricingCard",
+      "doc": "Composite: one plan tile.",
+      "children": "none",
+      "composite": true,
+      "props": [
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Plan name."
+        },
+        {
+          "name": "price",
+          "type": "any",
+          "description": "Headline price."
+        },
+        {
+          "name": "period",
+          "type": "str",
+          "description": "Billing period, e.g. \"/mo\"."
+        },
+        {
+          "name": "features",
+          "type": "array",
+          "description": "Feature strings.",
+          "item": "any"
+        },
+        {
+          "name": "featured",
+          "type": "bool",
+          "description": "Highlight as the recommended plan."
+        },
+        {
+          "name": "fieldName",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "action",
+          "type": "any",
+          "description": "Payload raised by the call-to-action button."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        }
+      ]
+    },
+    {
+      "name": "productCard",
+      "doc": "Composite: image, title, price, rating and a call to action.",
+      "children": "none",
+      "composite": true,
+      "props": [
+        {
+          "name": "image",
+          "type": "str",
+          "description": "Image URL."
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "description": "Product name."
+        },
+        {
+          "name": "price",
+          "type": "str",
+          "description": "Price text."
+        },
+        {
+          "name": "wasPrice",
+          "type": "str",
+          "description": "Struck-through previous price."
+        },
+        {
+          "name": "rating",
+          "type": "num",
+          "description": "0-5 rating.",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "name": "reviews",
+          "type": "num",
+          "description": "Review count."
+        },
+        {
+          "name": "badgeText",
+          "type": "str",
+          "description": "Corner chip text."
+        },
+        {
+          "name": "fieldName",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "action",
+          "type": "any",
+          "description": "Payload raised by the call-to-action button."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        }
+      ]
+    },
+    {
+      "name": "choiceCard",
+      "doc": "Composite: the recommended way to ask the human to choose.",
+      "children": "none",
+      "composite": true,
+      "props": [
+        {
+          "name": "options",
+          "type": "array",
+          "description": "Array of {value, label, description?, meta?, tone?}.",
+          "item": "any"
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "description": "Selected value; bind to state."
+        },
+        {
+          "name": "onChange",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "prompt",
+          "type": "str",
+          "description": "Question shown above the tiles."
+        },
+        {
+          "name": "submitLabel",
+          "type": "str",
+          "description": "Accepted for convenience; the submit control belongs to the card footer."
+        },
+        {
+          "name": "allowNote",
+          "type": "bool",
+          "description": "Offer a free-text note box. Defaults to true."
+        }
+      ]
+    }
+  ],
+  "tokens": {
+    "space": {
+      "0": 0,
+      "1": 4,
+      "2": 8,
+      "3": 12,
+      "4": 16,
+      "5": 24,
+      "6": 32,
+      "7": 48,
+      "8": 64
+    },
+    "radius": {
+      "none": "0px",
+      "sm": "8px",
+      "md": "12px",
+      "lg": "16px",
+      "xl": "20px",
+      "panel": "28px",
+      "full": "999px"
+    },
+    "size": {
+      "xs": "11px",
+      "sm": "12px",
+      "md": "14px",
+      "lg": "16px",
+      "xl": "20px",
+      "2xl": "26px",
+      "3xl": "34px"
+    },
+    "weight": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700
+    }
+  }
+}

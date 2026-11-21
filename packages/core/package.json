@@ -1,0 +1,24 @@
+{
+  "name": "dil-core",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The DIL compiler, component catalog, and sandboxed render-tree runtime. Runtime-neutral: imports no Node builtins and touches no DOM.",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./compile": "./src/compile.js",
+    "./catalog": "./src/catalog.js",
+    "./runtime": "./src/runtime.js",
+    "./ops": "./src/ops.js",
+    "./worker": "./src/worker.js",
+    "./scan": "./src/scan.js"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}

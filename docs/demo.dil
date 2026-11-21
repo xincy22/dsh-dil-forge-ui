@@ -1,0 +1,32 @@
+## 团队订阅成本
+
+拖动滑块查看 **年费** 与人均价格。合计公式为 \(C = s \times 29 \times 12\)，人均 \(C / s\)。
+
+{@body const [seats, setSeats] = DIL.useState(8)}
+{@body const yearly = seats * 29 * 12}
+
+<box border radius="lg" padding={4} gap={3} background="layer-2">
+  <row justify="between" align="center">
+    <title size="xl">${yearly} / 年</title>
+    <badge tone="success" variant="soft">年付省 18%</badge>
+  </row>
+  <slider min={1} max={50} value={seats} onChange={setSeats} label="席位数" unit=" 人"/>
+  <statRow items={[{label:"年费 (USD)", value: yearly},{label:"人均年费", value: 348, unit:" USD"},{label:"月均", value: 348, unit:" USD"}]}/>
+</box>
+
+<card>
+  <title size="md">不同规模的年费</title>
+  <sparkline data={[1740,3480,8700,17400]} height={64} area={true} last={true} tone="brand"/>
+  <caption tone="muted">5 人 → 10 人 → 25 人 → 50 人</caption>
+</card>
+
+## 关键假设
+
+- 席位按年计费，不含税
+- 超过 50 席位需走企业合同
+
+<callout tone="info" title="本地重算">
+  拖动滑块时价格在浏览器内重算，不产生模型调用。
+</callout>
+
+<caption tone="muted">数据用于演示，非真实报价。</caption>

@@ -1,0 +1,5 @@
+# Invoice
+
+<mystery label="Total" count={3}>placeholder body</mystery>
+
+<stat label={3} value={99} unit=" USD" color="red"/>

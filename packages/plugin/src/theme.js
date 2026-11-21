@@ -1,0 +1,201 @@
+/**
+ * DIL - theme tokens and class names.
+ *
+ * The token tables stay in dil-core's catalog: this module does not invent new
+ * token names, it maps the names the catalog already validates to
+ *   * the CSS custom properties theme.css declares (SPACE, RADIUS, SIZE, WEIGHT),
+ *   * the utility class names the renderer emits (dil-pad-N, dil-radius-lg, ...).
+ *
+ * The host owns what a token is worth. Core ships defaults; the design system
+ * retunes exactly one of them - RADIUS - because the shipped ladder is
+ * 6 / 10 / 12 / 14 / 20 and core's default (8 / 12 / 16 / 20 / 28) is one
+ * host's opinion, not the vocabulary. Every key still comes from scaleTable,
+ * so a token added in core is a missing class here rather than a silent gap.
+ *
+ * theme.css is the visual half: plain CSS, no @import, no external font, so a
+ * Node script (the CLI and the preview) can concatenate it into a page.
+ */
+
+import { scaleTable } from 'dil-core'
+
+const coreSpace = scaleTable('space')
+const coreRadius = scaleTable('radius')
+const coreSize = scaleTable('size')
+const coreWeight = scaleTable('weight')
+
+/** Spacing steps in px, as the catalog defines them (4px grid). */
+export const SPACE = Object.freeze(
+  Object.fromEntries(Object.keys(coreSpace).map((key) => [key, Number(coreSpace[key])])),
+)
+
+/**
+ * The host's radius ladder. Keys are core's; the values are the design system's
+ * 6 / 10 / 12 / 14 / 20 ladder, with `panel` as the large panel step and
+ * `full` for pills.
+ */
+const RADIUS_LADDER = Object.freeze({
+  none: '0px', sm: '6px', md: '10px', lg: '12px', xl: '14px', panel: '20px', full: '999px',
+})
+export const RADIUS = Object.freeze(
+  Object.fromEntries(Object.keys(coreRadius).map((key) => [key, RADIUS_LADDER[key] ?? String(coreRadius[key])])),
+)
+
+/** The type scale: 11 / 12 / 14 / 16 / 20 / 26 / 34. */
+export const SIZE = Object.freeze(
+  Object.fromEntries(Object.keys(coreSize).map((key) => [key, String(coreSize[key])])),
+)
+
+/** Font weights. */
+export const WEIGHT = Object.freeze(
+  Object.fromEntries(Object.keys(coreWeight).map((key) => [key, Number(coreWeight[key])])),
+)
+
+/** Semantic colour roles, in the order the catalog lists them. */
+export const TONES = Object.freeze(['neutral', 'muted', 'brand', 'success', 'warn', 'error', 'info'])
+
+/** Surfaces, from the page base to the overlay layer. */
+export const SURFACES = Object.freeze(['none', 'base', 'layer-1', 'layer-2', 'layer-3', 'overlay'])
+
+/** Cross-axis alignment. */
+export const ALIGNS = Object.freeze(['start', 'center', 'end', 'stretch', 'baseline'])
+
+/** Main-axis distribution. */
+export const JUSTIFIES = Object.freeze(['start', 'center', 'end', 'between', 'around'])
+
+/** Relative widths. `auto` means "leave the component default alone". */
+export const WIDTHS = Object.freeze(['auto', 'full', 'half', 'third', 'twothirds'])
+
+/** Text alignment (`start`/`end` are valid CSS, so they pass through). */
+export const TEXT_ALIGNS = Object.freeze(['start', 'center', 'end'])
+
+/**
+ * Join class names, dropping everything falsy or not a string.
+ * Returns undefined for an empty result, so an element without tokens does not
+ * carry an empty className attribute.
+ * @param {...(string|false|undefined|null)} names
+ * @returns {string|undefined}
+ */
+export function cx(...names) {
+  let out = ''
+  for (const name of names) {
+    if (typeof name !== 'string' || name === '') continue
+    out = out === '' ? name : out + ' ' + name
+  }
+  return out === '' ? undefined : out
+}
+
+/* Space tokens arrive as numbers (`padding={4}`), radius/size/weight as strings.
+ * Object keys are strings either way, so the check accepts both: a guard that
+ * only took strings silently degraded every padding to 0. */
+const has = (table, name) => (typeof name === 'string' || typeof name === 'number')
+  && Object.prototype.hasOwnProperty.call(table, name)
+
+/** `padding={3}` -> `dil-pad-3`. A missing token means 0, never "leave it to CSS". */
+export const pad = (name) => (name === undefined || name === null ? undefined : 'dil-pad-' + (has(SPACE, name) ? name : '0'))
+
+/** `gap={2}` -> `dil-gap-2`. */
+export const gap = (name) => (name === undefined || name === null ? undefined : 'dil-gap-' + (has(SPACE, name) ? name : '0'))
+
+/** A block margin on the spacing scale, used by the divider. */
+export const marginY = (name) => (name === undefined || name === null ? undefined : 'dil-my-' + (has(SPACE, name) ? name : '0'))
+
+/** Radius token -> class. An unknown token degrades to the fallback step. */
+export const radiusClass = (name, fallback = 'sm') => 'dil-radius-' + (has(RADIUS, name) ? name : fallback)
+
+/** Type token -> class. */
+export const sizeClass = (name, fallback = 'md') => 'dil-size-' + (has(SIZE, name) ? name : fallback)
+
+/** Weight token -> class. */
+export const weightClass = (name, fallback = 'regular') => 'dil-weight-' + (has(WEIGHT, name) ? name : fallback)
+
+const TONES_SET = new Set(TONES)
+/** Tone -> text colour class. */
+export const toneClass = (name, fallback = 'neutral') => 'dil-tone-' + (TONES_SET.has(name) ? name : fallback)
+
+/** Tone -> solid fill class (progress fill, timeline dot, step number). */
+export const fillClass = (name, fallback = 'brand') => 'dil-fill-' + (TONES_SET.has(name) ? name : fallback)
+
+/** Tone -> a 3px accent rule (callout and toned cards). */
+export const edgeClass = (name, fallback = 'info') => 'dil-edge-' + (TONES_SET.has(name) ? name : fallback)
+
+/** Tone -> SVG stroke class (sparklines and lines). */
+export const strokeClass = (name, fallback = 'brand') => 'dil-stroke-' + (TONES_SET.has(name) ? name : fallback)
+
+/** Tone -> badge palette class (soft tint plus same-hue ink). */
+export const badgeToneClass = (name, fallback = 'neutral') => 'dil-badge-tone-' + (TONES_SET.has(name) ? name : fallback)
+
+const SURFACES_SET = new Set(SURFACES)
+/** Surface token -> background class. */
+export const surfaceClass = (name, fallback = 'none') => 'dil-surface-' + (SURFACES_SET.has(name) ? name : fallback)
+
+const ALIGNS_SET = new Set(ALIGNS)
+/** Cross-axis alignment -> class. */
+export const alignClass = (name, fallback = 'start') => 'dil-align-' + (ALIGNS_SET.has(name) ? name : fallback)
+
+const JUSTIFIES_SET = new Set(JUSTIFIES)
+/** Main-axis distribution -> class. */
+export const justifyClass = (name, fallback = 'start') => 'dil-justify-' + (JUSTIFIES_SET.has(name) ? name : fallback)
+
+const WIDTHS_SET = new Set(WIDTHS)
+/** Relative width -> class; "auto" and unknown values mean "no class". */
+export const widthClass = (name) => (WIDTHS_SET.has(name) && name !== 'auto' ? 'dil-width-' + name : undefined)
+
+const TEXT_ALIGNS_SET = new Set(TEXT_ALIGNS)
+/** Text alignment -> class. */
+export const textAlignClass = (name) => (TEXT_ALIGNS_SET.has(name) ? 'dil-ta-' + name : undefined)
+
+/** A 1-6 column grid -> `dil-grid-N`. */
+export const gridClass = (columns) => {
+  const count = Number(columns)
+  const step = Number.isFinite(count) ? Math.max(1, Math.min(Math.round(count), 6)) : 1
+  return 'dil-grid-' + step
+}
+
+/** The kv grid's 1-3 column layout. */
+export const kvClass = (columns) => {
+  const count = Number(columns)
+  const step = Number.isFinite(count) ? Math.max(1, Math.min(Math.round(count), 3)) : 1
+  return 'dil-kv-cols-' + step
+}
+
+/** A 1-4 column gallery -> `dil-gallery-N` (2 is the renderer's default). */
+export const galleryClass = (columns) => {
+  const count = Number(columns)
+  const step = Number.isFinite(count) ? Math.max(1, Math.min(Math.round(count), 4)) : 2
+  return 'dil-gallery-' + step
+}
+
+/** Radius token -> css value, for the rare inline geometry that needs one. */
+export const radiusValue = (name, fallback = 'sm') => RADIUS[has(RADIUS, name) ? name : fallback]
+
+/**
+ * Every class name the token helpers can produce.
+ *
+ * The contract test compares this list with theme.css: a token added to the
+ * catalog and mapped here is a class theme.css must define before it ships.
+ */
+export const TOKEN_CLASSES = Object.freeze([
+  ...Object.keys(SPACE).map((key) => 'dil-pad-' + key),
+  ...Object.keys(SPACE).map((key) => 'dil-gap-' + key),
+  ...Object.keys(SPACE).map((key) => 'dil-my-' + key),
+  ...Object.keys(RADIUS).map((key) => 'dil-radius-' + key),
+  ...Object.keys(SIZE).map((key) => 'dil-size-' + key),
+  ...Object.keys(WEIGHT).map((key) => 'dil-weight-' + key),
+  ...TONES.map((name) => 'dil-tone-' + name),
+  ...TONES.map((name) => 'dil-fill-' + name),
+  ...TONES.map((name) => 'dil-edge-' + name),
+  ...TONES.map((name) => 'dil-stroke-' + name),
+  ...TONES.map((name) => 'dil-area-' + name),
+  ...TONES.map((name) => 'dil-badge-tone-' + name),
+  ...SURFACES.map((name) => 'dil-surface-' + name),
+  ...ALIGNS.map((name) => 'dil-align-' + name),
+  ...JUSTIFIES.map((name) => 'dil-justify-' + name),
+  ...WIDTHS.filter((name) => name !== 'auto').map((name) => 'dil-width-' + name),
+  ...TEXT_ALIGNS.map((name) => 'dil-ta-' + name),
+  ...[1, 2, 3, 4, 5, 6].map((count) => 'dil-grid-' + count),
+  ...[1, 2, 3].map((count) => 'dil-kv-cols-' + count),
+  ...[1, 2, 3, 4].map((count) => 'dil-gallery-' + count),
+  'dil-avatar-sm',
+  'dil-avatar-md',
+  'dil-avatar-lg',
+])

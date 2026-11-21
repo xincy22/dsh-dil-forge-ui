@@ -1,0 +1,32 @@
+/* DIL style override: neo
+ *
+ * Neumorphism (reference 02): one light source, so a control is lit from the
+ * top-left and shadowed to the bottom-right. Contrast is intentionally low, so
+ * the text colours are darkened past the base theme to stay readable.
+ */
+
+.dil-el[data-dil-style="neo"],
+[data-dil-style="neo"] .dil-el {
+  --dil-page: #e8ebf0;
+  --dil-canvas: #e9ecf2;
+  --dil-ink: #1f2430;
+  --dil-muted: #4a5060;
+  --dil-faint: #6b7280;
+  --dil-border: rgb(163 177 198 / 45%);
+  --dil-border-strong: rgb(163 177 198 / 70%);
+  --dil-radius-xl: 22px;
+  --dil-ring: 8px 8px 18px rgb(163 177 198 / 55%), -8px -8px 18px rgb(255 255 255 / 90%);
+  --dil-tile-bg: #e9ecf2;
+  --dil-tile-radius: 16px;
+  --dil-tile-shadow: 6px 6px 14px rgb(163 177 198 / 55%), -6px -6px 14px rgb(255 255 255 / 90%);
+  --dil-radius-md: 14px;
+  /* Two shadows, one per light direction: that pairing is what reads as
+   * embossed rather than as a drop shadow. */
+  --dil-shadow: 10px 10px 24px rgb(163 177 198 / 60%), -10px -10px 24px rgb(255 255 255 / 95%);
+  --dil-surface: #e8ebf0;
+}
+
+/* The one place the light source inverts. */
+.dil-el[data-dil-style="neo"] .dil-btn:active {
+  box-shadow: inset 4px 4px 10px rgb(163 177 198 / 60%), inset -4px -4px 10px rgb(255 255 255 / 95%);
+}

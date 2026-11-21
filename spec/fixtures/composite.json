@@ -1,0 +1,17 @@
+{
+  "stats": {
+    "nodes": 3,
+    "constants": 1,
+    "statements": 0,
+    "expressions": 0,
+    "math": 0
+  },
+  "diagnostics": [],
+  "constantsContains": [
+    "Choose a plan"
+  ],
+  "codeContains": [
+    "__dil.jsx(\"statRow\", { items: [{\"label\":\"Seats\",\"value\":8,\"unit\":\" seats\"}], columns: 2 })",
+    "__dil.jsx(\"choiceCard\", { prompt: \"Which plan?\", options: [{\"value\":\"team\",\"label\":\"Team\"}], name: \"plan\" })"
+  ]
+}

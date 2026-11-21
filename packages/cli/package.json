@@ -1,0 +1,22 @@
+{
+  "name": "dil-cli",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Command line for DIL: check documents, run the spec fixtures, and render a structure page. Depends only on dil-core's public entry.",
+  "bin": {
+    "dil": "./src/main.js"
+  },
+  "files": [
+    "src"
+  ],
+  "dependencies": {
+    "dil-core": "file:../core"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/cli.test.mjs"
+  }
+}

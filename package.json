@@ -1,0 +1,32 @@
+{
+  "name": "dil-workspace",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "DIL (Dynamic Interface Language): a runtime-neutral compiler and render-tree runtime for generative UI, plus a CLI and a DSH plugin.",
+  "workspaces": [
+    "packages/core",
+    "packages/cli",
+    "packages/plugin"
+  ],
+  "scripts": {
+    "build": "npm run build:runner && npm run build:plugin",
+    "build:plugin": "esbuild packages/plugin/src/client.js --bundle --format=iife --external:react --loader:.css=text --outfile=packages/plugin/lib/client.js && esbuild packages/plugin/src/index.js --bundle --format=esm --platform=node --external:dil-core --outfile=packages/plugin/lib/index.js",
+    "test": "node --import ./packages/plugin/test/css-loader.mjs --test \"packages/core/test/*.test.mjs\" \"packages/cli/test/*.test.mjs\" \"packages/plugin/test/*.test.mjs\"",
+    "check": "npm run build && npm test && node packages/cli/src/main.js fixtures --dir spec/fixtures",
+    "spec": "node packages/cli/src/main.js spec --out spec/components.json",
+    "verify": "node --import ./packages/plugin/test/css-loader.mjs --test \"packages/core/test/*.test.mjs\" \"packages/cli/test/*.test.mjs\" \"packages/plugin/test/*.test.mjs\" && node packages/cli/src/main.js fixtures --dir spec/fixtures",
+    "build:runner": "node scripts/build-runner.mjs",
+    "preview": "node scripts/preview.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "katex": "^0.19.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

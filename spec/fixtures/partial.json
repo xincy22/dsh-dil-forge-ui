@@ -1,0 +1,34 @@
+{
+  "stats": {
+    "nodes": 4,
+    "constants": 4,
+    "statements": 0,
+    "expressions": 0,
+    "math": 0
+  },
+  "diagnostics": [
+    {
+      "code": "dropped_incomplete",
+      "construct": "interpolation"
+    },
+    {
+      "code": "unclosed_tag",
+      "tag": "bold",
+      "autoClosed": true
+    },
+    {
+      "code": "dropped_incomplete",
+      "construct": "statement",
+      "text": "@body const total = seats *\n"
+    }
+  ],
+  "constantsContains": [
+    "Stream",
+    "A price of ",
+    "Some ",
+    "text at the end"
+  ],
+  "codeContains": [
+    "__dil.jsx(\"bold\", null, __dilConstants[\"3\"])"
+  ]
+}

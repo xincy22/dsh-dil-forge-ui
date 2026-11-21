@@ -1,0 +1,24 @@
+{
+  "stats": {
+    "nodes": 8,
+    "constants": 6,
+    "statements": 0,
+    "expressions": 0,
+    "math": 0
+  },
+  "diagnostics": [],
+  "constantsContains": [
+    "Checklist",
+    "Seats",
+    "Storage",
+    "Monthly billing",
+    "Raise the limit before Friday.",
+    "{ \"seats\": 8 }"
+  ],
+  "codeContains": [
+    "__dil.jsx(\"list\", { ordered: false }",
+    "__dil.jsx(\"quote\", null, __dilConstants[\"4\"])",
+    "__dil.jsx(\"codeblock\", { language: \"json\" }",
+    "__dil.jsx(\"divider\", null)"
+  ]
+}

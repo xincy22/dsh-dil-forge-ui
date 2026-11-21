@@ -1,0 +1,35 @@
+{
+  "stats": {
+    "nodes": 3,
+    "constants": 2,
+    "statements": 0,
+    "expressions": 0,
+    "math": 0
+  },
+  "diagnostics": [
+    {
+      "code": "unknown_component",
+      "component": "mystery"
+    },
+    {
+      "code": "invalid_literal",
+      "component": "stat",
+      "prop": "label",
+      "expected": "a string",
+      "got": "number"
+    },
+    {
+      "code": "unknown_prop",
+      "component": "stat",
+      "prop": "color"
+    }
+  ],
+  "constantsContains": [
+    "Invoice",
+    "placeholder body"
+  ],
+  "codeContains": [
+    "__dil.jsx(\"mystery\", { label: \"Total\", count: 3 }, __dilConstants[\"1\"])",
+    "__dil.jsx(\"stat\", { value: 99, unit: \" USD\" })"
+  ]
+}

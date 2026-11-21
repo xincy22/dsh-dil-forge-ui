@@ -1,0 +1,21 @@
+/* DIL style override: soft
+ *
+ * Evolved soft UI (reference 19): soft shadows, but the text contrast meets
+ * WCAG AA. This is the default because it is quiet enough to sit inside a
+ * conversation and still reads as a deliberate surface.
+ *
+ * Every rule here is scoped to a style attribute on the fence root, and the
+ * descendant selector carries it to the nested elements — every one of them
+ * redeclares the base tokens by carrying `.dil-el`, so an override that only
+ * matched the root would lose to them.
+ */
+
+.dil-el[data-dil-style="soft"],
+[data-dil-style="soft"] .dil-el {
+  --dil-shadow: 0 1px 2px rgb(16 24 40 / 4%), 0 12px 28px -12px rgb(16 24 40 / 10%);
+  --dil-radius-xl: 16px;
+  --dil-ring: 0 0 0 1px var(--dil-border);
+  --dil-tile-bg: #ffffff;
+  --dil-tile-radius: 12px;
+  --dil-tile-shadow: 0 0 0 1px var(--dil-border), 0 1px 2px rgb(16 24 40 / 4%);
+}

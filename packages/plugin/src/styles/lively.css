@@ -1,0 +1,51 @@
+/* DIL style override: lively
+ *
+ * Soft UI with entrance motion (reference 15). The motion is attached to the
+ * same surface as soft rather than being a style of its own: what a card looks
+ * like and how it arrives are separate decisions that happen to ship together.
+ */
+
+.dil-el[data-dil-style="lively"],
+[data-dil-style="lively"] .dil-el {
+  --dil-shadow: 0 1px 2px rgb(16 24 40 / 4%), 0 12px 28px -12px rgb(16 24 40 / 10%);
+  --dil-radius-xl: 16px;
+  --dil-ring: 0 0 0 1px var(--dil-border);
+  --dil-tile-bg: #ffffff;
+  --dil-tile-radius: 12px;
+  --dil-tile-shadow: 0 0 0 1px var(--dil-border), 0 1px 2px rgb(16 24 40 / 4%);
+}
+
+.dil-el[data-dil-style="lively"] .dil-card,
+[data-dil-style="lively"] .dil-el .dil-card {
+  animation: dil-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Stagger comes from nesting depth, which is the only ordering the renderer
+ * guarantees. Nobody waits for it: the motion is decoration, not a loading
+ * state. */
+.dil-el[data-dil-style="lively"] .dil-card .dil-card {
+  animation-delay: 60ms;
+}
+
+.dil-el[data-dil-style="lively"] .dil-btn {
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.dil-el[data-dil-style="lively"] .dil-btn:hover {
+  transform: translateY(-1px);
+}
+
+@keyframes dil-enter {
+  from { opacity: 0; transform: translateY(6px) scale(0.995); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dil-el[data-dil-style="lively"] .dil-card,
+  [data-dil-style="lively"] .dil-el .dil-card {
+    animation: none;
+  }
+  .dil-el[data-dil-style="lively"] .dil-btn:hover {
+    transform: none;
+  }
+}

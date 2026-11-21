@@ -1,0 +1,17 @@
+{
+  "stats": {
+    "nodes": 2,
+    "constants": 3,
+    "statements": 0,
+    "expressions": 0,
+    "math": 1
+  },
+  "diagnostics": [],
+  "constantsContains": [
+    "The ratio is ",
+    " of every seat, so $29 covers half of it."
+  ],
+  "codeContains": [
+    "__dil.jsx(\"math\", { value: \"\\\\frac{a}{b}\", inline: true })"
+  ]
+}

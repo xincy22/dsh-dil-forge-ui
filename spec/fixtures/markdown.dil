@@ -1,0 +1,13 @@
+# Checklist
+
+- Seats
+- Storage
+- Monthly billing
+
+> Raise the limit before Friday.
+
+```json
+{ "seats": 8 }
+```
+
+---

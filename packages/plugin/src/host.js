@@ -1,0 +1,315 @@
+/**
+ * DIL - the host half of the plugin.
+ *
+ * Two jobs, both read-only:
+ *
+ *   * take the reply text out of the live Session, so the model never has to
+ *     pass DIL back through a tool argument and escape it;
+ *   * hand that text to dil-core's compileDil and report what the compiler kept,
+ *     cut and complained about.
+ *
+ * The compiler is core's, not a second copy here: a host that re-implemented it
+ * would let the fence and the checker disagree about what a document means.
+ *
+ * The Session log is the only source of truth (plugin practices), so the text
+ * comes from the durable assistant/message event and never from a cache.
+ */
+import { compileDil, compileSummary } from 'dil-core'
+
+export const name = 'dil-plugin'
+
+/** The tool registry is the only service this half needs. */
+export const inject = ['tools']
+
+/**
+ * The visual styles this build ships.
+ *
+ * Named here rather than in the browser half because the settings form is a
+ * Host concern: the client reads the value from its own config, and both must
+ * agree on the accepted set or a saved style would silently fall back.
+ *
+ * The names follow the design lineage rather than a numbering: soft is evolved
+ * soft-UI, neo the tactile neumorphic variant, glass the liquid-glass surface
+ * treatment, lively soft-UI plus entrance motion.
+ */
+export const STYLES = Object.freeze(['soft', 'neo', 'glass', 'lively'])
+
+/**
+ * The plugin's global configuration.
+ *
+ * One switch and one style. Neither is per session: a conversation that
+ * silently changed language between turns would read as a rendering bug.
+ */
+export const Config = {
+  type: 'object',
+  properties: {
+    enabled: {
+      type: 'boolean',
+      default: true,
+      description: 'Render dil fences as cards. Off leaves them as code blocks.',
+    },
+    style: {
+      type: 'string',
+      enum: [...STYLES],
+      default: 'soft',
+      description: 'The visual language for every card. Global, not per session.',
+    },
+  },
+  additionalProperties: false,
+}
+
+/**
+ * The fences one reply carries, in order.
+ *
+ * Unclosed fences are kept: a reply interrupted mid-stream still has a fence
+ * whose body is everything after the opener, and the compiler is built to
+ * accept an unfinished document.
+ * @param {string} text - the assistant reply.
+ * @param {string} [lang] - language to collect; defaults to 'dil'.
+ * @returns {Array<{ lang: string, meta: string, code: string, closed: boolean }>}
+ */
+export function collectFences(text, lang = 'dil') {
+  const lines = String(text === undefined || text === null ? '' : text).split(/\r?\n/)
+  const fences = []
+  let index = 0
+  while (index < lines.length) {
+    const opener = /^\s*(?:```|~~~)(.*)$/.exec(lines[index])
+    if (opener === null) { index += 1; continue }
+    const info = opener[1].trim()
+    const word = info.split(/\s+/)[0].toLowerCase()
+    const marker = lines[index].trim().slice(0, 3)
+    let end = index + 1
+    while (end < lines.length) {
+      if (lines[end].trim().startsWith(marker)) break
+      end += 1
+    }
+    if (word === lang) {
+      fences.push({
+        lang: word,
+        meta: info.slice(word.length).trim(),
+        code: lines.slice(index + 1, end).join('\n'),
+        closed: end < lines.length,
+      })
+    }
+    index = end + 1
+  }
+  return fences
+}
+
+/**
+ * The durable event log of one Session, newest last.
+ *
+ * snapshotEvents is the supported read; eventAt is deprecated in this DSH
+ * version ("new calls are prohibited"). The fallback stays here, in one place,
+ * because a Host that still ships the older Session shape must keep working,
+ * and a second copy elsewhere would drift from this one.
+ * @param {object} session - the live Session.
+ * @returns {Array<object>} frozen events in append order.
+ */
+export function sessionEvents(session) {
+  if (session === undefined || session === null) return []
+  if (typeof session.snapshotEvents === 'function') {
+    const events = session.snapshotEvents()
+    return Array.isArray(events) ? events : []
+  }
+  const nodes = session.surface === undefined ? undefined : session.surface.nodes
+  if (nodes === undefined || nodes === null) return []
+  const out = []
+  for (const seq of nodes) {
+    const event = session.eventAt(seq)
+    if (event !== undefined) out.push(event)
+  }
+  return out
+}
+
+/** The last assistant text in a Session, or undefined before any reply. */
+export function latestReply(session) {
+  const events = sessionEvents(session)
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index]
+    if (event === undefined || event.type !== 'assistant/message') continue
+    const content = event.data === undefined || event.data.message === undefined
+      ? undefined : event.data.message.content
+    /* The position in the snapshot is the only ordering this side needs; the
+     * event's own seq is not part of the contract the caller depends on. */
+    return { index, turn: event.data.turn, text: textOf(content) }
+  }
+  return undefined
+}
+
+/** Join the text blocks of a message; non-text blocks are not prose. */
+function textOf(content) {
+  if (!Array.isArray(content)) return ''
+  const parts = []
+  for (const block of content) {
+    if (block === null || block === undefined) continue
+    if (block.type === 'text' && typeof block.text === 'string') parts.push(block.text)
+  }
+  return parts.join('\n')
+}
+
+/**
+ * Compile every DIL fence in one reply, one at a time.
+ *
+ * Each fence is its own card with its own runtime, so each is its own document:
+ * two cards may both declare `const [n, setN] = DIL.useState(...)` and both are
+ * legal. Joining the fences into one document instead would make those two
+ * declarations a redeclaration, and the load would throw "Identifier 'n' has
+ * already been declared" — a report that passes while the card cannot run.
+ *
+ * Per-fence reporting also answers the question a model actually asks: which of
+ * these blocks is wrong, not what is wrong with all of them together.
+ *
+ * @param {string} text - the assistant reply.
+ * @returns an inspection report a tool result can carry.
+ */
+export function inspectReply(text) {
+  const fences = collectFences(text)
+  if (fences.length === 0) {
+    return {
+      found: false,
+      fences: 0,
+      blocks: [],
+      components: [],
+      unknownComponents: [],
+      diagnostics: [],
+      stats: { nodes: 0, constants: 0, statements: 0, expressions: 0, math: 0, bytes: 0 },
+      fallback: '',
+      notes: ['no ```dil fence in the latest assistant reply'],
+    }
+  }
+
+  const blocks = []
+  const components = new Set()
+  const unknown = new Set()
+  const totals = { nodes: 0, constants: 0, statements: 0, expressions: 0, math: 0, bytes: 0 }
+  const notes = []
+
+  for (const [index, fence] of fences.entries()) {
+    const summary = compileSummary(fence.code)
+    for (const name of summary.components) components.add(name)
+    for (const name of summary.unknownComponents) unknown.add(name)
+    for (const key of Object.keys(totals)) totals[key] += summary.stats[key] === undefined ? 0 : summary.stats[key]
+    for (const diagnostic of summary.diagnostics) {
+      notes.push('fence ' + (index + 1) + ': ' + describeDiagnostic(diagnostic))
+    }
+    if (!fence.closed) notes.push('fence ' + (index + 1) + ' is still open (reply may be streaming)')
+    blocks.push({
+      index,
+      closed: fence.closed,
+      components: summary.components,
+      unknownComponents: summary.unknownComponents,
+      diagnostics: summary.diagnostics,
+      stats: summary.stats,
+      fallback: summary.fallbackMarkdown,
+    })
+  }
+
+  return {
+    found: true,
+    fences: fences.length,
+    blocks,
+    components: [...components].sort(),
+    unknownComponents: [...unknown].sort(),
+    diagnostics: blocks.flatMap((block) => block.diagnostics),
+    stats: totals,
+    fallback: blocks.map((block) => block.fallback).join('\n\n'),
+    notes,
+  }
+}
+
+/** One diagnostic as a greppable line; the same shape the CLI prints. */
+export function describeDiagnostic(diagnostic) {
+  const fields = Object.keys(diagnostic === undefined || diagnostic === null ? {} : diagnostic)
+    .filter((key) => key !== 'code')
+    .map((key) => {
+      const value = diagnostic[key]
+      const printed = typeof value === 'string' && !/\s/.test(value) ? value : JSON.stringify(value)
+      return key + '=' + printed
+    })
+  return [diagnostic === undefined || diagnostic === null ? 'diagnostic' : diagnostic.code].concat(fields).join(' ')
+}
+
+/**
+ * The text a model reads back from the tool.
+ *
+ * One line per fence, because the fences are independent documents: a clean
+ * summary hides which one is broken, and a model fixing the wrong card wastes
+ * the turn.
+ */
+export function reportLine(report) {
+  if (report.found !== true) return 'dil: ' + report.notes[0]
+  const blocks = report.blocks === undefined || report.blocks.length === 0
+    ? [{ index: 0, closed: true, diagnostics: [], stats: report.stats, unknownComponents: report.unknownComponents }]
+    : report.blocks
+  const lines = []
+  for (const block of blocks) {
+    const stats = block.stats === undefined ? { nodes: 0, statements: 0, math: 0 } : block.stats
+    const problems = block.diagnostics.length === 0
+      ? 'clean'
+      : block.diagnostics.length + ' diagnostic(s): ' + block.diagnostics.map((d) => d.code).join(', ')
+    const unknown = block.unknownComponents.length === 0 ? '' : ', unknown: ' + block.unknownComponents.join(', ')
+    const open = block.closed === false ? ' (still open)' : ''
+    lines.push('fence ' + (block.index + 1) + open + ': ' + stats.nodes + ' nodes, ' + (stats.statements || 0)
+      + ' statements, ' + (stats.math || 0) + ' math, ' + problems + unknown)
+  }
+  return 'dil: ' + report.fences + ' fence(s)\n' + lines.join('\n')
+}
+
+/**
+ * Register the read-only inspection tool.
+ *
+ * The tool takes no DIL argument on purpose: were it to accept source, the
+ * model would have to copy a fence into a JSON string and escape it, and a
+ * broken escape would read as a broken document. The tool reads the reply.
+ * @param {object} ctx - host context carrying the tool registry.
+ */
+export function apply(ctx) {
+  ctx.tools.register({
+    name: 'dil_check',
+    description: 'Compile the DIL fenced blocks in your latest reply with dil-core and report what the compiler '
+      + 'kept, dropped and complained about. Read-only: it takes no source argument and never edits the reply. '
+      + 'Use it after writing a DIL block when you want to know whether that document compiled cleanly.',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    output: {
+      schema: {
+        type: 'object',
+        properties: {
+          found: { type: 'boolean' },
+          fences: { type: 'number' },
+          blocks: { type: 'array', items: { type: 'object' } },
+          components: { type: 'array', items: { type: 'string' } },
+          unknownComponents: { type: 'array', items: { type: 'string' } },
+          diagnostics: { type: 'array', items: { type: 'object' } },
+          stats: { type: 'object' },
+          fallback: { type: 'string' },
+          notes: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['found', 'fences'],
+      },
+      render: (_args, value) => [{ type: 'text', text: reportLine(value) }],
+    },
+    async execute(_args, exec) {
+      const session = exec === undefined || exec.agent === undefined ? undefined : exec.agent.session
+      const reply = latestReply(session)
+      if (reply === undefined) {
+        return {
+          found: false,
+          fences: 0,
+          blocks: [],
+          components: [],
+          unknownComponents: [],
+          diagnostics: [],
+          stats: { nodes: 0, constants: 0, statements: 0, expressions: 0, math: 0, bytes: 0 },
+          fallback: '',
+          notes: ['this Session has no assistant reply yet'],
+        }
+      }
+      return inspectReply(reply.text)
+    },
+  })
+}
+
+/* compileDil travels with this module so a consumer of the Host half does not
+ * have to import dil-core twice; it is the same symbol the checker uses. */
+export { compileDil }

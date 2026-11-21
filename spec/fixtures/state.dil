@@ -1,0 +1,10 @@
+# Seat budget
+
+{@body const [seats, setSeats] = DIL.useState(8)}
+{@body const [extra, setExtra] = DIL.useState(2)}
+{@body const total = seats * 12 + extra}
+{@body const monthly = total / 12}
+
+<slider label="Seats" min={1} max={20} value={seats} onChange={setSeats}/>
+
+<stat label="Monthly" value={monthly} unit=" USD"/>
