@@ -41,6 +41,20 @@
   --dil-badge-danger-wash: #f8e8e5;
   --dil-badge-info-wash: #e7f2f5;
   --dil-badge-brand-wash: #e8effc;
+
+  /* The diagnostic badge: a soft paper stamp over the corner of the card. */
+  --dil-diag-bg: #f8e4e0;
+  --dil-diag-ink: #9f3a33;
+  --dil-diag-shadow: 0 0 0 1px rgb(159 58 51 / 18%), 0 2px 6px -2px rgb(159 58 51 / 30%);
+  --dil-diag-radius: 999px;
+  --dil-diag-mark-size: 10px;
+  --dil-diag-panel-bg: #ffffff;
+  --dil-diag-panel-ink: #14161b;
+  --dil-diag-panel-shadow: 0 0 0 1px rgb(20 22 27 / 10%), 0 14px 30px -12px rgb(16 24 40 / 18%);
+  --dil-diag-panel-radius: 12px;
+  --dil-diag-title-ink: rgb(20 22 27 / 62%);
+  --dil-diag-note-ink: rgb(20 22 27 / 62%);
+  --dil-diag-rule: rgb(20 22 27 / 9%);
 }
 
 .dil-el[data-dil-style="soft"].dil-dark,
@@ -72,4 +86,17 @@ body[data-ds-dark-theme] [data-dil-style="soft"] .dil-el {
   --dil-badge-danger-wash: rgb(230 110 100 / 16%);
   --dil-badge-info-wash: rgb(110 190 210 / 16%);
   --dil-badge-brand-wash: rgb(126 168 255 / 14%);
+
+  --dil-diag-bg: rgb(159 58 51 / 26%);
+  --dil-diag-ink: #f0a39b;
+  --dil-diag-shadow: 0 0 0 1px rgb(240 163 155 / 20%), 0 2px 6px -2px rgb(0 0 0 / 45%);
+  --dil-diag-panel-bg: #22242a;
+  --dil-diag-radius: 999px;
+  --dil-diag-mark-size: 10px;
+  --dil-diag-panel-radius: 12px;
+  --dil-diag-panel-ink: #eceef2;
+  --dil-diag-panel-shadow: 0 0 0 1px rgb(236 238 242 / 14%), 0 18px 40px -14px rgb(0 0 0 / 60%);
+  --dil-diag-title-ink: rgb(236 238 242 / 62%);
+  --dil-diag-note-ink: rgb(236 238 242 / 62%);
+  --dil-diag-rule: rgb(236 238 242 / 14%);
 }

@@ -2278,3 +2278,175 @@ hr.dil-divider {
 }
 
 .dil-node-overflow::before { content: "⋯"; }
+
+/* ---------------------------------------------------------- diagnostics */
+
+/* The corner badge for a card's weak problems (spec/repair.md 第 23 行).
+ *
+ * It is furniture on the fence, not content in the card: the fence is its
+ * containing block, it sits in the free corner and it costs the card no
+ * layout. Closed it is a count; open it names each dropped property, the
+ * component it belongs to and the line it sits on.
+ *
+ * A style redefines the tokens below, never a rule: one shape of badge, four
+ * materials. Unsheted defaults come from the danger badge so a card on a page
+ * without a style sheet still reads as "something was dropped". */
+.dil-el {
+  --dil-diag-bg: var(--dil-badge-danger-soft);
+  --dil-diag-ink: var(--dil-badge-danger);
+  --dil-diag-shadow: var(--dil-elevation-raised);
+  --dil-diag-radius: var(--dil-radius-full);
+  --dil-diag-mark-size: var(--dil-size-xs);
+  --dil-diag-blur: none;
+  --dil-diag-panel-bg: var(--dil-surface-raised);
+  --dil-diag-panel-ink: var(--dil-text-primary);
+  --dil-diag-panel-shadow: var(--dil-elevation-overlay);
+  --dil-diag-panel-radius: var(--dil-radius-md);
+  --dil-diag-title-ink: var(--dil-text-secondary);
+  --dil-diag-mono: var(--dil-mono);
+  --dil-diag-note-ink: var(--dil-text-secondary);
+  --dil-diag-rule: var(--dil-border-subtle);
+}
+
+/* The token layers above redeclare the tokens on every element, so a dark page
+ * only reaches them when this rule also matches the element: the same argument
+ * as the dark block near the top of this file. */
+.dil-el.dil-dark,
+.dil-dark .dil-el,
+body[data-ds-dark-theme] .dil-el,
+body[data-dil-scheme="dark"] .dil-el {
+  --dil-diag-bg: var(--dil-badge-danger-soft);
+  --dil-diag-ink: var(--dil-badge-danger);
+  --dil-diag-panel-bg: var(--dil-surface-raised);
+  --dil-diag-panel-ink: var(--dil-text-primary);
+  --dil-diag-note-ink: var(--dil-text-secondary);
+  --dil-diag-rule: var(--dil-border-subtle);
+}
+
+/* The fence is the badge's containing block. The client sets its own display
+ * and margin inline; position is the one thing it leaves to this sheet. */
+.dil-fence {
+  position: relative;
+}
+
+.dil-diag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  font-family: var(--dil-font);
+  font-size: var(--dil-diag-mark-size);
+  line-height: 1;
+  text-align: right;
+}
+
+.dil-diag-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--dil-diag-radius);
+  background: var(--dil-diag-bg);
+  box-shadow: var(--dil-diag-shadow);
+  color: var(--dil-diag-ink);
+  backdrop-filter: var(--dil-diag-blur);
+  -webkit-backdrop-filter: var(--dil-diag-blur);
+  font-family: var(--dil-font);
+  font-size: var(--dil-diag-mark-size);
+  font-weight: var(--dil-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: help;
+}
+
+/* Hover and keyboard focus open the same list: a reader who cannot hold a
+ * pointer over a corner still gets the detail. */
+.dil-diag-panel {
+  display: none;
+  position: absolute;
+  top: 20px;
+  right: 0;
+  z-index: 4;
+  flex-direction: column;
+  gap: var(--dil-space-tight);
+  box-sizing: border-box;
+  min-width: 200px;
+  max-width: 320px;
+  padding: var(--dil-space-inner) var(--dil-space-group);
+  border-radius: var(--dil-diag-panel-radius);
+  background: var(--dil-diag-panel-bg);
+  box-shadow: var(--dil-diag-panel-shadow);
+  color: var(--dil-diag-panel-ink);
+  font-family: var(--dil-font);
+  font-size: var(--dil-size-xs);
+  font-weight: var(--dil-weight-regular);
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+}
+
+.dil-diag:hover .dil-diag-panel,
+.dil-diag:focus .dil-diag-panel,
+.dil-diag:focus-within .dil-diag-panel {
+  display: flex;
+}
+
+.dil-diag-title {
+  color: var(--dil-diag-title-ink);
+  font-weight: var(--dil-weight-semibold);
+}
+
+.dil-diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dil-diag-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-width: 0;
+  padding-top: 4px;
+  border-top: 1px solid var(--dil-diag-rule);
+}
+
+.dil-diag-item:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.dil-diag-pos {
+  flex: none;
+  color: var(--dil-diag-title-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dil-diag-where {
+  flex: none;
+  color: var(--dil-diag-panel-ink);
+  font-weight: var(--dil-weight-semibold);
+}
+
+.dil-diag-prop {
+  flex: none;
+  color: var(--dil-diag-ink);
+  font-family: var(--dil-diag-mono);
+  font-size: var(--dil-size-xs);
+}
+
+.dil-diag-note {
+  flex: 1 1 100%;
+  min-width: 0;
+  color: var(--dil-diag-note-ink);
+  overflow-wrap: anywhere;
+}

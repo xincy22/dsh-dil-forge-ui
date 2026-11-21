@@ -188,3 +188,41 @@ test('theme.css declares the dark scheme next to the light one', async () => {
     assert.ok(lightTokens.has(name), 'dark declares ' + name + ' but light does not')
   }
 })
+
+/**
+ * The editing discipline, enforced instead of remembered.
+ *
+ * theme.css has been damaged twice by a whole-file rewrite: a selector that was
+ * dropped, and a block that lost its closing brace. Both are invisible in a
+ * diff that rewrites everything, and neither shows up in the class-contract
+ * test above when the lost rule is one nothing emits any more. The two counts
+ * below are the floor a legitimate edit never goes under, and the balance check
+ * catches the other failure exactly.
+ *
+ * A new rule raises the count; the floor only stops it from falling. When a
+ * rule is genuinely deleted, lower FLOOR in the same commit and say why — that
+ * is the reviewable act this test exists to force.
+ */
+const FLOOR_SELECTORS = 418
+const FLOOR_RULES = 422
+
+test('theme.css keeps its rules: the selector count never falls', async () => {
+  const css = (await cssText()).replace(/\/\*[\s\S]*?\*\//g, '')
+  const selectors = css.split('}').map((rule) => rule.split('{')[0]).filter((head) => head.trim() !== '' && !head.trim().startsWith('@')).length
+  const rules = (css.match(/\{/g) || []).length
+  assert.ok(selectors >= FLOOR_SELECTORS, 'selectors fell from ' + FLOOR_SELECTORS + ' to ' + selectors
+    + ': a whole-file rewrite dropped rules')
+  assert.ok(rules >= FLOOR_RULES, 'rules fell from ' + FLOOR_RULES + ' to ' + rules)
+})
+
+test('theme.css braces balance, and never close below their opening block', async () => {
+  const css = (await cssText()).replace(/\/\*[\s\S]*?\*\//g, '')
+  let depth = 0
+  let lowest = 0
+  for (const character of css) {
+    if (character === '{') depth += 1
+    else if (character === '}') { depth -= 1; if (depth < lowest) lowest = depth }
+  }
+  assert.equal(depth, 0, 'theme.css has ' + depth + ' unclosed block(s)')
+  assert.equal(lowest, 0, 'theme.css closes a block that was never opened')
+})

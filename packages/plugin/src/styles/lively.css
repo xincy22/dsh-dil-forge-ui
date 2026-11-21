@@ -40,6 +40,21 @@
   --dil-badge-danger-wash: #f8e8e5;
   --dil-badge-info-wash: #e7f2f5;
   --dil-badge-brand-wash: #e8effc;
+
+  /* The diagnostic badge lifts off the card rather than sitting on it: the
+   * same paper stamp, one elevation step higher. */
+  --dil-diag-bg: #c1322c;
+  --dil-diag-ink: #ffffff;
+  --dil-diag-shadow: 0 0 0 1px rgb(193 50 44 / 22%), 0 8px 18px -8px rgb(193 50 44 / 45%);
+  --dil-diag-radius: 10px;
+  --dil-diag-mark-size: 10px;
+  --dil-diag-panel-bg: #ffffff;
+  --dil-diag-panel-ink: #14161b;
+  --dil-diag-panel-shadow: 0 0 0 1px rgb(20 22 27 / 12%), 0 20px 38px -14px rgb(16 24 40 / 22%);
+  --dil-diag-panel-radius: 16px;
+  --dil-diag-title-ink: rgb(20 22 27 / 62%);
+  --dil-diag-note-ink: rgb(20 22 27 / 62%);
+  --dil-diag-rule: rgb(20 22 27 / 12%);
 }
 
 /* Hover and focus are the elevation step: a quiet card becomes a raised one. */
@@ -116,4 +131,17 @@ body[data-ds-dark-theme] [data-dil-style="lively"] .dil-el {
   --dil-badge-danger-wash: rgb(230 110 100 / 16%);
   --dil-badge-info-wash: rgb(110 190 210 / 16%);
   --dil-badge-brand-wash: rgb(126 168 255 / 14%);
+
+  --dil-diag-bg: #e05b52;
+  --dil-diag-ink: #1b1c20;
+  --dil-diag-shadow: 0 0 0 1px rgb(255 159 151 / 22%), 0 6px 16px -8px rgb(0 0 0 / 55%);
+  --dil-diag-panel-bg: #22242a;
+  --dil-diag-radius: 10px;
+  --dil-diag-mark-size: 10px;
+  --dil-diag-panel-radius: 16px;
+  --dil-diag-panel-ink: #eceef2;
+  --dil-diag-panel-shadow: 0 0 0 1px rgb(236 238 242 / 16%), 0 20px 38px -14px rgb(0 0 0 / 65%);
+  --dil-diag-title-ink: rgb(236 238 242 / 62%);
+  --dil-diag-note-ink: rgb(236 238 242 / 62%);
+  --dil-diag-rule: rgb(236 238 242 / 16%);
 }

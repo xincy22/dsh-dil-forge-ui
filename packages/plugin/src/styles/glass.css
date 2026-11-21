@@ -41,6 +41,22 @@
   --dil-badge-danger-wash: rgb(255 150 150 / 24%);
   --dil-badge-info-wash: rgb(140 200 255 / 24%);
   --dil-badge-brand-wash: rgb(160 180 255 / 24%);
+
+  /* The diagnostic badge is a pane too: a translucent tint with the same
+   * light-catching ring as every other glass surface. */
+  --dil-diag-bg: rgb(255 150 150 / 34%);
+  --dil-diag-ink: #9a2f2a;
+  --dil-diag-shadow: 0 0 0 1px rgb(255 255 255 / 72%), 0 6px 16px -8px rgb(24 42 88 / 26%);
+  --dil-diag-radius: 14px;
+  --dil-diag-mark-size: 10px;
+  --dil-diag-blur: blur(8px) saturate(150%);
+  --dil-diag-panel-bg: rgb(255 255 255 / 92%);
+  --dil-diag-panel-ink: #10131a;
+  --dil-diag-panel-shadow: 0 0 0 1px rgb(255 255 255 / 80%), 0 24px 56px -20px rgb(24 42 88 / 35%);
+  --dil-diag-panel-radius: 16px;
+  --dil-diag-title-ink: rgb(16 19 26 / 68%);
+  --dil-diag-note-ink: rgb(16 19 26 / 68%);
+  --dil-diag-rule: rgb(24 42 88 / 12%);
 }
 
 /* The tint the glass sits on. A card cannot sample what is behind it, so the
@@ -81,4 +97,18 @@ body[data-ds-dark-theme] [data-dil-style="glass"] .dil-el {
   --dil-badge-danger-wash: rgb(230 110 100 / 18%);
   --dil-badge-info-wash: rgb(110 190 230 / 18%);
   --dil-badge-brand-wash: rgb(126 168 255 / 20%);
+
+  --dil-diag-bg: rgb(255 150 150 / 30%);
+  --dil-diag-ink: #ffb0a8;
+  --dil-diag-blur: blur(8px) saturate(150%);
+  --dil-diag-shadow: 0 0 0 1px rgb(190 210 255 / 24%), 0 6px 16px -8px rgb(0 0 0 / 55%);
+  --dil-diag-panel-bg: rgb(48 60 94 / 94%);
+  --dil-diag-radius: 14px;
+  --dil-diag-mark-size: 10px;
+  --dil-diag-panel-radius: 16px;
+  --dil-diag-panel-ink: #eef2ff;
+  --dil-diag-panel-shadow: 0 0 0 1px rgb(204 224 255 / 40%), 0 24px 56px -20px rgb(0 0 0 / 75%);
+  --dil-diag-title-ink: rgb(238 242 255 / 72%);
+  --dil-diag-note-ink: rgb(238 242 255 / 72%);
+  --dil-diag-rule: rgb(190 210 255 / 24%);
 }

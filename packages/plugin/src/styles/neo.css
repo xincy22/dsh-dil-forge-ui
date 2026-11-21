@@ -42,6 +42,21 @@
   --dil-badge-danger-wash: #e9ecf2;
   --dil-badge-info-wash: #e9ecf2;
   --dil-badge-brand-wash: #e9ecf2;
+
+  /* The diagnostic badge is carved from the same material as every other
+   * control: the shared surface, lit by the shadow pair, no tint at all. */
+  --dil-diag-bg: #e9ecf2;
+  --dil-diag-ink: #8b3029;
+  --dil-diag-shadow: 3px 3px 8px rgb(163 177 198 / 60%), -3px -3px 8px rgb(255 255 255 / 90%);
+  --dil-diag-radius: 12px;
+  --dil-diag-mark-size: 11px;
+  --dil-diag-panel-bg: #e9ecf2;
+  --dil-diag-panel-ink: #1f2430;
+  --dil-diag-panel-shadow: 10px 10px 24px rgb(163 177 198 / 65%), -10px -10px 24px rgb(255 255 255 / 95%);
+  --dil-diag-panel-radius: 18px;
+  --dil-diag-title-ink: #4a5060;
+  --dil-diag-note-ink: #4a5060;
+  --dil-diag-rule: rgb(163 177 198 / 45%);
 }
 
 /* A tile inside a carved panel must read as the reverse: its surface stays the
@@ -85,4 +100,17 @@ body[data-ds-dark-theme] [data-dil-style="neo"] .dil-el {
   --dil-badge-danger-wash: #20242c;
   --dil-badge-info-wash: #20242c;
   --dil-badge-brand-wash: #20242c;
+
+  --dil-diag-bg: #20242c;
+  --dil-diag-ink: #f0a39b;
+  --dil-diag-shadow: 3px 3px 8px rgb(0 0 0 / 60%), -3px -3px 8px rgb(255 255 255 / 8%);
+  --dil-diag-panel-bg: #20242c;
+  --dil-diag-radius: 12px;
+  --dil-diag-mark-size: 11px;
+  --dil-diag-panel-radius: 18px;
+  --dil-diag-panel-ink: #e7ebf2;
+  --dil-diag-panel-shadow: 10px 10px 24px rgb(0 0 0 / 62%), -10px -10px 24px rgb(255 255 255 / 8%);
+  --dil-diag-title-ink: rgb(231 235 242 / 66%);
+  --dil-diag-note-ink: rgb(231 235 242 / 66%);
+  --dil-diag-rule: rgb(140 156 184 / 40%);
 }

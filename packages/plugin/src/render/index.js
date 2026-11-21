@@ -24,7 +24,8 @@
  * React and can be exercised outside a browser.
  *
  * Public surface — the whole of it:
- *   renderBatch(batch, { h, nodes?, onHandler? }) -> { nodes, root, element, diagnostics }
+ *   renderBatch(batch, { h, nodes?, onHandler?, diagnostics?, source? })
+ *     -> { nodes, root, element, diagnostics, problems }
  *   decodeBatch(batch, nodes?)                     -> { nodes, root }
  *   componentNames()                               -> string[]
  *
@@ -35,6 +36,7 @@ import { cx } from '../theme.js'
 import { el, str, kids, flatten } from './dom.js'
 import { decodeBatch } from './decode.js'
 export { decodeBatch } from './decode.js'
+import { weakProblems, locateProblems, diagnosticsBadge } from './diagnostics.js'
 import { RENDERERS, installRenderNode } from './registry.js'
 
 /* The families register themselves on import; the order is the catalog's, and
@@ -106,9 +108,16 @@ installRenderNode(renderNode)
  *
  * @param {object} batch - { ops, strings } as the runtime emitted it; an
  *   optional onHandler resolves handler ids into callables.
- * @param {object} options - { h, nodes?, onHandler? }; h is the element factory
- *   (React.createElement in the web shell, a stub in a test).
- * @returns {{ nodes: Map, root: object, element: Array, diagnostics: Array }}
+ * @param {object} options - { h, nodes?, onHandler?, diagnostics?, source? }; h
+ *   is the element factory (React.createElement in the web shell, a stub in a
+ *   test), `diagnostics` is the compile report to badge and `source` the text
+ *   it was compiled from. Both are optional: a paint of an already-decoded tree
+ *   has no report, and a card with no weak problem is exactly that.
+ * @returns {{ nodes: Map, root: object, element: Array, diagnostics: Array,
+ *   problems: Array }} `problems` is the located weak list, empty when clean.
+ *   When it is not empty the element list gains one corner badge, appended
+ *   after the card's own content: the fence is the badge's containing block, so
+ *   the mark sits in its corner without taking a row of the card's layout.
  */
 export function renderBatch(batch, options) {
   const h = options === undefined ? undefined : options.h
@@ -117,8 +126,24 @@ export function renderBatch(batch, options) {
   const diagnostics = []
   const decoded = decodeBatch(batch, nodes)
   const ctx = { h, nodes: decoded.nodes, diagnostics }
-  const element = flatten(kids(decoded.root, ctx))
-  return { nodes: decoded.nodes, root: decoded.root, element, diagnostics }
+  const content = flatten(kids(decoded.root, ctx))
+  const problems = weakIn(options)
+  const badge = diagnosticsBadge(problems, ctx)
+  const element = badge === null ? content : content.concat([badge])
+  return { nodes: decoded.nodes, root: decoded.root, element, diagnostics, problems }
+}
+
+/**
+ * The weak problems a paint should badge, with their source lines.
+ *
+ * The policy — which codes are weak, and what happens to them — lives in
+ * ./diagnostics.js; this is only where the report enters the paint. A missing
+ * report is not an error: it means the caller paints a tree it already has.
+ */
+function weakIn(options) {
+  const report = options === undefined ? undefined : options.diagnostics
+  if (!Array.isArray(report)) return []
+  return locateProblems(weakProblems(report), options.source)
 }
 
 /** Component names the catalog knows; a host can report coverage with it. */
