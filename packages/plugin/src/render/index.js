@@ -26,7 +26,7 @@
  * Public surface — the whole of it:
  *   renderBatch(batch, { h, nodes?, onHandler?, diagnostics?, source? })
  *     -> { nodes, root, element, diagnostics, problems }
- *   decodeBatch(batch, nodes?)                     -> { nodes, root }
+ *   decodeBatch(batch, nodes?, options?)           -> { nodes, root }
  *   componentNames()                               -> string[]
  *
  * @module dil-plugin/render
@@ -113,6 +113,11 @@ installRenderNode(renderNode)
  *   test), `diagnostics` is the compile report to badge and `source` the text
  *   it was compiled from. Both are optional: a paint of an already-decoded tree
  *   has no report, and a card with no weak problem is exactly that.
+ *   `onHandler` resolves a wire handler id into a callable and is forwarded to
+ *   the decoder; when it is given it takes precedence over `batch.onHandler`,
+ *   because the caller owns the channel the ids came from. Dropping it here
+ *   leaves every onChange/onClick/onSubmit undefined — the card paints and
+ *   cannot be operated.
  * @returns {{ nodes: Map, root: object, element: Array, diagnostics: Array,
  *   problems: Array }} `problems` is the located weak list, empty when clean.
  *   When it is not empty the element list gains one corner badge, appended
@@ -124,7 +129,7 @@ export function renderBatch(batch, options) {
   if (typeof h !== 'function') throw new Error('dil-plugin/render: a createElement function is required')
   const nodes = options.nodes === undefined ? new Map() : options.nodes
   const diagnostics = []
-  const decoded = decodeBatch(batch, nodes)
+  const decoded = decodeBatch(batch, nodes, { onHandler: options.onHandler })
   const ctx = { h, nodes: decoded.nodes, diagnostics }
   const content = flatten(kids(decoded.root, ctx))
   const problems = weakIn(options)

@@ -7,7 +7,7 @@
 
 | 模块 | 输入 | 输出 | 不变式 |
 | --- | --- | --- | --- |
-| `decode.js` | 一个运行时批次 `{ ops, strings, onHandler }`，可为 `null` | `{ nodes: Map, root: object }` | 只做操作流解码，**不含任何绘制**；不 import 本目录其它模块；同一批次幂等；跨批次保留 root |
+| `decode.js` | 一个运行时批次 `{ ops, strings, onHandler }`（可为 `null`），外加第三参数 `{ onHandler }` | `{ nodes: Map, root: object }` | 只做操作流解码，**不含任何绘制**；不 import 本目录其它模块；同一批次幂等；跨批次保留 root；handler 解析器**调用方的优先于 batch 自带的**，两者都缺时 handler 属性解码为 `undefined` |
 | `dom.js` | `ctx` 与组件 props | 元素 | 唯一的元素工厂来源；不读全局状态；颜色只能来自 theme.js 的类名 |
 | `registry.js` | 组件名 → 绘制函数 | 绘制函数 / `renderNode` | 表本身不 import 任何绘制模块；lookup 是延迟的，避免循环依赖 |
 | `options.js` | `props.options` | 归一化的选项数组 / 选项元素 | 只处理选项形状，不画布局 |
@@ -73,6 +73,26 @@ render/
 所以实际可触发的溢出源就是这条上限。
 
 样式由 theme.css 提供，本目录不写颜色。
+
+### handler 解析器由调用方决定，batch 自带的会被覆盖
+
+线上一个 handler 属性只有 id：`[VAL.HANDLER, 7]`。它变成一个可调用函数，前提是解码时
+有解析器。解析器有两个可能的来源，优先级是写死的：
+
+1. `decodeBatch(batch, nodes, { onHandler })` 的第三参数，即调用方（`renderBatch`
+   的 `options.onHandler`）注入的那个；
+2. `batch.onHandler`，跟着批次本身走。
+
+两者同时存在时用调用方的，`batch.onHandler` 一次都不会被调用。理由是来源可信度：
+batch 与 handler id 走同一条 wire，而调用方注入的解析器由宿主持有，正是把交互发回
+运行时的那条通道；让 wire 上的东西覆盖它，等于把交互路由交给消息本身。
+
+这条优先级由 `packages/plugin/test/handler-forwarding.test.mjs` 的四条用例钉住：
+调用方单独给、batch 单独给、两者同时给、以及 `decodeBatch` 的第三参数直连。
+
+曾经 `renderBatch` 没把这个选项转发下去，`decodeBatch` 也只认 `batch.onHandler`，
+结果所有 `onChange` / `onClick` / `onSubmit` 在解码期就是 `undefined`：卡片画得出来，
+但滑块、开关、下拉、按钮全部点不动，且不报任何错。
 
 ### 连线指向不存在的节点会产生诊断
 
