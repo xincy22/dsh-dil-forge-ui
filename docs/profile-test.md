@@ -1227,3 +1227,222 @@ requestRepair THREW: cannot get property "llm" without inject
 
 可复用的规则：**定位被测会话时，不要只用一个自造字符串，要用「只有被测对象才会产生的结构」**——这里是一条带完整句式的真实用户消息、加上事件类型限定、加上该会话必须具备的 `turn/end`。标记只用来在候选里做最后确认，不用来缩小候选。
 
+## 17. 复验（2026-11-21 23:15）：修复请求第一次真正发出，修复版仍停在宿主里
+
+第 16 节留下的事实是「三次实测、零次修复请求」，原因定位到断点二：`requestRepair` 第一句读 `ctx.llm`，cordis 对未在 `inject` 里声明的服务抛错，请求根本没发出去。`766d512` 把这一处改成探测式访问（`optionalService`，内部走 `ctx.get(name)`），并补了 110 行测试。
+
+本节只问一件事：**真实 profile 里，这一次修复请求发出去了没有。**
+
+结论：**发出去了，三轮全中。** 这是 `packages/plugin/src/repair/` 第一次在真实宿主里跑到发请求这一步；模型也回了修复版，`statRoww` 被改成 `statRow`。页面仍然画着降级文本，断点三原样未动。
+
+| 要验证的行为 | 第 16 节 | 本节实测 |
+| --- | --- | --- |
+| soft 触发，修复请求发出 | 未证实（`ctx.llm` 抛错，`request-failed`） | **已证实，3/3** |
+| 模型返回修复版 | 没走到这一步 | 已证实，完整答复可读（17.5） |
+| 修复版渲染到页面 | 未证实，有明确断点 | **仍然为否**；本轮第一次同时看到「修复已完成」与「页面没变」 |
+| hard 触发 | 按架构不可达 | 未触碰，维持第 16 节判断 |
+
+### 17.1 被测对象
+
+| 项目 | 值 |
+| --- | --- |
+| 仓库 HEAD | `766d512 fix(repair): probe optional services, and pin the no-eval boundary` |
+| `lib/client.js` | 358 179 字节，sha256 `324ad03625578c703c556394b5ad77bac2d33ece5bfe8a63bfe2a29bb894d3d0` |
+| `lib/index.js` | 41 924 字节，sha256 `b22354a2a606fb4610aa1e12fe0ef376e796c61dfc85fcc6425c91fc957cacca` |
+| 新鲜度 | `npm run check:freshness` 输出 `bundles are newer than their sources` |
+| profile | `dil-test`，provider `opendesign/deepseek-v4.1-flash`，`reasoningEffort: high` |
+| 端口 | 3099（每轮结束确认释放），日志代理 3199 |
+
+`lib/client.js` 的字节数与 sha256 与第 16 节完全相同，因为本轮改的是主机侧；`lib/index.js` 从 41 685 字节 / `fdeaf142…` 变成 41 924 字节 / `b22354a2…`，差的 239 字节里包含 `optionalService` 与它的注释。
+
+### 17.2 取证设置
+
+修复调用走 `ctx.llm`，**不产生 Session 事件**（本轮再次确认，见 17.7），所以会话文件里永远看不到它。唯一能看到这次调用的位置仍是 provider 前面的日志代理。
+
+```
+# 1. 日志代理：监听 3199，转发 https://amr-link.open-design.ai，落盘每个请求与响应
+node repair3-proxy-full.mjs --port 3199 --log results/repair3-proxy-<stamp>.jsonl
+
+# 2. 覆盖件一：把 provider 的 baseURL 指到代理（上轮留档的 repair2-overlay-proxy.yml）
+- id: llm-pi-ai
+  config:
+    providers:
+      opendesign:
+        baseURL: http://127.0.0.1:3199/v1
+
+# 3. 覆盖件二：insert 一个探针插件（声明与 dil-plugin 相同：inject: ['tools']）
+- insert:
+    - id: dil-probe-repair3
+      name: 'file:///…/repair3-probe-host.mjs'
+
+# 4. 启动：两个 --patch 都在 app 参数之前（第 12.1 节）
+dsh --profile dil-test --patch repair2-overlay-proxy.yml --patch repair3-overlay-probe.yml --port 3099 --no-open
+```
+
+`--patch` 可重复，两项叠加后 `--dump-config` 里同时出现 `baseURL: http://127.0.0.1:3199/v1` 与 `dil-probe-repair3`，确认两个覆盖件都进了组合树。
+
+页面侧用 headless Chrome 走 CDP，输入仍用 `Input.insertText` 加真实 Enter。探针插件在 `turn/end` 上做三件事：读 `session.requestContext`、读 `ctx.get('llm')` 与 `ctx.get('repairRoute')` 的形状、自己发一次对照请求（`PROBE-CONTROL-n`，要求只回 `OK`）。
+
+### 17.3 证据一：代理日志里的修复请求
+
+每轮一条用户消息，带本轮唯一标记，内容是一段含未知组件 `<statRoww>` 的 DIL。三轮的标记是 `SOFT3mwqjnzm0` / `SOFT3mwqjpv3c` / `SOFT3mwqjsh4o`。
+
+单轮（第 3 轮）代理收到四次请求：
+
+| 序 | 请求 | 字节 | messages | 说明 |
+| --- | --- | --- | --- | --- |
+| 1 | 主回复 | 51 560 | 6 | 用户那一轮 |
+| 2 | 会话标题 | 1 184 | 2 | `session-title-first-prompt-llm` |
+| 3 | **修复** | **877** | 2 | 首句命中，见下 |
+| 4 | 探针对照 | 361 | 2 | 要求只回 `OK`，答复 `OK` |
+
+三轮共 12 次模型请求，其中 3 次是修复请求，字节数都是 877：
+
+| 轮次 | 标记 | 修复请求时刻（UTC） | 字节 |
+| --- | --- | --- | --- |
+| 1 | `SOFT3mwqjnzm0` | 15:10:03.184 | 877 |
+| 2 | `SOFT3mwqjpv3c` | 15:11:32.312 | 877 |
+| 3 | `SOFT3mwqjsh4o` | 15:13:32.296 | 877 |
+
+修复请求体（第 3 轮，逐字，未改写）：
+
+````
+你刚才的回答里有 DIL 块没能按原意渲染。请只修 DIL 的写法，不要改变它想表达的内容。
+
+## 你的这条回答
+```dil
+SOFT3mwqjsh4o
+## 软失败探针
+
+<box border radius="lg" padding={4} gap={3}>
+  <title size="xl">软失败</title>
+  <statRoww items={[{label:"值", value: 1}]}/>
+</box>
+```
+
+## 渲染器报的问题
+- 第 1 个 ```dil 块：unknown component <statRoww>
+
+## 要求
+只输出修正后的那一个块的内容，放在一个 ```dil 围栏里。
+不要重写散文，不要改动其它块，不要解释。
+````
+
+这段要单独贴出来，是因为它是**反查**而不是搜关键词。请求体里同时出现两样东西：
+
+- 本轮唯一的会话标记 `SOFT3mwqjsh4o`，这是取证脚本自己写进用户消息的串；
+- `unknown component <statRoww>` 这一行诊断，它由 `planRepair` 检查那一条真实回复得出，取证脚本从头到尾没有写过这个句式。
+
+第二样只可能由被测链路根据这一轮的回复拼出来。第 16.10 节记过「取证者自己写的字与被测对象的字在同一搜索空间里」，这里的判据换成了「只有被测对象才会产生的内容是否出现」，标记只用来确认是哪一轮。
+
+请求头层面还有三项，能说明它不是那一轮对话的续写：
+
+| 字段 | 值 | 含义 |
+| --- | --- | --- |
+| `model` | `deepseek-v4.1-flash` | 与主回复同一模型 |
+| `roles` | `["developer","user"]` | 两条消息，没有更早的对话 |
+| `tools` | `0` | 没有工具表，独立辅助请求 |
+
+`system` 字段在代理日志里是 `null`，代理只记了概要，没有拆第一条 `developer` 消息的内容，本轮不对它下结论。
+
+### 17.4 证据二：时间顺序与探针读数
+
+| 轮次 | `turn/end`（探针） | 修复请求（代理） | 间隔 |
+| --- | --- | --- | --- |
+| 1 | 15:10:03.170 | 15:10:03.184 | 14 ms |
+| 2 | 15:11:32.301 | 15:11:32.312 | 11 ms |
+| 3 | 15:13:32.288 | 15:13:32.296 | 8 ms |
+
+间隔都在 8 至 14 毫秒之间，说明请求是在 `turn/end` 回调里当场发出的，中间没有等待或重试。
+
+探针在同一时刻的读数，三轮一致：
+
+```
+session.requestContext            function
+session.requestContext()          {provider:"opendesign", model:"deepseek-v4.1-flash", contextWindow:1000000}
+ctx.get('llm')                    object
+ctx.get('repairRoute')            undefined
+带 route 语义的 Session 成员      contextFold/contextFoldSeq/header/headerFold/headerFoldSeq/requestContext/requestHeader
+```
+
+`ctx.get('repairRoute')` 是 `undefined`，备用路线没有被任何插件提供；本轮能发出去，完全靠 `session.requestContext()`。这一点记在 17.8。
+
+探针自己那次对照请求也发了出去：三轮都在 `turn/end` 后 3 ms 内发出，都收到两字节的 `OK`。它的作用是把「请求发出去了」与「修复链发出去了」分开：同一条代码路径可用，被测角色的那次请求不是偶然现象。
+
+### 17.5 模型回了什么
+
+第 3 轮的代理把答复完整收了下来（15:13:34.922 结束，17 104 字节的 SSE）。去掉流式外壳后的正文：
+
+````
+```dil
+SOFT3mwqjsh4o
+## 软失败探针
+
+<box border radius="lg" padding={4} gap={3}>
+  <title size="xl">软失败</title>
+  <statRow items={[{label:"值", value: 1}]}/>
+</box>
+```
+````
+
+`statRoww` 被改成 `statRow`。这一处改对了：`statRow` 是仓库自带的复合组件（`packages/core/src/composite.js:30`、`packages/core/src/catalog/entries.js:349`）。模型在 reasoning 里写的原话是 `Likely should be statRow`。
+
+按 `coordinator.js` 的判据，这条答复会被记为成功：
+
+```
+const code = failure === null ? fenceFromResponse(text) : null
+const ok = typeof code === 'string' && code.length > 0     // 190-191 行
+```
+
+`fenceFromResponse` 只要拿到一个 DIL 围栏就返回正文，所以 `ok = true`，随后 `state.records` 追加一条记录（192 至 196 行）。**这一条是从代码路径推的**：插件的 `repairObserver` 与 records 属于插件自己的模块实例，探针 import 的是源码模块，拿不到同一份状态，本轮没有直接读到那批记录。
+
+另外，每轮只出现一次修复请求；第 2、3 轮在答复到达后又各等了 25 秒与 30 秒，都没有第二次请求。这**不能**证明第一次被判成功：`coordinator.repair()` 对每个 problem 只跑一趟，`MAX_ATTEMPTS = 2` 是跨 `turn/end` 的上限，第二次请求要等下一轮结束（第 16.7 节里四次不同失败触发两次调用，是驱动了四次事件）。k=2 在宿主里的表现本轮没有验证。
+
+### 17.6 页面看到什么
+
+三轮读数一致。探针绑在本轮新增的那一张卡上，不取 DOM 里的第一张（第 12.6 节）：
+
+| 项 | 值 |
+| --- | --- |
+| `.dil-fence` 卡数 | 1 |
+| `pre > code` 数 | 0 |
+| 卡内是否含 `statRoww` 降级文案 | 是 |
+| 最后一张卡的正文（换行以 `/` 表示） | `SOFT3mwqjsh4o` / `软失败探针` / `软失败` / `DIL: unsupported component <statRoww> not in the dil-core catalog` |
+
+修复版没有出现在页面上。原因与第 16 节的断点三相同，本轮没有变化：`setRepairRecords` 在 `packages/` 里仍然只有定义与导出，没有调用者；仓库里唯一调用它的是测试（`packages/plugin/test/repair.test.mjs:667,684,690,701`，都是把假的 lookup 塞进去）。
+
+第 16 节只能从代码推断「修复成功也到不了页面」；本轮第一次把两端同时观测到：修复请求发出去了、答复回来了、页面还是那一份降级文本。
+
+### 17.7 三条断点的处置
+
+| # | 第 16 节的判断 | `766d512` 的处置 | 本节实测 |
+| --- | --- | --- | --- |
+| 1 | hard 在宿主侧不可见，按设计不可达 | 未改（改它要越过「宿主不执行模型代码」的边界） | 未触碰，维持判断 |
+| 2 | soft 走到发请求，取 `ctx.llm` 抛错 | 改成 `optionalService(ctx, 'llm')`，内部走 `ctx.get(name)`；`repairRoute` 同样处理 | **已修复并实测**：3/3 发出请求 |
+| 3 | 修复结果到不了页面，`setRepairRecords` 无调用者 | 未改 | 确认仍是断点，且第一次看到两端同时成立 |
+
+断点一不重开，理由与第 16.4 节相同：它的输入是页面沙箱里「程序加载失败」，宿主侧要拿到就得把模型写的代码拿去执行，而 `packages/core/src/parse/CONTRACTS.md:25`、`packages/plugin/src/generated/runner-source.js:7` 明文禁止。本轮没有新证据推翻它。
+
+断点三不重开，理由需要说清一层：修复记录产生在 `turn/end` 之后、Session 事件流之外（本轮会话文件 24 个事件、0 个提到修复提示词，可作旁证），页面侧的围栏层却是从回复文本渲染的。两者之间没有任何现成通道：没有 Session 事件承载它，工具结果不经过围栏层，`publishConfig` 只发布静态配置。`setRepairRecords` 只是这条通道在页面侧的接口，把接口接上不会凭空出现通道。要让修复版到达页面，得先设计一条宿主到页面的回传路径，而不是补一个调用。
+
+### 17.8 两条设计观察（只记录，不改）
+
+其一，**修复的接受判据是「答复里有围栏」，不是「修复后的块能编译」。** `coordinator.js:190-191` 只检查 `fenceFromResponse` 的返回值。本轮模型猜对了 `statRow`，两种判据结果相同；若它猜成另一个不存在的组件，记录照样是 `ok: true`，等回传接通以后，页面会拿一份仍然失败的代码去替换原卡。第 16 节没有条件观测这一点，本轮第一次具备条件。
+
+其二，**能发出请求靠的是 `session.requestContext()` 一个访问器，而 `ctx.get('repairRoute')` 是 `undefined`。** 链路对 Session 实现的依赖没有写进 `inject`，缺了它只会静默回到「不修复」，不会报错。这是链路上的一处单点。
+
+### 17.9 这一节没有做什么
+
+- 未修改 `packages/` 下任何文件，未修改 profile 配置。本轮开始时工作树干净，结束时只有本节所在文档一处修改。
+- 三轮各发在独立的新会话里，每轮一个标记；没有在同一条会话里累计多张卡片。
+- 未验证 weak 用例（第 16 节说它未证实），未验证 k=2 上限在宿主里的表现，未验证 hard 用例。
+- 没有直接读到插件的 `repairObserver` 记录与 `state.records`，`ok` 由代码路径推得（17.5）。
+- 代理只落请求概要（字节、messages 数、首条 user、roles、tools）与答复流，请求体的其它字段没有逐字留档。
+- 端口 3099 与代理 3199 每轮结束确认释放；收尾时两端口可重新 bind，无残留 `node` / `chrome` 进程。
+
+### 17.10 本节新增的两条方法教训
+
+**其一，观测工具自己的截断会伪装成「没有答案」。** 前两轮沿用上一轮代理的 capture 上限 8 000 字节，而修复答复是流式的，8 000 字节全落在 reasoning 上，正文一个字符都没进日志。看到的现象是「请求发了、答复是空的」，与「模型什么都没回」在结果里分不开。上限提到 400 000 之后，第三轮才拿到正文。
+
+**其二，同一 URL 的多个请求不能用 URL 找对应关系。** 主回复、会话标题、修复、对照请求都走 `/v1/chat/completions`，第一版分析脚本按 `responseOf === url` 找答复，抓到的是会话标题那一条（正文是关于生成标题的推理）。正确做法是按时间戳排序取请求之后的下一条响应，或用请求体里的唯一标记反查答复。这次是靠答复正文里的 `statRoww`、`statRow` 才发现的。
+
