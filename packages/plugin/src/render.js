@@ -23,6 +23,7 @@
  * React and can be exercised outside a browser.
  */
 import { COMPONENTS } from 'dil-core'
+import { DEFAULT_ENGINE, layoutWith, routeEdge } from 'dil-core/layout'
 import { ROOT_ID, decodeTree } from 'dil-core/ops'
 import {
   SPACE,
@@ -932,6 +933,176 @@ const RENDERERS = {
     ])
   },
 
+  /* ---- boards ---- */
+
+  /**
+   * A canvas of floating panels joined by edges.
+   *
+   * A node's children are rendered by the ordinary path, so a panel can hold a
+   * title, a list, a chart — anything in the catalog. Only the placement differs:
+   * the panel is absolutely positioned, and the edges are drawn in one SVG layer
+   * underneath them.
+   *
+   * There is no diagram type here: the layout takes a list of boxes and a list of
+   * connections, so the same board draws a flow, a dependency graph or a
+   * mind-map without the renderer knowing which one it is.
+   */
+  board: (node, props, ctx) => {
+    const children = node.children === undefined ? [] : node.children
+    const nodes = children.filter((child) => child !== null && child !== undefined && child.type === 'node')
+    const edges = children.filter((child) => child !== null && child !== undefined && child.type === 'edge')
+    const loose = children.filter((child) => child !== null && child !== undefined && child.type !== 'node' && child.type !== 'edge')
+
+    const gapStep = props.gap === undefined ? 8 : nz(SPACE[props.gap])
+    const direction = props.direction === undefined ? 'right' : String(props.direction)
+    const curve = props.curve === undefined ? 'bezier' : String(props.curve)
+    const padding = props.padding === undefined ? 16 : nz(SPACE[props.padding])
+
+    // A node's box comes from the props it declared. Measuring real text here
+    // would need the DOM, and the renderer is a pure function of the wire.
+    const boxes = nodes.map((child, index) => ({
+      id: String(child.props.id === undefined ? 'node-' + index : child.props.id),
+      width: Number(child.props.width) > 0 ? Number(child.props.width) : 220,
+      height: nodeHeight(child),
+      x: typeof child.props.x === 'number' ? child.props.x : undefined,
+      y: typeof child.props.y === 'number' ? child.props.y : undefined,
+    }))
+
+    const links = edges.map((child) => ({
+      from: String(child.props.from === undefined ? '' : child.props.from),
+      to: String(child.props.to === undefined ? '' : child.props.to),
+      props: child.props,
+      child,
+    })).filter((link) => link.from !== '' && link.to !== '')
+
+    const laid = layoutWith(
+      props.layout === undefined ? DEFAULT_ENGINE : String(props.layout),
+      boxes,
+      links,
+      {
+        direction,
+        gap: gapStep + 16,
+        rankGap: Number(props.spacing) > 0 ? Number(props.spacing) : undefined,
+      },
+    )
+
+    const panels = nodes.map((child, index) => {
+      const id = String(child.props.id === undefined ? 'node-' + index : child.props.id)
+      const box = laid.positions.get(id)
+      if (box === undefined) return null
+      const place = {
+        position: 'absolute',
+        left: box.x + 'px',
+        top: box.y + 'px',
+        width: box.width + 'px',
+        minHeight: box.height + 'px',
+      }
+      return el(ctx, 'div', {
+        key: 'board-node-' + id,
+        className: cx('dil-el', 'dil-board-node', child.props.tone === undefined ? undefined : toneClass(child.props.tone)),
+      }, [
+        el(ctx, 'div', { className: cx('dil-el', 'dil-board-node-inner'), style: place }, renderNode(child, ctx)),
+      ])
+    })
+
+    const drawn = []
+    for (const link of links) {
+      const fromBox = laid.positions.get(link.from)
+      const toBox = laid.positions.get(link.to)
+      if (fromBox === undefined || toBox === undefined) continue
+      const route = routeEdge(fromBox, toBox, {
+        curve: link.props.curve === undefined ? curve : String(link.props.curve),
+        fromPort: link.props.fromPort,
+        toPort: link.props.toPort,
+      })
+      const stroke = link.props.tone === undefined ? undefined : strokeClass(link.props.tone)
+      drawn.push(svgEl(ctx, 'path', {
+        key: 'board-edge-' + link.from + '-' + link.to,
+        d: route.path,
+        fill: 'none',
+        className: cx('dil-edge-line', stroke),
+        'data-arrow': link.props.arrow === undefined ? 'end' : String(link.props.arrow),
+        'data-dash': link.props.dash === undefined ? 'solid' : String(link.props.dash),
+        // The marker reference is inline because it names an id inside this same
+        // SVG: theme.css must stay free of url() so a page can inline it without
+        // resolving anything.
+        style: markerStyle(link.props.arrow === undefined ? 'end' : String(link.props.arrow)),
+      }, []))
+    }
+
+    // No floor on the canvas: a board is embedded anywhere, and one that refused
+    // to be small would push a scrollbar onto a narrow cell. The renderer only
+    // guarantees a non-zero size so a single node still draws.
+    const width = Math.max(1, Math.ceil(laid.width + padding * 2))
+    const height = Math.max(1, Math.ceil(laid.height + padding * 2))
+
+    return el(ctx, 'div', {
+      className: cx('dil-el', 'dil-board', props.bordered === true ? 'dil-board-grid' : undefined, surfaceClass(props.background, 'none')),
+      style: props.height === undefined ? undefined : { height: Number(props.height) + 'px' },
+    }, [
+      el(ctx, 'div', {
+        className: cx('dil-el', 'dil-board-canvas'),
+        style: { width, height, transform: props.fit === true ? 'scale(var(--dil-board-fit, 1))' : undefined, transformOrigin: 'top left' },
+      }, [
+        drawn.length === 0 ? null : svgEl(ctx, 'svg', {
+          className: 'dil-board-edges',
+          viewBox: '0 0 ' + width + ' ' + height,
+          width,
+          height,
+          'aria-hidden': 'true',
+        }, [
+          // One marker pair for the whole board. context-stroke makes the head
+          // take the colour of the line it terminates, so a toned edge needs no
+          // second definition.
+          svgEl(ctx, 'defs', {}, [
+            svgEl(ctx, 'marker', {
+              id: 'arrowHead',
+              viewBox: '0 0 10 10',
+              refX: 9,
+              refY: 5,
+              markerWidth: 6,
+              markerHeight: 6,
+              orient: 'auto-start-reverse',
+              markerUnits: 'strokeWidth',
+            }, [svgEl(ctx, 'path', { d: 'M 0 0 L 10 5 L 0 10 z', fill: 'context-stroke' }, [])]),
+            svgEl(ctx, 'marker', {
+              id: 'arrowTail',
+              viewBox: '0 0 10 10',
+              refX: 1,
+              refY: 5,
+              markerWidth: 6,
+              markerHeight: 6,
+              orient: 'auto-start-reverse',
+              markerUnits: 'strokeWidth',
+            }, [svgEl(ctx, 'path', { d: 'M 10 0 L 0 5 L 10 10 z', fill: 'context-stroke' }, [])]),
+          ]),
+          ...drawn,
+        ]),
+        ...panels,
+        ...loose.map((child, index) => el(ctx, 'div', {
+          key: 'board-loose-' + index,
+          className: cx('dil-el', 'dil-board-node'),
+          style: { position: 'absolute', left: padding + 'px', top: (laid.height + padding * 2 + index * 8) + 'px' },
+        }, renderNode(child, ctx))),
+      ]),
+    ])
+  },
+
+  /* A node renders its children; the board owns its position. */
+  node: (node, props, ctx) => el(ctx, 'div', {
+    className: cx('dil-el', 'dil-node', props.tone === undefined ? undefined : toneClass(props.tone), props.accent === true ? 'dil-node-accent' : undefined),
+  }, [
+    props.title === undefined ? null : el(ctx, 'div', { className: cx('dil-el', 'dil-node-title') }, [
+      props.icon === undefined ? null : el(ctx, 'span', { className: cx('dil-el', 'dil-node-icon', 'dil-tone-' + (props.tone === undefined ? 'brand' : props.tone)) }, str(props.icon)),
+      el(ctx, 'span', undefined, str(props.title)),
+    ]),
+    el(ctx, 'div', { className: cx('dil-el', 'dil-node-body') }, kids(node, ctx)),
+  ]),
+
+  /* An edge draws nothing itself: the board collects them and routes once it
+     knows where every panel landed. */
+  edge: () => null,
+
   timeline: (node, props, ctx) => el(ctx, 'div', {
     className: cx('dil-el', 'dil-timeline', 'dil-gap-3', props.compact === true ? 'dil-timeline-compact' : undefined),
     style: { gap: props.compact === true ? 6 : 10 },
@@ -1082,6 +1253,56 @@ export function renderBatch(batch, options) {
   const decoded = decodeBatch(batch, nodes)
   const ctx = { h, nodes: decoded.nodes }
   return { nodes: decoded.nodes, root: decoded.root, element: flatten(kids(decoded.root, ctx)) }
+}
+
+/** Which ends of an edge carry the arrowhead marker. */
+function markerStyle(arrow) {
+  if (arrow === 'none') return { markerStart: 'none', markerEnd: 'none' }
+  // Marker ids are document fragments, not classes: keeping the dil- prefix off
+  // them stops the class contract from reading an id as an undeclared class.
+  if (arrow === 'start') return { markerStart: 'url(#arrowTail)', markerEnd: 'none' }
+  if (arrow === 'both') return { markerStart: 'url(#arrowTail)', markerEnd: 'url(#arrowHead)' }
+  return { markerStart: 'none', markerEnd: 'url(#arrowHead)' }
+}
+
+/** A spacing token that is absent falls back to its step, not to `undefined`. */
+function nz(value, fallback) {
+  return typeof value === 'number' ? value : (fallback === undefined ? 0 : fallback)
+}
+
+/**
+ * The height a node occupies in the layout.
+ *
+ * The renderer is a pure function of the wire, so it cannot measure real text.
+ * A declared height wins; otherwise the height follows the content the node
+ * carries, counted in whole lines: a title row plus one row per child, with the
+ * common blocks (a list, a chart, a table) given their natural size.
+ */
+function nodeHeight(node) {
+  const props = node.props === undefined ? {} : node.props
+  if (Number(props.height) > 0) return Number(props.height)
+  let lines = 0
+  if (props.title !== undefined) lines += 1
+  for (const child of node.children === undefined ? [] : node.children) {
+    if (child === null || child === undefined) continue
+    const type = child.type
+    const count = child.props !== undefined && Array.isArray(child.props.items)
+      ? child.props.items.length
+      : child.props !== undefined && Array.isArray(child.props.data)
+        ? child.props.data.length
+        : child.props !== undefined && Array.isArray(child.props.series)
+          ? (Array.isArray(child.props.series[0]?.data) ? child.props.series[0].data.length : 1)
+          : 1
+    if (type === 'chart' || type === 'sparkline') lines += 4
+    else if (type === 'table' || type === 'list') lines += Math.min(6, Math.max(1, count))
+    else if (type === 'divider') lines += 0.5
+    else lines += 1
+  }
+  // No upper cap: a clipped node is worse than a tall one, and the board
+  // scrolls. The estimate only has to be close enough that content does not
+  // spill over a neighbour.
+  const body = Math.max(1, lines) * 22
+  return Math.max(72, 20 + body)
 }
 
 /** React accepts nested arrays, but an empty fence must read as empty. */

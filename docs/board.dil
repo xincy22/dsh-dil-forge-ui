@@ -1,0 +1,41 @@
+<board direction="right" gap={3} padding={4} spacing={96} bordered={true}>
+  <node id="apps" title="apps" tone="brand" width={200}>
+    <text size="sm">应用层</text>
+    <text size="xs" tone="muted">唯一入口</text>
+    <badge tone="brand">3 约束 · 1 文件</badge>
+  </node>
+
+  <node id="executors" title="executors" tone="warn" width={220} accent={true}>
+    <text size="sm">执行器</text>
+    <text size="xs" tone="muted">ToolExecutor 的两个实现</text>
+    <badge tone="warn">3 约束 · 2 文件</badge>
+  </node>
+
+  <node id="mock" title="mock" tone="success" width={200}>
+    <text size="sm">平台半身</text>
+    <text size="xs" tone="muted">可观测的假服务端</text>
+  </node>
+
+  <node id="tools" title="tools" tone="success" width={200}>
+    <text size="sm">工具层</text>
+    <text size="xs" tone="muted">模型能调用的动作</text>
+    <list>
+      <item>File</item>
+      <item>Shell</item>
+      <item>平台</item>
+    </list>
+  </node>
+
+  <node id="core" title="core" tone="muted" width={230}>
+    <text size="sm">内核</text>
+    <text size="xs" tone="muted">agent loop 内核</text>
+    <kv items={[{label:"契约", value:"协议 · 事件"},{label:"范围", value:"会话 · 上下文"}]}/>
+  </node>
+
+  <edge from="apps" to="executors" tone="warn"/>
+  <edge from="apps" to="tools" tone="success"/>
+  <edge from="executors" to="core" label="协议"/>
+  <edge from="mock" to="core"/>
+  <edge from="tools" to="core"/>
+  <edge from="apps" to="mock" curve="orthogonal" dash="dashed"/>
+</board>

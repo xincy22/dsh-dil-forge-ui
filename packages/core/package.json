@@ -11,7 +11,8 @@
     "./runtime": "./src/runtime.js",
     "./ops": "./src/ops.js",
     "./worker": "./src/worker.js",
-    "./scan": "./src/scan.js"
+    "./scan": "./src/scan.js",
+    "./layout": "./src/layout.js"
   },
   "files": [
     "src",

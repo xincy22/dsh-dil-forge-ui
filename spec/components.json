@@ -2125,6 +2125,260 @@
       ]
     },
     {
+      "name": "board",
+      "doc": "A canvas of free-floating panels. Children are `node` and `edge`; everything else is placed as a bare panel. Positions come from the layout pass unless a child sets `x`/`y`.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "direction",
+          "type": "enum",
+          "description": "Flow direction the layout follows.",
+          "values": [
+            "right",
+            "down",
+            "left",
+            "up"
+          ]
+        },
+        {
+          "name": "layout",
+          "type": "str",
+          "description": "Layout engine name. Omitted, the host default (layered) is used; an unknown name falls back to it."
+        },
+        {
+          "name": "spacing",
+          "type": "num",
+          "description": "Gap between ranks, in px.",
+          "min": 8,
+          "max": 200
+        },
+        {
+          "name": "gap",
+          "type": "token",
+          "description": "Space between children.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "align",
+          "type": "enum",
+          "description": "Cross-axis alignment of the layout.",
+          "values": [
+            "start",
+            "center",
+            "end"
+          ]
+        },
+        {
+          "name": "padding",
+          "type": "token",
+          "description": "Inner spacing step.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "background",
+          "type": "enum",
+          "description": "Surface token.",
+          "values": [
+            "none",
+            "base",
+            "layer-1",
+            "layer-2",
+            "layer-3",
+            "overlay"
+          ]
+        },
+        {
+          "name": "bordered",
+          "type": "bool",
+          "description": "Draw a subtle dot grid behind the panels."
+        },
+        {
+          "name": "curve",
+          "type": "enum",
+          "description": "Default edge routing.",
+          "values": [
+            "bezier",
+            "orthogonal",
+            "straight"
+          ]
+        },
+        {
+          "name": "fit",
+          "type": "bool",
+          "description": "Scale the board down to fit its container."
+        },
+        {
+          "name": "height",
+          "type": "num",
+          "description": "Fixed board height in px.",
+          "min": 120,
+          "max": 1200
+        }
+      ]
+    },
+    {
+      "name": "node",
+      "doc": "One panel on a board. Its children are ordinary DIL, so a node can hold a title, a list, a mini chart — anything the catalog draws. Joined by `edge` through the id this node is bound to.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "id",
+          "type": "str",
+          "description": "Identity edges refer to. Required for a node that is connected."
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "description": "Heading shown above the body."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "x",
+          "type": "num",
+          "description": "Fixed left position in px. Omitted, the layout chooses."
+        },
+        {
+          "name": "y",
+          "type": "num",
+          "description": "Fixed top position in px. Omitted, the layout chooses."
+        },
+        {
+          "name": "width",
+          "type": "num",
+          "description": "Panel width in px.",
+          "min": 120,
+          "max": 480
+        },
+        {
+          "name": "icon",
+          "type": "str",
+          "description": "Glyph shown beside the title."
+        },
+        {
+          "name": "accent",
+          "type": "bool",
+          "description": "Paint the tone as a leading rule instead of a tint."
+        },
+        {
+          "name": "href",
+          "type": "str",
+          "description": "Make the whole panel a link."
+        },
+        {
+          "name": "onClick",
+          "type": "fn",
+          "description": "Handler called with the next value."
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "description": "Field name. Named controls are collected into the answer this card sends back."
+        }
+      ]
+    },
+    {
+      "name": "edge",
+      "doc": "A connection between two nodes on the same board, by node id. Direction and shape are per-edge.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "from",
+          "type": "str",
+          "description": "Id of the node it leaves."
+        },
+        {
+          "name": "to",
+          "type": "str",
+          "description": "Id of the node it reaches."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Short text at the midpoint."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "arrow",
+          "type": "enum",
+          "description": "Where the arrowheads sit.",
+          "values": [
+            "end",
+            "both",
+            "none",
+            "start"
+          ]
+        },
+        {
+          "name": "dash",
+          "type": "enum",
+          "description": "Line style.",
+          "values": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
+        },
+        {
+          "name": "curve",
+          "type": "enum",
+          "description": "Routing; defaults to the board.",
+          "values": [
+            "bezier",
+            "orthogonal",
+            "straight"
+          ]
+        },
+        {
+          "name": "fromPort",
+          "type": "str",
+          "description": "Anchor on the source node: top, right, bottom, left."
+        },
+        {
+          "name": "toPort",
+          "type": "str",
+          "description": "Anchor on the target node: top, right, bottom, left."
+        },
+        {
+          "name": "width",
+          "type": "num",
+          "description": "Stroke width in px.",
+          "min": 1,
+          "max": 4
+        }
+      ]
+    },
+    {
       "name": "choiceCard",
       "doc": "Composite: the recommended way to ask the human to choose.",
       "children": "none",

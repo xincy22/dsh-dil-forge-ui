@@ -437,6 +437,62 @@ export const COMPONENTS = {
       fieldName: P.name, action: any('Payload raised by the call-to-action button.'), onChange: P.onChange,
     },
   },
+  /* ---- boards: free-floating panels joined by edges ---- */
+
+  board: {
+    doc: 'A canvas of free-floating panels. Children are `node` and `edge`; everything else is placed as a bare panel. Positions come from the layout pass unless a child sets `x`/`y`.',
+    children: 'any',
+    evidence: 'own',
+    props: {
+      direction: oneOf(['right', 'down', 'left', 'up'], 'Flow direction the layout follows.'),
+      layout: str('Layout engine name. Omitted, the host default (layered) is used; an unknown name falls back to it.'),
+      spacing: num('Gap between ranks, in px.', { min: 8, max: 200 }),
+      gap: P.gap,
+      align: oneOf(['start', 'center', 'end'], 'Cross-axis alignment of the layout.'),
+      padding: P.padding,
+      background: P.background,
+      bordered: bool('Draw a subtle dot grid behind the panels.'),
+      curve: oneOf(['bezier', 'orthogonal', 'straight'], 'Default edge routing.'),
+      fit: bool('Scale the board down to fit its container.'),
+      height: num('Fixed board height in px.', { min: 120, max: 1200 }),
+    },
+  },
+  node: {
+    doc: 'One panel on a board. Its children are ordinary DIL, so a node can hold a title, a list, a mini chart — anything the catalog draws. Joined by `edge` through the id this node is bound to.',
+    children: 'any',
+    evidence: 'own',
+    props: {
+      id: str('Identity edges refer to. Required for a node that is connected.'),
+      title: str('Heading shown above the body.'),
+      tone: P.tone,
+      x: num('Fixed left position in px. Omitted, the layout chooses.'),
+      y: num('Fixed top position in px. Omitted, the layout chooses.'),
+      width: num('Panel width in px.', { min: 120, max: 480 }),
+      icon: str('Glyph shown beside the title.'),
+      accent: bool('Paint the tone as a leading rule instead of a tint.'),
+      href: str('Make the whole panel a link.'),
+      onClick: P.onChange,
+      name: P.name,
+    },
+  },
+  edge: {
+    doc: 'A connection between two nodes on the same board, by node id. Direction and shape are per-edge.',
+    children: 'none',
+    evidence: 'own',
+    props: {
+      from: str('Id of the node it leaves.'),
+      to: str('Id of the node it reaches.'),
+      label: str('Short text at the midpoint.'),
+      tone: P.tone,
+      arrow: oneOf(['end', 'both', 'none', 'start'], 'Where the arrowheads sit.'),
+      dash: oneOf(['solid', 'dashed', 'dotted'], 'Line style.'),
+      curve: oneOf(['bezier', 'orthogonal', 'straight'], 'Routing; defaults to the board.'),
+      fromPort: str('Anchor on the source node: top, right, bottom, left.'),
+      toPort: str('Anchor on the target node: top, right, bottom, left.'),
+      width: num('Stroke width in px.', { min: 1, max: 4 }),
+    },
+  },
+
   choiceCard: {
     doc: 'Composite: the recommended way to ask the human to choose.',
     children: 'none',
@@ -554,6 +610,7 @@ export function componentNames() {
 /** Catalogue groups, in prompt order. */
 const GROUPS = [
   ['Layout', ['box', 'row', 'column', 'grid', 'card', 'divider', 'spacer', 'scroll', 'tabs', 'tab', 'reveal', 'columns']],
+  ['Board', ['board', 'node', 'edge']],
   ['Text', ['title', 'text', 'bold', 'italic', 'code', 'caption', 'label', 'link', 'kbd', 'quote', 'callout', 'list', 'item']],
   ['Math', ['math']],
   ['Controls', ['slider', 'switch', 'checkbox', 'radio', 'radio-group', 'segmented', 'segmented-control', 'select', 'input', 'textarea', 'stepper', 'rating', 'option', 'field', 'button', 'actions', 'form']],

@@ -29,8 +29,13 @@ import { compileDil } from '../packages/core/src/compile.js'
 import { decodeBatch, renderBatch } from '../packages/plugin/src/render.js'
 
 const root = path.resolve(import.meta.dirname, '..')
-const out = path.join(root, 'docs', 'plugin-preview.png')
-const source = path.join(root, 'docs', 'demo.dil')
+/* Command line: the document and the output stem, so a new sample needs no code
+ * change. Defaults keep the card preview working. */
+const argv = process.argv.slice(2)
+const sourceArg = argv[0] === undefined ? 'demo.dil' : argv[0]
+const stemArg = argv[1] === undefined ? 'plugin-preview' : argv[1]
+const source = path.join(root, 'docs', sourceArg)
+const out = path.join(root, 'docs', stemArg + '.png')
 
 /**
  * The same design layer the plugin and the CLI use, inlined rather than fetched.
@@ -154,7 +159,7 @@ return html
 }
 
 const pages = STYLES.map((style) => {
-  const page = path.join(root, 'docs', `plugin-preview-${style}.html`)
+  const page = path.join(root, 'docs', `${stemArg}-${style}.html`)
   fs.writeFileSync(page, pageFor(style), 'utf8')
   return page
 })
@@ -167,7 +172,7 @@ const page = pages[0]
  * failure this picture exists to catch. Drive DevTools over the port the
  * browser publishes in its profile, so no Node dependency is added. */
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
-const WIDTH = 900
+const WIDTH = Number(process.env.PREVIEW_WIDTH) > 0 ? Number(process.env.PREVIEW_WIDTH) : 900
 const MAX_HEIGHT = 4000
 
 async function capture(url, file) {
@@ -227,6 +232,27 @@ async function capture(url, file) {
         const state = ready.result === undefined ? '' : String(ready.result.result.value)
         if (state === 'complete:loaded' || state === 'complete:none') break
       }
+      // Fit a board into its slot before measuring: a diagram clipped at the
+      // right edge is not a picture of the diagram.
+      await send('Runtime.evaluate', {
+        expression: `(() => {
+          for (const board of document.querySelectorAll('.dil-board')) {
+            const canvas = board.querySelector('.dil-board-canvas')
+            if (canvas === null) continue
+            const available = board.clientWidth
+            const needed = canvas.scrollWidth
+            if (needed > available && needed > 0) {
+              const scale = available / needed
+              canvas.style.transform = 'scale(' + scale + ')'
+              canvas.style.transformOrigin = 'top left'
+              board.style.height = Math.ceil(canvas.scrollHeight * scale) + 'px'
+            }
+          }
+        })()`,
+        returnByValue: true,
+      })
+      await new Promise((resolve) => setTimeout(resolve, 120))
+
       const measured = await send('Runtime.evaluate', {
         expression: 'Math.ceil(Math.max(document.documentElement.scrollHeight, document.body.scrollHeight))',
         returnByValue: true,
@@ -258,7 +284,7 @@ async function capture(url, file) {
  * README points at a stable file. */
 for (const [index, pagePath] of pages.entries()) {
   const style = STYLES[index]
-  const shot = index === 0 ? out : path.join(root, 'docs', `plugin-preview-${style}.png`)
+  const shot = index === 0 ? out : path.join(root, 'docs', `${stemArg}-${style}.png`)
   const height = await capture('file:///' + pagePath.replace(/\\/g, '/'), shot)
   const bytes = fs.statSync(shot).size
   process.stdout.write('wrote ' + path.relative(root, shot) + ' (' + WIDTH + 'x' + height + ', ' + bytes + ' bytes)\n')
