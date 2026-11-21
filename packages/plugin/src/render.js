@@ -469,25 +469,35 @@ const RENDERERS = {
     }, str(props.value))
   },
 
-  slider: (node, props, ctx) => el(ctx, 'label', {
-    className: cx('dil-el', 'dil-slider'),
-  }, [
-    el(ctx, 'span', { className: cx('dil-el', 'dil-slider-head') }, [
-      el(ctx, 'span', undefined, str(props.label)),
-      el(ctx, 'strong', {
-        className: cx('dil-el', 'dil-slider-value'),
-      }, formatNumber(props.value, props.format) + str(props.unit)),
-    ]),
-    el(ctx, 'input', {
-      type: 'range', min: props.min, max: props.max, step: props.step,
-      value: props.value === undefined ? 0 : props.value,
-      onChange: changeOf(props.onChange, (event) => Number(event.target.value)),
-      className: cx('dil-el', 'dil-range'),
-    }, []),
+  slider: (node, props, ctx) => {
+    // Where the value sits between min and max, as a percentage. The CSS rail
+    // paints a filled portion up to this point so the number is readable at a
+    // glance instead of being inferred from a thumb on a uniform track.
+    const min = Number(props.min) || 0
+    const max = Number(props.max) === 0 ? 0 : (Number(props.max) || 100)
+    const value = Number(props.value) || 0
+    const progress = max > min ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100)) : 0
+    return el(ctx, 'label', {
+      className: cx('dil-el', 'dil-slider'),
+    }, [
+      el(ctx, 'span', { className: cx('dil-el', 'dil-slider-head') }, [
+        el(ctx, 'span', undefined, str(props.label)),
+        el(ctx, 'strong', {
+          className: cx('dil-el', 'dil-slider-value'),
+        }, formatNumber(props.value, props.format) + str(props.unit)),
+      ]),
+      el(ctx, 'input', {
+        type: 'range', min: props.min, max: props.max, step: props.step,
+        value: props.value === undefined ? 0 : props.value,
+        onChange: changeOf(props.onChange, (event) => Number(event.target.value)),
+        className: cx('dil-el', 'dil-range'),
+        style: { '--dil-range-progress': progress + '%' },
+      }, []),
     props.marks === true ? el(ctx, 'span', {
       className: cx('dil-el', 'dil-slider-marks'),
     }, [str(props.min), str(props.max)]) : null,
-  ]),
+    ])
+  },
 
   /* The knob's offset is the switch's state, so it stays inline; everything
    * else (the pill, the knob's size, the hover and focus rings) is CSS. */

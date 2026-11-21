@@ -152,6 +152,8 @@
   --dil-tile-radius: var(--dil-radius-md);
   --dil-tile-shadow: var(--dil-elevation-raised);
   --dil-track: var(--dil-surface-sunken);
+  --dil-track-fill: var(--dil-brand);
+  --dil-thumb-border: var(--dil-canvas);
   --dil-thumb: var(--dil-text-primary);
   --dil-thumb-shadow: 0 1px 3px rgb(0 0 0 / 18%);
   --dil-badge-success-wash: var(--dil-badge-success-soft);
@@ -1423,7 +1425,8 @@ hr.dil-divider {
 .dil-slider-head {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 10px;
   font-size: var(--dil-size-sm);
   line-height: 1.45;
 }
@@ -1451,39 +1454,46 @@ hr.dil-divider {
 }
 
 .dil-range::-webkit-slider-runnable-track {
-  height: 8px;
+  height: 6px;
   border: 0;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-track);
+  background: linear-gradient(to right,
+    var(--dil-track-fill, var(--dil-brand)) 0 var(--dil-range-progress, 0%),
+    var(--dil-track) var(--dil-range-progress, 0%) 100%);
   box-shadow: var(--dil-track-shadow, none);
 }
 
 .dil-range::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 0;
-  border: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border: 3px solid var(--dil-thumb-border, var(--dil-canvas));
   border-radius: 50%;
-  background: var(--dil-ink);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+  background: var(--dil-thumb);
+  box-shadow: var(--dil-thumb-shadow);
+  transition: transform 120ms ease;
 }
 
+.dil-range:hover::-webkit-slider-thumb { transform: scale(1.08); }
+
 .dil-range::-moz-range-track {
-  height: 8px;
+  height: 6px;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-track);
+  background: linear-gradient(to right,
+    var(--dil-track-fill, var(--dil-brand)) 0 var(--dil-range-progress, 0%),
+    var(--dil-track) var(--dil-range-progress, 0%) 100%);
   box-shadow: var(--dil-track-shadow, none);
 }
 
 .dil-range::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border: 0;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--dil-thumb-border, var(--dil-canvas));
   border-radius: 50%;
-  background: var(--dil-ink);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+  background: var(--dil-thumb);
+  box-shadow: var(--dil-thumb-shadow);
 }
 
 .dil-range:hover::-webkit-slider-thumb { background: var(--dil-ink-hover); }

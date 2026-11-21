@@ -156,6 +156,8 @@
   --dil-tile-radius: var(--dil-radius-md);
   --dil-tile-shadow: var(--dil-elevation-raised);
   --dil-track: var(--dil-surface-sunken);
+  --dil-track-fill: var(--dil-brand);
+  --dil-thumb-border: var(--dil-canvas);
   --dil-thumb: var(--dil-text-primary);
   --dil-thumb-shadow: 0 1px 3px rgb(0 0 0 / 18%);
   --dil-badge-success-wash: var(--dil-badge-success-soft);
@@ -1427,7 +1429,8 @@ hr.dil-divider {
 .dil-slider-head {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 10px;
   font-size: var(--dil-size-sm);
   line-height: 1.45;
 }
@@ -1455,39 +1458,46 @@ hr.dil-divider {
 }
 
 .dil-range::-webkit-slider-runnable-track {
-  height: 8px;
+  height: 6px;
   border: 0;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-track);
+  background: linear-gradient(to right,
+    var(--dil-track-fill, var(--dil-brand)) 0 var(--dil-range-progress, 0%),
+    var(--dil-track) var(--dil-range-progress, 0%) 100%);
   box-shadow: var(--dil-track-shadow, none);
 }
 
 .dil-range::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 0;
-  border: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border: 3px solid var(--dil-thumb-border, var(--dil-canvas));
   border-radius: 50%;
-  background: var(--dil-ink);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+  background: var(--dil-thumb);
+  box-shadow: var(--dil-thumb-shadow);
+  transition: transform 120ms ease;
 }
 
+.dil-range:hover::-webkit-slider-thumb { transform: scale(1.08); }
+
 .dil-range::-moz-range-track {
-  height: 8px;
+  height: 6px;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-track);
+  background: linear-gradient(to right,
+    var(--dil-track-fill, var(--dil-brand)) 0 var(--dil-range-progress, 0%),
+    var(--dil-track) var(--dil-range-progress, 0%) 100%);
   box-shadow: var(--dil-track-shadow, none);
 }
 
 .dil-range::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border: 0;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--dil-thumb-border, var(--dil-canvas));
   border-radius: 50%;
-  background: var(--dil-ink);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+  background: var(--dil-thumb);
+  box-shadow: var(--dil-thumb-shadow);
 }
 
 .dil-range:hover::-webkit-slider-thumb { background: var(--dil-ink-hover); }
@@ -2511,5 +2521,5 @@ body[data-ds-dark-theme] [data-dil-style="lively"] .dil-el {
 </style></head><body class="dil-el dil-fence dil-style-soft" data-dil-style="soft">
 <div class="shell">
   <div class="meta"><span>nodes 19</span><span>constants 16</span><span>statements 2</span><span>math 2</span><span>diagnostics 0</span></div>
-  <div class="card"><h3 class="dil-el dil-title dil-size-lg">团队订阅成本</h3><p class="dil-el dil-text dil-size-md">拖动滑块查看 <strong class="dil-el dil-bold">年费</strong> 与人均价格。合计公式为 <span class="katex-host"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mi>s</mi><mo>×</mo><mn>29</mn><mo>×</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">C = s \times 29 \times 12</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">29</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">12</span></span></span></span></span>，人均 <span class="dil-el dil-inline-math" style="display:inline-block">C / s</span>。</p><div class="dil-el dil-box dil-pad-4 dil-gap-3 dil-radius-lg dil-outline dil-surface-layer-2"><div class="dil-el dil-row dil-align-center dil-justify-between"><h3 class="dil-el dil-title dil-size-xl">$2784 / 年</h3><span class="dil-el dil-badge dil-badge-tone-success">年付省 18%</span></div><label class="dil-el dil-slider"><span class="dil-el dil-slider-head"><span>席位数</span><strong class="dil-el dil-slider-value">8 人</strong></span><input type="range" min="1" max="50" class="dil-el dil-range" value="8"/></label><div class="dil-el dil-grid dil-grid-3 dil-gap-2"><div class="dil-el dil-stat"><span class="dil-el dil-stat-label">年费 (USD)</span><span class="dil-el dil-stat-value"><strong class="dil-el dil-stat-number">2784</strong></span></div><div class="dil-el dil-stat"><span class="dil-el dil-stat-label">人均年费</span><span class="dil-el dil-stat-value"><strong class="dil-el dil-stat-number">348</strong><span class="dil-el dil-stat-unit"> USD</span></span></div><div class="dil-el dil-stat"><span class="dil-el dil-stat-label">月均</span><span class="dil-el dil-stat-value"><strong class="dil-el dil-stat-number">348</strong><span class="dil-el dil-stat-unit"> USD</span></span></div></div></div><section class="dil-el dil-card dil-pad-4 dil-gap-3 dil-radius-xl"><h3 class="dil-el dil-title dil-size-md">不同规模的年费</h3><svg viewBox="0 0 120 64" width="120" height="64" preserveAspectRatio="none" class="dil-sparkline"><polygon points="0,64 0,58 40,52 80,34 120,4 120,64" class="dil-area-fill dil-area-brand"></polygon><polyline points="0,58 40,52 80,34 120,4" class="dil-stroke-brand" style="fill:none;stroke-width:1.5"></polyline></svg><span class="dil-el dil-caption dil-size-sm">5 人 → 10 人 → 25 人 → 50 人</span></section><h3 class="dil-el dil-title dil-size-lg">关键假设</h3><ul class="dil-el dil-list"><li class="dil-el dil-item">席位按年计费，不含税</li><li class="dil-el dil-item">超过 50 席位需走企业合同</li></ul><div class="dil-el dil-callout dil-gap-1 dil-edge-info"><div class="dil-el dil-callout-title">本地重算</div>拖动滑块时价格在浏览器内重算，不产生模型调用。</div><span class="dil-el dil-caption dil-size-sm">数据用于演示，非真实报价。</span></div>
+  <div class="card"><h3 class="dil-el dil-title dil-size-lg">团队订阅成本</h3><p class="dil-el dil-text dil-size-md">拖动滑块查看 <strong class="dil-el dil-bold">年费</strong> 与人均价格。合计公式为 <span class="katex-host"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mi>s</mi><mo>×</mo><mn>29</mn><mo>×</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">C = s \times 29 \times 12</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">29</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">12</span></span></span></span></span>，人均 <span class="dil-el dil-inline-math" style="display:inline-block">C / s</span>。</p><div class="dil-el dil-box dil-pad-4 dil-gap-3 dil-radius-lg dil-outline dil-surface-layer-2"><div class="dil-el dil-row dil-align-center dil-justify-between"><h3 class="dil-el dil-title dil-size-xl">$2784 / 年</h3><span class="dil-el dil-badge dil-badge-tone-success">年付省 18%</span></div><label class="dil-el dil-slider"><span class="dil-el dil-slider-head"><span>席位数</span><strong class="dil-el dil-slider-value">8 人</strong></span><input type="range" min="1" max="50" class="dil-el dil-range" style="--dil-range-progress:14.285714285714285%" value="8"/></label><div class="dil-el dil-grid dil-grid-3 dil-gap-2"><div class="dil-el dil-stat"><span class="dil-el dil-stat-label">年费 (USD)</span><span class="dil-el dil-stat-value"><strong class="dil-el dil-stat-number">2784</strong></span></div><div class="dil-el dil-stat"><span class="dil-el dil-stat-label">人均年费</span><span class="dil-el dil-stat-value"><strong class="dil-el dil-stat-number">348</strong><span class="dil-el dil-stat-unit"> USD</span></span></div><div class="dil-el dil-stat"><span class="dil-el dil-stat-label">月均</span><span class="dil-el dil-stat-value"><strong class="dil-el dil-stat-number">348</strong><span class="dil-el dil-stat-unit"> USD</span></span></div></div></div><section class="dil-el dil-card dil-pad-4 dil-gap-3 dil-radius-xl"><h3 class="dil-el dil-title dil-size-md">不同规模的年费</h3><svg viewBox="0 0 120 64" width="120" height="64" preserveAspectRatio="none" class="dil-sparkline"><polygon points="0,64 0,58 40,52 80,34 120,4 120,64" class="dil-area-fill dil-area-brand"></polygon><polyline points="0,58 40,52 80,34 120,4" class="dil-stroke-brand" style="fill:none;stroke-width:1.5"></polyline></svg><span class="dil-el dil-caption dil-size-sm">5 人 → 10 人 → 25 人 → 50 人</span></section><h3 class="dil-el dil-title dil-size-lg">关键假设</h3><ul class="dil-el dil-list"><li class="dil-el dil-item">席位按年计费，不含税</li><li class="dil-el dil-item">超过 50 席位需走企业合同</li></ul><div class="dil-el dil-callout dil-gap-1 dil-edge-info"><div class="dil-el dil-callout-title">本地重算</div>拖动滑块时价格在浏览器内重算，不产生模型调用。</div><span class="dil-el dil-caption dil-size-sm">数据用于演示，非真实报价。</span></div>
 </div></body></html>
