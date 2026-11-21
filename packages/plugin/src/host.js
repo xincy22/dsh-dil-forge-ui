@@ -122,9 +122,10 @@ const CONFIG_FIELDS = [
     type: 'string',
     values: [...REPAIR_MODES],
     default: DEFAULT_REPAIR,
-    description: 'Ask the model to re-settle a DIL block that did not render. Off by default: '
-      + 'the repaired text cannot reach the page yet, so a request costs a model call and changes '
-      + 'nothing the reader sees (docs/profile-test.md §18).',
+    description: 'Ask the model to re-settle a DIL block that did not render. Off by default and '
+      + 'not yet useful to leave on: the repaired text has no way back to the page, so each failed '
+      + 'fence costs one auxiliary model call and the reader still sees the degraded card. Turn it on '
+      + 'only while the delivery path is being built (docs/profile-test.md §18).',
   },
 ]
 
