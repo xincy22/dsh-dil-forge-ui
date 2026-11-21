@@ -1,23 +1,51 @@
 /* DIL style override: lively
  *
- * Soft UI with entrance motion (reference 15). The motion is attached to the
- * same surface as soft rather than being a style of its own: what a card looks
- * like and how it arrives are separate decisions that happen to ship together.
+ * Visually close to soft, with one deliberate difference: interaction lifts an
+ * element to a higher elevation role instead of only changing its colour.
  */
 
 .dil-el[data-dil-style="lively"],
 [data-dil-style="lively"] .dil-el {
-  --dil-shadow: 0 1px 2px rgb(16 24 40 / 4%), 0 12px 28px -12px rgb(16 24 40 / 10%);
+  --dil-surface-page: #f5f6f8;
+  --dil-surface-default: #ffffff;
+  --dil-surface-sunken: rgb(20 22 27 / 4%);
+  --dil-panel-radius: 14px;
+  --dil-radius-lg: 14px;
+  --dil-surface-raised: #ffffff;
+  --dil-surface-overlay: rgb(20 22 27 / 7%);
+
+  --dil-border-subtle: rgb(20 22 27 / 9%);
+  --dil-border-strong: rgb(20 22 27 / 16%);
+
+  --dil-text-primary: #14161b;
+  --dil-text-secondary: rgb(20 22 27 / 62%);
+  --dil-text-faint: rgb(20 22 27 / 46%);
+  --dil-text-on-status: #ffffff;
+
+  --dil-elevation-card: 0 1px 2px rgb(16 24 40 / 4%), 0 12px 28px -12px rgb(16 24 40 / 10%);
+  --dil-elevation-sunken: none;
+  --dil-elevation-raised: 0 0 0 1px rgb(20 22 27 / 9%), 0 1px 2px rgb(16 24 40 / 4%);
+  --dil-elevation-overlay: 0 0 0 1px rgb(20 22 27 / 12%), 0 20px 38px -14px rgb(16 24 40 / 22%);
+  --dil-focus-ring: #14161b;
+
   --dil-radius-xl: 16px;
-  --dil-ring: 0 0 0 1px var(--dil-border);
-  --dil-tile-bg: #ffffff;
   --dil-tile-radius: 12px;
-  --dil-tile-shadow: 0 0 0 1px var(--dil-border), 0 1px 2px rgb(16 24 40 / 4%);
-  --dil-badge-success-soft: #e8f3ec;
-  --dil-badge-warning-soft: #ffefc7;
-  --dil-badge-danger-soft: #f8e8e5;
-  --dil-badge-info-soft: #e7f2f5;
-  --dil-badge-brand-soft: #e8effc;
+  --dil-badge-success-ink: #1f6b4f;
+  --dil-badge-warning-ink: #8a5300;
+  --dil-badge-danger-ink: #9f3a33;
+  --dil-badge-info-ink: #21647c;
+  --dil-badge-brand-ink: #2f6feb;
+  --dil-badge-success-wash: #e8f3ec;
+  --dil-badge-warning-wash: #ffefc7;
+  --dil-badge-danger-wash: #f8e8e5;
+  --dil-badge-info-wash: #e7f2f5;
+  --dil-badge-brand-wash: #e8effc;
+}
+
+/* Hover and focus are the elevation step: a quiet card becomes a raised one. */
+[data-dil-style="lively"] .dil-card:hover,
+[data-dil-style="lively"] .dil-tile:hover {
+  box-shadow: var(--dil-elevation-overlay);
 }
 
 .dil-el[data-dil-style="lively"] .dil-card,
@@ -25,9 +53,6 @@
   animation: dil-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Stagger comes from nesting depth, which is the only ordering the renderer
- * guarantees. Nobody waits for it: the motion is decoration, not a loading
- * state. */
 .dil-el[data-dil-style="lively"] .dil-card .dil-card {
   animation-delay: 60ms;
 }
@@ -38,6 +63,13 @@
 
 .dil-el[data-dil-style="lively"] .dil-btn:hover {
   transform: translateY(-1px);
+  box-shadow: var(--dil-elevation-overlay);
+}
+
+.dil-el[data-dil-style="lively"] .dil-btn:focus-visible,
+[data-dil-style="lively"] .dil-el .dil-btn:focus-visible {
+  outline: 2px solid var(--dil-focus-ring);
+  box-shadow: var(--dil-elevation-overlay);
 }
 
 @keyframes dil-enter {
@@ -53,4 +85,35 @@
   .dil-el[data-dil-style="lively"] .dil-btn:hover {
     transform: none;
   }
+}
+
+.dil-el[data-dil-style="lively"].dil-dark,
+.dil-dark [data-dil-style="lively"] .dil-el,
+[data-dil-style="lively"] .dil-el.dil-dark,
+body[data-ds-dark-theme] [data-dil-style="lively"] .dil-el {
+  --dil-surface-page: #131418;
+  --dil-surface-default: #1b1c20;
+  --dil-surface-sunken: rgb(236 238 242 / 7%);
+  --dil-surface-raised: #22242a;
+  --dil-surface-overlay: rgb(236 238 242 / 12%);
+
+  --dil-border-subtle: rgb(236 238 242 / 14%);
+  --dil-border-strong: rgb(236 238 242 / 24%);
+
+  --dil-text-primary: #eceef2;
+  --dil-text-secondary: rgb(236 238 242 / 62%);
+  --dil-text-faint: rgb(236 238 242 / 44%);
+  --dil-text-on-status: #14161b;
+
+  --dil-elevation-card: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 28px -12px rgb(0 0 0 / 55%);
+  --dil-elevation-sunken: none;
+  --dil-elevation-raised: 0 0 0 1px rgb(236 238 242 / 14%), 0 1px 2px rgb(0 0 0 / 30%);
+  --dil-elevation-overlay: 0 0 0 1px rgb(236 238 242 / 20%), 0 20px 38px -14px rgb(0 0 0 / 65%);
+  --dil-focus-ring: #eceef2;
+
+  --dil-badge-success-wash: rgb(80 180 130 / 16%);
+  --dil-badge-warning-wash: rgb(220 170 80 / 16%);
+  --dil-badge-danger-wash: rgb(230 110 100 / 16%);
+  --dil-badge-info-wash: rgb(110 190 210 / 16%);
+  --dil-badge-brand-wash: rgb(126 168 255 / 14%);
 }

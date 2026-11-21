@@ -50,6 +50,71 @@ export const WEIGHT = Object.freeze(
   Object.fromEntries(Object.keys(coreWeight).map((key) => [key, Number(coreWeight[key])])),
 )
 
+/**
+ * Three-layer token architecture: global raw values (theme.css) -> semantic
+ * roles (below) -> component tokens (COMPONENT_TOKENS). A style overrides the
+ * semantic layer only; component rules read a role and never a raw colour.
+ *
+ * Each name maps a semantic role to the CSS custom property that carries it.
+ */
+export const SEMANTIC_TOKENS = Object.freeze({
+  surface: Object.freeze({
+    page: '--dil-surface-page',
+    default: '--dil-surface-default',
+    sunken: '--dil-surface-sunken',
+    raised: '--dil-surface-raised',
+    overlay: '--dil-surface-overlay',
+  }),
+  border: Object.freeze({
+    subtle: '--dil-border-subtle',
+    strong: '--dil-border-strong',
+  }),
+  text: Object.freeze({
+    primary: '--dil-text-primary',
+    secondary: '--dil-text-secondary',
+    faint: '--dil-text-faint',
+    onStatus: '--dil-text-on-status',
+  }),
+  elevation: Object.freeze({
+    card: '--dil-elevation-card',
+    sunken: '--dil-elevation-sunken',
+    raised: '--dil-elevation-raised',
+    overlay: '--dil-elevation-overlay',
+  }),
+  focus: Object.freeze({ ring: '--dil-focus-ring' }),
+})
+
+/** Component tokens and the semantic role each one derives from. */
+export const COMPONENT_TOKENS = Object.freeze({
+  'panel-bg': '--dil-surface-sunken',
+  'panel-tile-bg': '--dil-surface-raised',
+  'tile-bg': '--dil-surface-raised',
+  track: '--dil-surface-sunken',
+  thumb: '--dil-text-primary',
+  'badge-success-wash': '--dil-badge-success-soft',
+  'badge-warning-wash': '--dil-badge-warning-soft',
+  'badge-danger-wash': '--dil-badge-danger-soft',
+  'badge-info-wash': '--dil-badge-info-soft',
+  'badge-brand-wash': '--dil-badge-brand-soft',
+})
+
+/** Legacy CSS names -> semantic role names, for consumers not yet migrated. */
+export const TOKEN_ALIASES = Object.freeze({
+  '--dil-page': '--dil-surface-page',
+  '--dil-canvas': '--dil-surface-default',
+  '--dil-surface-layer-2': '--dil-surface-sunken',
+  '--dil-surface-strong': '--dil-surface-sunken',
+  '--dil-border': '--dil-border-subtle',
+  '--dil-border-strong': '--dil-border-strong',
+  '--dil-ink': '--dil-text-primary',
+  '--dil-muted': '--dil-text-secondary',
+  '--dil-faint': '--dil-text-faint',
+  '--dil-on-status': '--dil-text-on-status',
+  '--dil-focus': '--dil-focus-ring',
+  '--dil-shadow': '--dil-elevation-card',
+  '--dil-ring': '--dil-elevation-raised',
+})
+
 /** Semantic colour roles, in the order the catalog lists them. */
 export const TONES = Object.freeze(['neutral', 'muted', 'brand', 'success', 'warn', 'error', 'info'])
 

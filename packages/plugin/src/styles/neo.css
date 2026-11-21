@@ -1,39 +1,88 @@
 /* DIL style override: neo
  *
- * Neumorphism (reference 02): one light source, so a control is lit from the
- * top-left and shadowed to the bottom-right. Contrast is intentionally low, so
- * the text colours are darkened past the base theme to stay readable.
+ * One material everywhere. Surfaces share a base colour and are separated by
+ * opposed light/shadow pairs: sunken panels carve in, raised tiles lift out.
+ * Inside a sunken panel the rule inverts, so its tiles rise again.
  */
 
 .dil-el[data-dil-style="neo"],
 [data-dil-style="neo"] .dil-el {
-  --dil-page: #e8ebf0;
-  --dil-canvas: #e9ecf2;
-  --dil-ink: #1f2430;
-  --dil-muted: #4a5060;
-  --dil-faint: #6b7280;
-  --dil-border: rgb(163 177 198 / 45%);
+  --dil-surface-page: #e8ebf0;
+  --dil-surface-default: #e9ecf2;
+  --dil-surface-sunken: #e5e9f0;
+  --dil-panel-radius: 20px;
+  --dil-radius-lg: 20px;
+  --dil-surface-raised: #e9ecf2;
+  --dil-surface-overlay: #e9ecf2;
+
+  --dil-border-subtle: rgb(163 177 198 / 45%);
   --dil-border-strong: rgb(163 177 198 / 70%);
+
+  --dil-text-primary: #1f2430;
+  --dil-text-secondary: #4a5060;
+  --dil-text-faint: #6b7280;
+  --dil-text-on-status: #ffffff;
+
+  --dil-elevation-card: 10px 10px 24px rgb(163 177 198 / 60%), -10px -10px 24px rgb(255 255 255 / 95%);
+  --dil-elevation-sunken: inset 6px 6px 14px rgb(163 177 198 / 70%), inset -6px -6px 14px rgb(255 255 255 / 90%);
+  --dil-elevation-raised: 6px 6px 14px rgb(163 177 198 / 55%), -6px -6px 14px rgb(255 255 255 / 90%);
+  --dil-elevation-overlay: 12px 12px 28px rgb(163 177 198 / 65%), -12px -12px 28px rgb(255 255 255 / 95%);
+  --dil-focus-ring: #1f2430;
+
   --dil-radius-xl: 22px;
-  --dil-ring: 8px 8px 18px rgb(163 177 198 / 55%), -8px -8px 18px rgb(255 255 255 / 90%);
-  --dil-tile-bg: #e9ecf2;
-  --dil-tile-radius: 16px;
-  --dil-tile-shadow: 6px 6px 14px rgb(163 177 198 / 55%), -6px -6px 14px rgb(255 255 255 / 90%);
-  /* On the embossed surface a flat tint reads as a hole, so a quiet badge takes
-   * the surface colour and relies on its ring instead. */
-  --dil-badge-success-soft: #e9ecf2;
-  --dil-badge-warning-soft: #e9ecf2;
-  --dil-badge-danger-soft: #e9ecf2;
-  --dil-badge-info-soft: #e9ecf2;
-  --dil-badge-brand-soft: #e9ecf2;
   --dil-radius-md: 14px;
-  /* Two shadows, one per light direction: that pairing is what reads as
-   * embossed rather than as a drop shadow. */
-  --dil-shadow: 10px 10px 24px rgb(163 177 198 / 60%), -10px -10px 24px rgb(255 255 255 / 95%);
-  --dil-surface: #e8ebf0;
+  --dil-tile-radius: 16px;
+  --dil-badge-success-ink: #245b45;
+  --dil-badge-warning-ink: #7a4a08;
+  --dil-badge-danger-ink: #8b3029;
+  --dil-badge-info-ink: #1c5468;
+  --dil-badge-brand-ink: #2857a8;
+  --dil-badge-success-wash: #e9ecf2;
+  --dil-badge-warning-wash: #e9ecf2;
+  --dil-badge-danger-wash: #e9ecf2;
+  --dil-badge-info-wash: #e9ecf2;
+  --dil-badge-brand-wash: #e9ecf2;
+}
+
+/* A tile inside a carved panel must read as the reverse: its surface stays the
+ * shared material while its elevation switches to the raised pair. */
+[data-dil-style="neo"] .dil-surface-layer-2 .dil-tile,
+[data-dil-style="neo"] .dil-surface-layer-2 .dil-kv-row {
+  box-shadow: var(--dil-elevation-raised);
 }
 
 /* The one place the light source inverts. */
 .dil-el[data-dil-style="neo"] .dil-btn:active {
   box-shadow: inset 4px 4px 10px rgb(163 177 198 / 60%), inset -4px -4px 10px rgb(255 255 255 / 95%);
+}
+
+.dil-el[data-dil-style="neo"].dil-dark,
+.dil-dark [data-dil-style="neo"] .dil-el,
+[data-dil-style="neo"] .dil-el.dil-dark,
+body[data-ds-dark-theme] [data-dil-style="neo"] .dil-el {
+  --dil-surface-page: #1a1d24;
+  --dil-surface-default: #20242c;
+  --dil-surface-sunken: #1c2027;
+  --dil-surface-raised: #20242c;
+  --dil-surface-overlay: #20242c;
+
+  --dil-border-subtle: rgb(140 156 184 / 40%);
+  --dil-border-strong: rgb(140 156 184 / 68%);
+
+  --dil-text-primary: #e7ebf2;
+  --dil-text-secondary: rgb(231 235 242 / 66%);
+  --dil-text-faint: rgb(231 235 242 / 48%);
+  --dil-text-on-status: #14161b;
+
+  --dil-elevation-card: 10px 10px 24px rgb(0 0 0 / 55%), -10px -10px 24px rgb(255 255 255 / 7%);
+  --dil-elevation-sunken: inset 6px 6px 14px rgb(0 0 0 / 60%), inset -6px -6px 14px rgb(255 255 255 / 7%);
+  --dil-elevation-raised: 6px 6px 14px rgb(0 0 0 / 50%), -6px -6px 14px rgb(255 255 255 / 8%);
+  --dil-elevation-overlay: 12px 12px 28px rgb(0 0 0 / 60%), -12px -12px 28px rgb(255 255 255 / 8%);
+  --dil-focus-ring: #e7ebf2;
+
+  --dil-badge-success-wash: #20242c;
+  --dil-badge-warning-wash: #20242c;
+  --dil-badge-danger-wash: #20242c;
+  --dil-badge-info-wash: #20242c;
+  --dil-badge-brand-wash: #20242c;
 }

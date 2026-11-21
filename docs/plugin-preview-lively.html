@@ -20,18 +20,24 @@
  *
  * Dark mode follows DSH (body[data-ds-dark-theme]) and, for a page opened on
  * its own, a .dil-dark ancestor. Light is the default.
+ *
+ * Token architecture: global raw values -> semantic roles -> component tokens.
+ * A style file overrides only semantic roles; component rules read semantic or
+ * component tokens, never a raw global. Legacy names below are aliases kept so
+ * existing component rules keep working without being rewritten.
  */
 
 /* ---------------------------------------------------------------- tokens */
 
+/* Layer 1 - global raw values. Fallbacks are complete so the sheet stands
+ * alone outside DSH; DSH variables win whenever they publish a value. */
 .dil-el {
   color-scheme: light;
 
   --dil-font: var(--dsh-font-family-text, var(--dsw-font-family, "Inter", system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif));
   --dil-mono: var(--dsh-font-family-code, var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace));
 
-  /* The fallback layer: these two blocks are the whole standalone theme. When
-   * DSH publishes a variable the alias below prefers it and this drops out. */
+  /* Neutrals: raw ink on raw canvas. Semantic roles below compose these. */
   --dil-canvas-base: #ffffff;
   --dil-page-base: #f5f6f8;
   --dil-ink-base: #14161b;
@@ -44,27 +50,12 @@
   --dil-surface-base: rgb(20 22 27 / 4%);
   --dil-surface-strong-base: rgb(20 22 27 / 7%);
   --dil-surface-layer-2-base: rgb(20 22 27 / 5.5%);
+
+  /* Elevation primaries. Each style retunes them to its own material. */
   --dil-shadow-color: rgb(16 24 40 / 6%);
   --dil-shadow-ring: rgb(16 24 40 / 5%);
   --dil-shadow-sm-color: rgb(16 24 40 / 5%);
   --dil-focus-base: #14161b;
-
-  /* Page and surfaces. */
-  --dil-page: var(--dsw-alias-bg-base, var(--dil-page-base));
-  --dil-canvas: var(--dsw-alias-bg-layer-1, var(--dsw-alias-card-fill, var(--dil-canvas-base)));
-  --dil-ink: var(--dsw-alias-label-primary, var(--dil-ink-base));
-  --dil-ink-hover: var(--dil-ink-hover-base);
-  --dil-on-ink: var(--dsw-alias-label-primary-foreground, var(--dil-on-ink-base));
-  --dil-muted: var(--dsw-alias-label-secondary, var(--dil-muted-base));
-  --dil-faint: var(--dsw-alias-label-tertiary, var(--dil-faint-base));
-  --dil-hover: var(--dil-hover-base);
-  --dil-pressed: var(--dil-pressed-base);
-  --dil-surface: var(--dil-surface-base);
-  --dil-surface-strong: var(--dil-surface-strong-base);
-  --dil-surface-layer-2: var(--dil-surface-layer-2-base);
-  --dil-border: var(--dsw-alias-border-l2, color-mix(in srgb, var(--dil-ink-base) 9%, transparent));
-  --dil-border-strong: var(--dsw-alias-border-l3, color-mix(in srgb, var(--dil-ink-base) 14%, transparent));
-  --dil-focus: var(--dsw-focus-ring-color, var(--dil-focus-base));
 
   /* Status: the only saturated colours on the page. */
   --dil-brand: #2f6feb;
@@ -78,20 +69,17 @@
   --dil-info: #1f6f8b;
   --dil-info-soft: #e8f3f6;
 
-  /* Badge pills: a neutral wash, or a soft tint with same-hue ink. */
+  /* Badge inks: neutral wash and one pair of tints per tone. */
   --dil-badge-neutral-soft: rgb(20 22 27 / 6%);
-  --dil-badge-success: #1f6b4f;
-  --dil-badge-success-soft: #e8f3ec;
-  --dil-badge-warning: #8a5300;
-  --dil-badge-warning-soft: #ffefc7;
-  --dil-badge-danger: #9f3a33;
-  --dil-badge-danger-soft: #f8e8e5;
-  --dil-badge-info: #21647c;
-  --dil-badge-info-soft: #e7f2f5;
-  /* The soft badge wash, one pair per tone. Without these the quiet badge kept
-   * one tint across all four designs: the audit found it as the only element
-   * whose computed theme properties never moved. */
-  --dil-badge-brand-soft: #e8effc;
+  --dil-badge-success: var(--dil-badge-success-ink, #1f6b4f);
+  --dil-badge-success-soft: var(--dil-badge-success-wash);
+  --dil-badge-warning: var(--dil-badge-warning-ink, #8a5300);
+  --dil-badge-warning-soft: var(--dil-badge-warning-wash);
+  --dil-badge-danger: var(--dil-badge-danger-ink, #9f3a33);
+  --dil-badge-danger-soft: var(--dil-badge-danger-wash);
+  --dil-badge-info: var(--dil-badge-info-ink, #21647c);
+  --dil-badge-info-soft: var(--dil-badge-info-wash);
+  --dil-badge-brand-soft: var(--dil-badge-brand-wash);
 
   /* Charts: six series colours, calm at full fill and readable at 2px stroke. */
   --dil-chart-1: #2f6feb;
@@ -101,29 +89,7 @@
   --dil-chart-5: #cf5b80;
   --dil-chart-6: #3b8f9c;
 
-  /* Elevation: a hairline ring plus a wide, very light drop. Cards are white
-   * surfaces with a ring, never a heavy border. */
-  --dil-shadow: 0 0 0 1px var(--dil-shadow-ring), 0 8px 24px -6px var(--dil-shadow-color);
-  --dil-shadow-sm: 0 1px 2px var(--dil-shadow-sm-color);
-  /* The flat outline a nested panel uses. A style replaces this one value and
-   * every outline in the card changes together, instead of only the outer
-   * panel picking up the new surface. */
-  --dil-ring: 0 0 0 1px var(--dil-border);
-  /* The small-panel surface: KPI tiles, kv rows, and anything else that sits on
-   * a card instead of being one. A style retunes these three and every tile in
-   * the card follows. */
-  --dil-tile-bg: var(--dil-surface);
-  --dil-tile-radius: var(--dil-radius-md);
-  --dil-tile-shadow: var(--dil-ring);
-  /* The one control with a surface of its own: a style can carve the track in
-   * and lift the thumb without knowing which component draws them. */
-  --dil-track: var(--dil-surface-strong);
-  --dil-thumb: var(--dil-ink);
-  --dil-thumb-shadow: 0 1px 3px rgb(0 0 0 / 18%);
-
-  /* Text that sits on a saturated fill, and the pressed shade of each status
-   * colour. Both are tokens so a style can retune the palette in one place
-   * instead of hunting literal values through the component rules. */
+  /* Text on a saturated fill, and the pressed shade of each status colour. */
   --dil-on-status: #ffffff;
   --dil-brand-pressed: color-mix(in srgb, var(--dil-brand) 88%, #000);
   --dil-danger-pressed: color-mix(in srgb, var(--dil-danger) 88%, #000);
@@ -156,20 +122,82 @@
   --dil-weight-medium: 500;
   --dil-weight-semibold: 600;
   --dil-weight-bold: 700;
+
+  /* Layer 2 - semantic roles. Every style defines the same set, with a light
+   * and a dark value; components only ever read these (or layer 3) names. */
+  --dil-surface-page: var(--dsw-alias-bg-base, var(--dil-page-base));
+  --dil-surface-default: var(--dsw-alias-bg-layer-1, var(--dsw-alias-card-fill, var(--dil-canvas-base)));
+  --dil-surface-sunken: var(--dil-surface-layer-2-base);
+  --dil-surface-raised: var(--dil-canvas-base);
+  --dil-surface-overlay: var(--dil-surface-strong-base);
+
+  --dil-border-subtle: var(--dsw-alias-border-l2, color-mix(in srgb, var(--dil-ink-base) 9%, transparent));
+  --dil-border-strong: var(--dsw-alias-border-l3, color-mix(in srgb, var(--dil-ink-base) 14%, transparent));
+
+  --dil-text-primary: var(--dsw-alias-label-primary, var(--dil-ink-base));
+  --dil-text-secondary: var(--dsw-alias-label-secondary, var(--dil-muted-base));
+  --dil-text-faint: var(--dsw-alias-label-tertiary, var(--dil-faint-base));
+  --dil-text-on-status: var(--dil-on-status);
+
+  --dil-elevation-card: 0 0 0 1px var(--dil-shadow-ring), 0 8px 24px -6px var(--dil-shadow-color);
+  --dil-elevation-sunken: none;
+  --dil-elevation-raised: 0 0 0 1px var(--dil-border-subtle);
+  --dil-elevation-overlay: var(--dil-elevation-card);
+  --dil-focus-ring: var(--dsw-focus-ring-color, var(--dil-focus-base));
+
+  /* Layer 3 - component tokens derived from semantic roles. A component can
+   * ask for "the raised surface" without knowing what the style calls it. */
+  --dil-panel-bg: var(--dil-surface-sunken);
+  --dil-panel-radius: inherit;
+  --dil-panel-elevation: var(--dil-elevation-sunken);
+  --dil-panel-tile-bg: var(--dil-surface-raised);
+  --dil-panel-tile-elevation: var(--dil-elevation-raised);
+  --dil-tile-bg: var(--dil-surface-raised);
+  --dil-tile-radius: var(--dil-radius-md);
+  --dil-tile-shadow: var(--dil-elevation-raised);
+  --dil-track: var(--dil-surface-sunken);
+  --dil-thumb: var(--dil-text-primary);
+  --dil-thumb-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+  --dil-badge-success-wash: var(--dil-badge-success-soft);
+  --dil-badge-warning-wash: var(--dil-badge-warning-soft);
+  --dil-badge-danger-wash: var(--dil-badge-danger-soft);
+  --dil-badge-info-wash: var(--dil-badge-info-soft);
+  --dil-badge-brand-wash: var(--dil-badge-brand-soft);
+
+  /* Legacy aliases: component rules read these names today. They point at the
+   * semantic layer, so a style override changes every consumer at once. */
+  --dil-page: var(--dil-surface-page);
+  --dil-canvas: var(--dil-surface-default);
+  --dil-ink: var(--dil-text-primary);
+  --dil-ink-hover: var(--dil-ink-hover-base);
+  --dil-on-ink: var(--dil-on-ink-base);
+  --dil-muted: var(--dil-text-secondary);
+  --dil-faint: var(--dil-text-faint);
+  --dil-hover: var(--dil-hover-base);
+  --dil-pressed: var(--dil-pressed-base);
+  --dil-surface: var(--dil-surface-default);
+  --dil-surface-strong: var(--dil-surface-sunken);
+  --dil-surface-layer-2: var(--dil-surface-sunken);
+  --dil-border: var(--dil-border-subtle);
+  --dil-focus: var(--dil-focus-ring);
+  --dil-shadow: var(--dil-elevation-card);
+  --dil-shadow-sm: 0 1px 2px var(--dil-shadow-sm-color);
+  --dil-ring: var(--dil-elevation-raised);
 }
 
-/* Dark: the fallback layer flips, and the status colours that a neutral cannot
- * carry are retuned. Whatever DSH publishes keeps precedence above this block.
+/* Dark: the global layer flips and the semantic roles are retuned together.
+ * Status colours that a neutral cannot carry change here as well. Whatever
+ * DSH publishes keeps precedence above this block.
  *
  * The selectors carry more specificity than the token block above on purpose:
  * every element is .dil-el and redeclares the tokens for itself, so a dark
- * ancestor only reaches them when the dark rule also matches the element. A
- * zero-specificity :where() here loses to .dil-el and the page stays light. */
+ * ancestor only reaches them when the dark rule also matches the element. */
 .dil-el.dil-dark,
 .dil-dark .dil-el,
 body[data-ds-dark-theme] .dil-el,
 body[data-dil-scheme="dark"] .dil-el {
   color-scheme: dark;
+
   --dil-canvas-base: #1b1c20;
   --dil-page-base: #131418;
   --dil-ink-base: #eceef2;
@@ -186,6 +214,7 @@ body[data-dil-scheme="dark"] .dil-el {
   --dil-shadow-ring: rgb(255 255 255 / 8%);
   --dil-shadow-sm-color: rgb(0 0 0 / 30%);
   --dil-focus-base: #eceef2;
+
   --dil-brand: #7ea8ff;
   --dil-brand-soft: rgb(126 168 255 / 14%);
   --dil-success: #5bcf9c;
@@ -196,6 +225,7 @@ body[data-dil-scheme="dark"] .dil-el {
   --dil-danger-soft: #3a1b19;
   --dil-info: #7cc8de;
   --dil-info-soft: #16282e;
+
   --dil-badge-neutral-soft: rgb(236 238 242 / 8%);
   --dil-badge-success: #8fd3b2;
   --dil-badge-success-soft: rgb(80 180 130 / 16%);
@@ -205,12 +235,30 @@ body[data-dil-scheme="dark"] .dil-el {
   --dil-badge-danger-soft: rgb(230 110 100 / 16%);
   --dil-badge-info: #8fcbdd;
   --dil-badge-info-soft: rgb(110 190 210 / 16%);
+
   --dil-chart-1: #6da2ff;
   --dil-chart-2: #47c99b;
   --dil-chart-3: #a689f5;
   --dil-chart-4: #e9a64f;
   --dil-chart-5: #ea8aa6;
   --dil-chart-6: #63b9c6;
+
+  --dil-surface-page: var(--dil-page-base);
+  --dil-surface-default: var(--dil-canvas-base);
+  --dil-surface-sunken: var(--dil-surface-layer-2-base);
+  --dil-surface-raised: var(--dil-canvas-base);
+  --dil-surface-overlay: var(--dil-surface-strong-base);
+  --dil-border-subtle: color-mix(in srgb, var(--dil-ink-base) 14%, transparent);
+  --dil-border-strong: color-mix(in srgb, var(--dil-ink-base) 24%, transparent);
+  --dil-text-primary: var(--dil-ink-base);
+  --dil-text-secondary: var(--dil-muted-base);
+  --dil-text-faint: var(--dil-faint-base);
+  --dil-text-on-status: var(--dil-on-status);
+  --dil-elevation-card: 0 0 0 1px var(--dil-shadow-ring), 0 8px 24px -6px var(--dil-shadow-color);
+  --dil-elevation-sunken: none;
+  --dil-elevation-raised: 0 0 0 1px var(--dil-border-subtle);
+  --dil-elevation-overlay: var(--dil-elevation-card);
+  --dil-focus-ring: var(--dil-focus-base);
 }
 
 /* ---------------------------------------------------------------- base */
@@ -636,7 +684,7 @@ hr.dil-divider {
   flex-direction: column;
   min-width: 0;
   padding: var(--dil-space-group) var(--dil-space-group-lg) var(--dil-space-group) calc(var(--dil-space-group-lg) + 2px);
-  border-radius: var(--dil-radius-lg);
+  border-radius: var(--dil-panel-radius, var(--dil-radius-lg));
   background: var(--dil-surface);
   box-shadow: var(--dil-ring);
   color: var(--dil-ink);
@@ -683,7 +731,13 @@ hr.dil-divider {
 .dil-surface-none { background: transparent; }
 .dil-surface-base { background: var(--dil-canvas); }
 .dil-surface-layer-1 { background: var(--dil-surface); }
-.dil-surface-layer-2 { background: var(--dil-surface-layer-2); }
+/* A grouped panel (slider + readouts, a form, a toolbar) is a surface in its
+ * own right; its radius and elevation are part of the visual language. */
+.dil-surface-layer-2 {
+  background: var(--dil-surface-sunken);
+  border-radius: var(--dil-panel-radius, inherit);
+  box-shadow: var(--dil-elevation-sunken, none);
+}
 .dil-surface-layer-3 { background: var(--dil-surface-strong); }
 .dil-surface-overlay { background: var(--dil-surface-strong); }
 
@@ -2075,99 +2129,210 @@ hr.dil-divider {
 
 /* DIL style override: soft
  *
- * Evolved soft UI (reference 19): soft shadows, but the text contrast meets
- * WCAG AA. This is the default because it is quiet enough to sit inside a
- * conversation and still reads as a deliberate surface.
- *
- * Every rule here is scoped to a style attribute on the fence root, and the
- * descendant selector carries it to the nested elements — every one of them
- * redeclares the base tokens by carrying `.dil-el`, so an override that only
- * matched the root would lose to them.
+ * Default surface: opaque neutral panels, white raised cards, hairline rings
+ * and a faint drop. The semantic roles below are the style's whole contract;
+ * component tokens inherit their values from them.
  */
 
 .dil-el[data-dil-style="soft"],
 [data-dil-style="soft"] .dil-el {
-  --dil-shadow: 0 1px 2px rgb(16 24 40 / 4%), 0 12px 28px -12px rgb(16 24 40 / 10%);
+  --dil-surface-page: #f5f6f8;
+  --dil-surface-default: #ffffff;
+  --dil-surface-sunken: rgb(20 22 27 / 4%);
+  --dil-panel-radius: 14px;
+  --dil-radius-lg: 14px;
+  --dil-surface-raised: #ffffff;
+  --dil-surface-overlay: rgb(20 22 27 / 7%);
+
+  --dil-border-subtle: rgb(20 22 27 / 9%);
+  --dil-border-strong: rgb(20 22 27 / 16%);
+
+  --dil-text-primary: #14161b;
+  --dil-text-secondary: rgb(20 22 27 / 62%);
+  --dil-text-faint: rgb(20 22 27 / 46%);
+  --dil-text-on-status: #ffffff;
+
+  --dil-elevation-card: 0 1px 2px rgb(16 24 40 / 4%), 0 12px 28px -12px rgb(16 24 40 / 10%);
+  --dil-elevation-sunken: none;
+  --dil-elevation-raised: 0 0 0 1px rgb(20 22 27 / 9%), 0 1px 2px rgb(16 24 40 / 4%);
+  --dil-elevation-overlay: 0 0 0 1px rgb(20 22 27 / 12%), 0 18px 40px -14px rgb(16 24 40 / 18%);
+  --dil-focus-ring: #14161b;
+
   --dil-radius-xl: 16px;
-  --dil-ring: 0 0 0 1px var(--dil-border);
-  --dil-tile-bg: #ffffff;
   --dil-tile-radius: 12px;
-  --dil-tile-shadow: 0 0 0 1px var(--dil-border), 0 1px 2px rgb(16 24 40 / 4%);
-  --dil-badge-success-soft: #e8f3ec;
-  --dil-badge-warning-soft: #ffefc7;
-  --dil-badge-danger-soft: #f8e8e5;
-  --dil-badge-info-soft: #e7f2f5;
-  --dil-badge-brand-soft: #e8effc;
+  --dil-badge-success-ink: #1f6b4f;
+  --dil-badge-warning-ink: #8a5300;
+  --dil-badge-danger-ink: #9f3a33;
+  --dil-badge-info-ink: #21647c;
+  --dil-badge-brand-ink: #2f6feb;
+  --dil-badge-success-wash: #e8f3ec;
+  --dil-badge-warning-wash: #ffefc7;
+  --dil-badge-danger-wash: #f8e8e5;
+  --dil-badge-info-wash: #e7f2f5;
+  --dil-badge-brand-wash: #e8effc;
+}
+
+.dil-el[data-dil-style="soft"].dil-dark,
+.dil-dark [data-dil-style="soft"] .dil-el,
+[data-dil-style="soft"] .dil-el.dil-dark,
+body[data-ds-dark-theme] [data-dil-style="soft"] .dil-el {
+  --dil-surface-page: #131418;
+  --dil-surface-default: #1b1c20;
+  --dil-surface-sunken: rgb(236 238 242 / 7%);
+  --dil-surface-raised: #22242a;
+  --dil-surface-overlay: rgb(236 238 242 / 12%);
+
+  --dil-border-subtle: rgb(236 238 242 / 14%);
+  --dil-border-strong: rgb(236 238 242 / 24%);
+
+  --dil-text-primary: #eceef2;
+  --dil-text-secondary: rgb(236 238 242 / 62%);
+  --dil-text-faint: rgb(236 238 242 / 44%);
+  --dil-text-on-status: #14161b;
+
+  --dil-elevation-card: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 28px -12px rgb(0 0 0 / 55%);
+  --dil-elevation-sunken: none;
+  --dil-elevation-raised: 0 0 0 1px rgb(236 238 242 / 14%), 0 1px 2px rgb(0 0 0 / 30%);
+  --dil-elevation-overlay: 0 0 0 1px rgb(236 238 242 / 20%), 0 18px 40px -14px rgb(0 0 0 / 60%);
+  --dil-focus-ring: #eceef2;
+
+  --dil-badge-success-wash: rgb(80 180 130 / 16%);
+  --dil-badge-warning-wash: rgb(220 170 80 / 16%);
+  --dil-badge-danger-wash: rgb(230 110 100 / 16%);
+  --dil-badge-info-wash: rgb(110 190 210 / 16%);
+  --dil-badge-brand-wash: rgb(126 168 255 / 14%);
 }
 /* DIL style override: neo
  *
- * Neumorphism (reference 02): one light source, so a control is lit from the
- * top-left and shadowed to the bottom-right. Contrast is intentionally low, so
- * the text colours are darkened past the base theme to stay readable.
+ * One material everywhere. Surfaces share a base colour and are separated by
+ * opposed light/shadow pairs: sunken panels carve in, raised tiles lift out.
+ * Inside a sunken panel the rule inverts, so its tiles rise again.
  */
 
 .dil-el[data-dil-style="neo"],
 [data-dil-style="neo"] .dil-el {
-  --dil-page: #e8ebf0;
-  --dil-canvas: #e9ecf2;
-  --dil-ink: #1f2430;
-  --dil-muted: #4a5060;
-  --dil-faint: #6b7280;
-  --dil-border: rgb(163 177 198 / 45%);
+  --dil-surface-page: #e8ebf0;
+  --dil-surface-default: #e9ecf2;
+  --dil-surface-sunken: #e5e9f0;
+  --dil-panel-radius: 20px;
+  --dil-radius-lg: 20px;
+  --dil-surface-raised: #e9ecf2;
+  --dil-surface-overlay: #e9ecf2;
+
+  --dil-border-subtle: rgb(163 177 198 / 45%);
   --dil-border-strong: rgb(163 177 198 / 70%);
+
+  --dil-text-primary: #1f2430;
+  --dil-text-secondary: #4a5060;
+  --dil-text-faint: #6b7280;
+  --dil-text-on-status: #ffffff;
+
+  --dil-elevation-card: 10px 10px 24px rgb(163 177 198 / 60%), -10px -10px 24px rgb(255 255 255 / 95%);
+  --dil-elevation-sunken: inset 6px 6px 14px rgb(163 177 198 / 70%), inset -6px -6px 14px rgb(255 255 255 / 90%);
+  --dil-elevation-raised: 6px 6px 14px rgb(163 177 198 / 55%), -6px -6px 14px rgb(255 255 255 / 90%);
+  --dil-elevation-overlay: 12px 12px 28px rgb(163 177 198 / 65%), -12px -12px 28px rgb(255 255 255 / 95%);
+  --dil-focus-ring: #1f2430;
+
   --dil-radius-xl: 22px;
-  --dil-ring: 8px 8px 18px rgb(163 177 198 / 55%), -8px -8px 18px rgb(255 255 255 / 90%);
-  --dil-tile-bg: #e9ecf2;
-  --dil-tile-radius: 16px;
-  --dil-tile-shadow: 6px 6px 14px rgb(163 177 198 / 55%), -6px -6px 14px rgb(255 255 255 / 90%);
-  /* On the embossed surface a flat tint reads as a hole, so a quiet badge takes
-   * the surface colour and relies on its ring instead. */
-  --dil-badge-success-soft: #e9ecf2;
-  --dil-badge-warning-soft: #e9ecf2;
-  --dil-badge-danger-soft: #e9ecf2;
-  --dil-badge-info-soft: #e9ecf2;
-  --dil-badge-brand-soft: #e9ecf2;
   --dil-radius-md: 14px;
-  /* Two shadows, one per light direction: that pairing is what reads as
-   * embossed rather than as a drop shadow. */
-  --dil-shadow: 10px 10px 24px rgb(163 177 198 / 60%), -10px -10px 24px rgb(255 255 255 / 95%);
-  --dil-surface: #e8ebf0;
+  --dil-tile-radius: 16px;
+  --dil-badge-success-ink: #245b45;
+  --dil-badge-warning-ink: #7a4a08;
+  --dil-badge-danger-ink: #8b3029;
+  --dil-badge-info-ink: #1c5468;
+  --dil-badge-brand-ink: #2857a8;
+  --dil-badge-success-wash: #e9ecf2;
+  --dil-badge-warning-wash: #e9ecf2;
+  --dil-badge-danger-wash: #e9ecf2;
+  --dil-badge-info-wash: #e9ecf2;
+  --dil-badge-brand-wash: #e9ecf2;
+}
+
+/* A tile inside a carved panel must read as the reverse: its surface stays the
+ * shared material while its elevation switches to the raised pair. */
+[data-dil-style="neo"] .dil-surface-layer-2 .dil-tile,
+[data-dil-style="neo"] .dil-surface-layer-2 .dil-kv-row {
+  box-shadow: var(--dil-elevation-raised);
 }
 
 /* The one place the light source inverts. */
 .dil-el[data-dil-style="neo"] .dil-btn:active {
   box-shadow: inset 4px 4px 10px rgb(163 177 198 / 60%), inset -4px -4px 10px rgb(255 255 255 / 95%);
 }
+
+.dil-el[data-dil-style="neo"].dil-dark,
+.dil-dark [data-dil-style="neo"] .dil-el,
+[data-dil-style="neo"] .dil-el.dil-dark,
+body[data-ds-dark-theme] [data-dil-style="neo"] .dil-el {
+  --dil-surface-page: #1a1d24;
+  --dil-surface-default: #20242c;
+  --dil-surface-sunken: #1c2027;
+  --dil-surface-raised: #20242c;
+  --dil-surface-overlay: #20242c;
+
+  --dil-border-subtle: rgb(140 156 184 / 40%);
+  --dil-border-strong: rgb(140 156 184 / 68%);
+
+  --dil-text-primary: #e7ebf2;
+  --dil-text-secondary: rgb(231 235 242 / 66%);
+  --dil-text-faint: rgb(231 235 242 / 48%);
+  --dil-text-on-status: #14161b;
+
+  --dil-elevation-card: 10px 10px 24px rgb(0 0 0 / 55%), -10px -10px 24px rgb(255 255 255 / 7%);
+  --dil-elevation-sunken: inset 6px 6px 14px rgb(0 0 0 / 60%), inset -6px -6px 14px rgb(255 255 255 / 7%);
+  --dil-elevation-raised: 6px 6px 14px rgb(0 0 0 / 50%), -6px -6px 14px rgb(255 255 255 / 8%);
+  --dil-elevation-overlay: 12px 12px 28px rgb(0 0 0 / 60%), -12px -12px 28px rgb(255 255 255 / 8%);
+  --dil-focus-ring: #e7ebf2;
+
+  --dil-badge-success-wash: #20242c;
+  --dil-badge-warning-wash: #20242c;
+  --dil-badge-danger-wash: #20242c;
+  --dil-badge-info-wash: #20242c;
+  --dil-badge-brand-wash: #20242c;
+}
 /* DIL style override: glass
  *
- * Liquid glass (reference 14): a translucent surface over a tinted field, with
- * a bright inner edge standing in for refraction. A card cannot rely on what is
- * behind it, so the tint is painted here rather than sampled.
+ * Translucent panes over a tinted field. Sunken is the most transparent,
+ * raised the brightest, and the accent gradients live on the material itself.
  */
 
 .dil-el[data-dil-style="glass"],
 [data-dil-style="glass"] .dil-el {
-  --dil-page: #eef1f7;
-  --dil-canvas: rgb(255 255 255 / 66%);
-  --dil-ink: #10131a;
-  --dil-muted: rgb(16 19 26 / 68%);
-  --dil-faint: rgb(16 19 26 / 50%);
-  --dil-border: rgb(255 255 255 / 72%);
+  --dil-surface-page: #eef1f7;
+  --dil-surface-default: rgb(255 255 255 / 66%);
+  --dil-surface-sunken: rgb(255 255 255 / 34%);
+  --dil-panel-radius: 18px;
+  --dil-radius-lg: 18px;
+  --dil-surface-raised: rgb(255 255 255 / 82%);
+  --dil-surface-overlay: rgb(255 255 255 / 92%);
+
+  --dil-border-subtle: rgb(255 255 255 / 72%);
   --dil-border-strong: rgb(255 255 255 / 92%);
+
+  --dil-text-primary: #10131a;
+  --dil-text-secondary: rgb(16 19 26 / 68%);
+  --dil-text-faint: rgb(16 19 26 / 50%);
+  --dil-text-on-status: #ffffff;
+
+  --dil-elevation-card: 0 20px 48px -20px rgb(24 42 88 / 26%), inset 0 0 0 1px rgb(255 255 255 / 60%);
+  --dil-elevation-sunken: inset 0 1px 3px rgb(24 42 88 / 12%), inset 0 0 0 1px rgb(255 255 255 / 45%);
+  --dil-elevation-raised: 0 0 0 1px rgb(255 255 255 / 62%), 0 6px 16px -8px rgb(24 42 88 / 22%);
+  --dil-elevation-overlay: 0 0 0 1px rgb(255 255 255 / 80%), 0 24px 56px -20px rgb(24 42 88 / 35%);
+  --dil-focus-ring: #10131a;
+
   --dil-radius-xl: 20px;
-  --dil-ring: 0 0 0 1px rgb(255 255 255 / 70%);
-  --dil-tile-bg: rgb(255 255 255 / 55%);
-  --dil-tile-radius: 14px;
-  --dil-tile-shadow: inset 0 0 0 1px rgb(255 255 255 / 62%);
-  /* Glass badges are translucent slices of the same pane. */
-  --dil-badge-success-soft: rgb(120 232 210 / 22%);
-  --dil-badge-warning-soft: rgb(255 214 120 / 26%);
-  --dil-badge-danger-soft: rgb(255 150 150 / 24%);
-  --dil-badge-info-soft: rgb(140 200 255 / 24%);
-  --dil-badge-brand-soft: rgb(160 180 255 / 24%);
   --dil-radius-md: 12px;
-  --dil-shadow: 0 20px 48px -20px rgb(24 42 88 / 26%), inset 0 0 0 1px rgb(255 255 255 / 60%);
-  --dil-surface: rgb(255 255 255 / 48%);
+  --dil-tile-radius: 14px;
+  --dil-badge-success-ink: #0b6d55;
+  --dil-badge-warning-ink: #855000;
+  --dil-badge-danger-ink: #9a2f2a;
+  --dil-badge-info-ink: #155e7a;
+  --dil-badge-brand-ink: #2f5fd0;
+  --dil-badge-success-wash: rgb(120 232 210 / 22%);
+  --dil-badge-warning-wash: rgb(255 214 120 / 26%);
+  --dil-badge-danger-wash: rgb(255 150 150 / 24%);
+  --dil-badge-info-wash: rgb(140 200 255 / 24%);
+  --dil-badge-brand-wash: rgb(160 180 255 / 24%);
 }
 
 /* The tint the glass sits on. A card cannot sample what is behind it, so the
@@ -2178,26 +2343,85 @@ hr.dil-divider {
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
+
+.dil-el[data-dil-style="glass"].dil-dark,
+.dil-dark [data-dil-style="glass"] .dil-el,
+[data-dil-style="glass"] .dil-el.dil-dark,
+body[data-ds-dark-theme] [data-dil-style="glass"] .dil-el {
+  --dil-surface-page: #121727;
+  --dil-surface-default: rgb(30 38 62 / 72%);
+  --dil-surface-sunken: rgb(18 24 42 / 55%);
+  --dil-surface-raised: rgb(42 52 82 / 85%);
+  --dil-surface-overlay: rgb(48 60 94 / 92%);
+
+  --dil-border-subtle: rgb(190 210 255 / 24%);
+  --dil-border-strong: rgb(204 224 255 / 44%);
+
+  --dil-text-primary: #eef2ff;
+  --dil-text-secondary: rgb(238 242 255 / 72%);
+  --dil-text-faint: rgb(238 242 255 / 54%);
+  --dil-text-on-status: #14161b;
+
+  --dil-elevation-card: 0 20px 48px -20px rgb(0 0 0 / 70%), inset 0 0 0 1px rgb(190 210 255 / 22%);
+  --dil-elevation-sunken: inset 0 1px 3px rgb(0 0 0 / 45%), inset 0 0 0 1px rgb(190 210 255 / 16%);
+  --dil-elevation-raised: 0 0 0 1px rgb(190 210 255 / 28%), 0 6px 16px -8px rgb(0 0 0 / 55%);
+  --dil-elevation-overlay: 0 0 0 1px rgb(204 224 255 / 40%), 0 24px 56px -20px rgb(0 0 0 / 75%);
+  --dil-focus-ring: #eef2ff;
+
+  --dil-badge-success-wash: rgb(80 200 160 / 18%);
+  --dil-badge-warning-wash: rgb(220 170 80 / 18%);
+  --dil-badge-danger-wash: rgb(230 110 100 / 18%);
+  --dil-badge-info-wash: rgb(110 190 230 / 18%);
+  --dil-badge-brand-wash: rgb(126 168 255 / 20%);
+}
 /* DIL style override: lively
  *
- * Soft UI with entrance motion (reference 15). The motion is attached to the
- * same surface as soft rather than being a style of its own: what a card looks
- * like and how it arrives are separate decisions that happen to ship together.
+ * Visually close to soft, with one deliberate difference: interaction lifts an
+ * element to a higher elevation role instead of only changing its colour.
  */
 
 .dil-el[data-dil-style="lively"],
 [data-dil-style="lively"] .dil-el {
-  --dil-shadow: 0 1px 2px rgb(16 24 40 / 4%), 0 12px 28px -12px rgb(16 24 40 / 10%);
+  --dil-surface-page: #f5f6f8;
+  --dil-surface-default: #ffffff;
+  --dil-surface-sunken: rgb(20 22 27 / 4%);
+  --dil-panel-radius: 14px;
+  --dil-radius-lg: 14px;
+  --dil-surface-raised: #ffffff;
+  --dil-surface-overlay: rgb(20 22 27 / 7%);
+
+  --dil-border-subtle: rgb(20 22 27 / 9%);
+  --dil-border-strong: rgb(20 22 27 / 16%);
+
+  --dil-text-primary: #14161b;
+  --dil-text-secondary: rgb(20 22 27 / 62%);
+  --dil-text-faint: rgb(20 22 27 / 46%);
+  --dil-text-on-status: #ffffff;
+
+  --dil-elevation-card: 0 1px 2px rgb(16 24 40 / 4%), 0 12px 28px -12px rgb(16 24 40 / 10%);
+  --dil-elevation-sunken: none;
+  --dil-elevation-raised: 0 0 0 1px rgb(20 22 27 / 9%), 0 1px 2px rgb(16 24 40 / 4%);
+  --dil-elevation-overlay: 0 0 0 1px rgb(20 22 27 / 12%), 0 20px 38px -14px rgb(16 24 40 / 22%);
+  --dil-focus-ring: #14161b;
+
   --dil-radius-xl: 16px;
-  --dil-ring: 0 0 0 1px var(--dil-border);
-  --dil-tile-bg: #ffffff;
   --dil-tile-radius: 12px;
-  --dil-tile-shadow: 0 0 0 1px var(--dil-border), 0 1px 2px rgb(16 24 40 / 4%);
-  --dil-badge-success-soft: #e8f3ec;
-  --dil-badge-warning-soft: #ffefc7;
-  --dil-badge-danger-soft: #f8e8e5;
-  --dil-badge-info-soft: #e7f2f5;
-  --dil-badge-brand-soft: #e8effc;
+  --dil-badge-success-ink: #1f6b4f;
+  --dil-badge-warning-ink: #8a5300;
+  --dil-badge-danger-ink: #9f3a33;
+  --dil-badge-info-ink: #21647c;
+  --dil-badge-brand-ink: #2f6feb;
+  --dil-badge-success-wash: #e8f3ec;
+  --dil-badge-warning-wash: #ffefc7;
+  --dil-badge-danger-wash: #f8e8e5;
+  --dil-badge-info-wash: #e7f2f5;
+  --dil-badge-brand-wash: #e8effc;
+}
+
+/* Hover and focus are the elevation step: a quiet card becomes a raised one. */
+[data-dil-style="lively"] .dil-card:hover,
+[data-dil-style="lively"] .dil-tile:hover {
+  box-shadow: var(--dil-elevation-overlay);
 }
 
 .dil-el[data-dil-style="lively"] .dil-card,
@@ -2205,9 +2429,6 @@ hr.dil-divider {
   animation: dil-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Stagger comes from nesting depth, which is the only ordering the renderer
- * guarantees. Nobody waits for it: the motion is decoration, not a loading
- * state. */
 .dil-el[data-dil-style="lively"] .dil-card .dil-card {
   animation-delay: 60ms;
 }
@@ -2218,6 +2439,13 @@ hr.dil-divider {
 
 .dil-el[data-dil-style="lively"] .dil-btn:hover {
   transform: translateY(-1px);
+  box-shadow: var(--dil-elevation-overlay);
+}
+
+.dil-el[data-dil-style="lively"] .dil-btn:focus-visible,
+[data-dil-style="lively"] .dil-el .dil-btn:focus-visible {
+  outline: 2px solid var(--dil-focus-ring);
+  box-shadow: var(--dil-elevation-overlay);
 }
 
 @keyframes dil-enter {
@@ -2233,6 +2461,37 @@ hr.dil-divider {
   .dil-el[data-dil-style="lively"] .dil-btn:hover {
     transform: none;
   }
+}
+
+.dil-el[data-dil-style="lively"].dil-dark,
+.dil-dark [data-dil-style="lively"] .dil-el,
+[data-dil-style="lively"] .dil-el.dil-dark,
+body[data-ds-dark-theme] [data-dil-style="lively"] .dil-el {
+  --dil-surface-page: #131418;
+  --dil-surface-default: #1b1c20;
+  --dil-surface-sunken: rgb(236 238 242 / 7%);
+  --dil-surface-raised: #22242a;
+  --dil-surface-overlay: rgb(236 238 242 / 12%);
+
+  --dil-border-subtle: rgb(236 238 242 / 14%);
+  --dil-border-strong: rgb(236 238 242 / 24%);
+
+  --dil-text-primary: #eceef2;
+  --dil-text-secondary: rgb(236 238 242 / 62%);
+  --dil-text-faint: rgb(236 238 242 / 44%);
+  --dil-text-on-status: #14161b;
+
+  --dil-elevation-card: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 28px -12px rgb(0 0 0 / 55%);
+  --dil-elevation-sunken: none;
+  --dil-elevation-raised: 0 0 0 1px rgb(236 238 242 / 14%), 0 1px 2px rgb(0 0 0 / 30%);
+  --dil-elevation-overlay: 0 0 0 1px rgb(236 238 242 / 20%), 0 20px 38px -14px rgb(0 0 0 / 65%);
+  --dil-focus-ring: #eceef2;
+
+  --dil-badge-success-wash: rgb(80 180 130 / 16%);
+  --dil-badge-warning-wash: rgb(220 170 80 / 16%);
+  --dil-badge-danger-wash: rgb(230 110 100 / 16%);
+  --dil-badge-info-wash: rgb(110 190 210 / 16%);
+  --dil-badge-brand-wash: rgb(126 168 255 / 14%);
 }
 /* KaTeX ships its rules in one stylesheet; it comes after the theme so a
    formula keeps its own metrics. */

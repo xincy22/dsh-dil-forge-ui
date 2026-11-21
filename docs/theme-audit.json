@@ -6,7 +6,30 @@
     "lively"
   ],
   "elements": 8,
+  "strict": true,
+  "themeProperties": [
+    "color",
+    "background-color",
+    "background-image",
+    "box-shadow",
+    "border-top-color",
+    "border-right-color",
+    "border-bottom-color",
+    "border-left-color",
+    "border-top-width",
+    "border-right-width",
+    "border-bottom-width",
+    "border-left-width",
+    "border-radius",
+    "font-family",
+    "font-size",
+    "font-weight",
+    "opacity",
+    "outline-color"
+  ],
+  "propertiesChecked": 846,
+  "unchangedProperties": 0,
+  "unchanged": [],
   "pixelUnchanged": 0,
-  "leaves": [],
-  "styleUnchanged": []
+  "leaves": []
 }

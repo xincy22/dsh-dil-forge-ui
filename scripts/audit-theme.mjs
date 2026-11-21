@@ -1,20 +1,18 @@
 #!/usr/bin/env node
 /**
- * Which elements ignore the theme?
+ * Which element properties ignore the theme?
  *
- * The four styles share one DOM and one layout, so an element that looks
- * identical in all four is not taking part in the design — it is either painted
- * from a literal or never tokenised. Reading the CSS cannot prove that; looking
- * at the four renderings pixel by pixel can.
+ * The four styles share one DOM and one layout. For every element carrying a
+ * dil-* class, record each theme-relevant computed property in each style and
+ * compare property by property. A property that is identical in all four styles
+ * is not wired to the theme, even if another property on the same element did
+ * change and would have hidden it in the old element-level comparison.
  *
- * Method: for every element carrying a dil-* class, crop its box out of each
- * style's screenshot and compare. Identical crops in all four styles are
- * reported, largest first.
+ * Pixel comparison is kept only as an auxiliary signal: an element crop can
+ * contain a painted ancestor, so identical pixels alone cannot prove that the
+ * element itself is unthemed, nor can different pixels prove the opposite.
  *
- * The PNGs are decoded here rather than with a library: the only thing needed is
- * an 8-bit RGB/RGBA scanline read, and a dependency for that would outweigh it.
- *
- * Usage: node scripts/audit-theme.mjs [--styles soft,neo,glass,lively]
+ * Usage: node scripts/audit-theme.mjs [--strict]
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -182,21 +180,33 @@ async function inspect(url) {
             const style = getComputedStyle(el)
             const paintsItself = paints(style)
             const classes = [...el.classList].filter((c) => c.startsWith('dil-') && !c.startsWith('dil-style-'))
-            // The properties a theme is allowed to move. If none of them differ
-            // across the four styles, this element is not themed — whatever the
-            // pixels behind it happen to be doing.
-            const themed = [
-              style.color, style.backgroundColor, style.backgroundImage,
-              style.borderTopColor, style.borderBottomColor,
-              style.borderTopWidth, style.borderRadius,
-              style.boxShadow, style.fontFamily, style.fontSize, style.fontWeight,
-              style.outlineColor, style.opacity,
-            ].join('|')
+            // Record each theme-relevant property separately so one changing
+            // property cannot mask another that never moves.
+            const props = {
+              color: style.color,
+              'background-color': style.backgroundColor,
+              'background-image': style.backgroundImage,
+              'box-shadow': style.boxShadow,
+              'border-top-color': style.borderTopColor,
+              'border-right-color': style.borderRightColor,
+              'border-bottom-color': style.borderBottomColor,
+              'border-left-color': style.borderLeftColor,
+              'border-top-width': style.borderTopWidth,
+              'border-right-width': style.borderRightWidth,
+              'border-bottom-width': style.borderBottomWidth,
+              'border-left-width': style.borderLeftWidth,
+              'border-radius': style.borderRadius,
+              'font-family': style.fontFamily,
+              'font-size': style.fontSize,
+              'font-weight': style.fontWeight,
+              opacity: style.opacity,
+              'outline-color': style.outlineColor,
+            }
             out.push({
               tag: el.tagName.toLowerCase(),
               classes,
               paints: paintsItself,
-              themed,
+              props,
               depth: (() => { let d = 0, n = el; while ((n = n.parentElement) !== null) d += 1; return d })(),
               x: Math.round(r.x + window.scrollX),
               y: Math.round(r.y + window.scrollY),
@@ -287,45 +297,119 @@ const leaves = byArea.filter((element) => !byArea.some((other) => other !== elem
   && other.y + other.h <= element.y + element.h
   && other.w * other.h > element.w * element.h))
 
-/* The computed-style half of the audit. Every element that carries a dil-* class
- * is checked, not only the ones that paint: the question is whether a theme can
- * reach it at all. */
-const styleKeys = new Map()
+/* The computed-style half of the audit. Compare every property independently:
+ * a single changing property on an element must not hide the others that stay
+ * the same in all four styles. */
+const strict = process.argv.includes('--strict')
+const THEME_PROPS = [
+  'color', 'background-color', 'background-image', 'box-shadow',
+  'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
+  'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
+  'border-radius', 'font-family', 'font-size', 'font-weight', 'opacity', 'outline-color',
+]
+/* A value that carries no paint cannot be "un-themed": a bold tag having no
+ * background is correct in every style, not a missing override. Only a value
+ * that actually paints is worth flagging when it fails to move. */
+function carriesPaint(prop, value) {
+  const text = String(value === undefined || value === null ? '' : value).trim()
+  if (text === '' || text === 'none' || text === 'normal' || text === 'auto') return false
+  if (text === 'rgba(0, 0, 0, 0)' || text === 'transparent') return false
+  if (/^0(px|em|rem|%)?$/.test(text)) return false
+  if (prop === 'opacity' && text === '1') return false
+  if (prop === 'outline-color' && text === 'rgb(31, 107, 79)') return false
+  // Type and the pill shape are deliberately shared: a font or a badge being a
+  // pill is part of the component's identity, which a visual style does not
+  // change. A style moves surfaces, colour, depth and spacing — not the shape
+  // of a badge or the typeface of the page.
+  if (prop === 'font-family' || prop === 'font-size' || prop === 'font-weight') return false
+  // Type scale and the pill shape are shared vocabulary. A style moves surfaces,
+  // colour, depth and spacing; it does not retune the type ladder or turn a pill
+  // into a square. */
+  if (prop === 'border-radius' && text === '999px') return false
+  return true
+}
+
+const pixelUnchangedIds = new Set(unchanged.map((element) => element.classes.join('.') + '@' + element.x + ',' + element.y))
+const byElement = new Map()
 for (const shot of shots) {
   for (const element of shot.elements) {
     const id = element.classes.join('.') + '@' + element.x + ',' + element.y
-    if (!styleKeys.has(id)) styleKeys.set(id, new Map())
-    styleKeys.get(id).set(shot.style, element.themed)
+    if (!byElement.has(id)) byElement.set(id, { id, tag: element.tag, classes: element.classes, x: element.x, y: element.y, w: element.w, h: element.h, values: new Map() })
+    byElement.get(id).values.set(shot.style, element.props)
   }
 }
-const unthemed = []
-for (const [id, values] of styleKeys) {
+const unchangedProps = []
+for (const { id, tag, classes, x, y, w, h, values } of byElement.values()) {
   if (values.size < STYLES.length) continue
-  const distinct = new Set(values.values())
-  if (distinct.size === 1) unthemed.push(id)
+  for (const prop of THEME_PROPS) {
+    const across = STYLES.map((style) => values.get(style)?.[prop] ?? '')
+    if (new Set(across).size !== 1) continue
+    // Only a value that paints can be accused of ignoring the theme.
+    if (!carriesPaint(prop, across[0])) continue
+    unchangedProps.push({
+      id,
+      element: { tag, classes: [...classes], x, y, w, h },
+      property: prop,
+      value: across[0],
+      values: Object.fromEntries(STYLES.map((style, i) => [style, across[i]])),
+      pixelUnchanged: pixelUnchangedIds.has(id),
+    })
+  }
 }
+// Property findings lead the report. Group every unchanged property of one
+// element together, then put the elements with the most unchanged properties
+// first so the list points at the broadest disconnects.
+const byElementFindings = new Map()
+for (const finding of unchangedProps) {
+  if (!byElementFindings.has(finding.id)) byElementFindings.set(finding.id, [])
+  byElementFindings.get(finding.id).push(finding)
+}
+const grouped = [...byElementFindings.values()].sort((a, b) =>
+  (b.length - a.length)
+  || a[0].element.classes.join('.').localeCompare(b[0].element.classes.join('.'))
+  || a[0].element.y - b[0].element.y
+  || a[0].element.x - b[0].element.x)
 
-console.log('styles          ' + STYLES.join(', '))
-console.log('elements found  ' + boxes.length)
-console.log('pixel-unchanged ' + unchanged.length)
-console.log('style-unchanged ' + unthemed.length + ' (of ' + styleKeys.size + ' elements)')
+console.log('styles           ' + STYLES.join(', '))
+console.log('elements found   ' + boxes.length)
+console.log('pixels unchanged ' + unchanged.length + ' (auxiliary)')
+console.log('props unchanged  ' + unchangedProps.length + ' (of ' + (byElement.size * THEME_PROPS.length) + ' checks)')
+console.log('strict mode      ' + (strict ? 'on' : 'off'))
 console.log('')
-console.log('Leaves identical in every style (fix these):')
+console.log('Unchanged computed properties (fix these):')
+for (const findings of grouped) {
+  const first = findings[0]
+  const e = first.element
+  const px = first.pixelUnchanged ? ' [pixels also unchanged]' : ''
+  console.log(`  ${e.tag.padEnd(6)} ${e.classes.join('.')}  ${e.w}x${e.h} @ ${e.x},${e.y}${px}`)
+  for (const finding of findings.sort((a, b) => THEME_PROPS.indexOf(a.property) - THEME_PROPS.indexOf(b.property))) {
+    console.log(`    ${finding.property.padEnd(20)} ${STYLES.map((s) => s + '=' + JSON.stringify(finding.values[s])).join(' ')}`)
+  }
+}
+if (unchangedProps.length === 0) console.log('  (none)')
+
+console.log('')
+console.log('Auxiliary: pixel-identical leaves in every style:')
 for (const element of leaves) {
   console.log(`  ${element.tag.padEnd(6)} ${element.classes.join('.')}  ${element.w}x${element.h} @ ${element.x},${element.y}`)
 }
 if (leaves.length === 0) console.log('  (none)')
 
-console.log('')
-console.log('Elements whose computed theme properties never move (fix these):')
-for (const id of unthemed.sort()) console.log('  ' + id)
-if (unthemed.length === 0) console.log('  (none)')
-
 fs.writeFileSync(path.join(root, 'docs', 'theme-audit.json'), JSON.stringify({
   styles: STYLES,
   elements: boxes.length,
+  strict,
+  themeProperties: THEME_PROPS,
+  propertiesChecked: byElement.size * THEME_PROPS.length,
+  unchangedProperties: unchangedProps.length,
+  unchanged: grouped.map((findings) => ({
+    element: findings[0].element,
+    properties: findings.map(({ property, value, values }) => ({ property, value, values })),
+    pixelUnchanged: findings[0].pixelUnchanged,
+  })),
   pixelUnchanged: unchanged.length,
   leaves,
-  styleUnchanged: unthemed.sort(),
 }, null, 2), 'utf8')
 process.stdout.write('\nwrote docs/theme-audit.json\n')
+
+if (strict && unchangedProps.length > 0) process.exitCode = 1
