@@ -12,6 +12,7 @@
  *   * observer 只写不读——注入与不注入，修复链的结果完全一致。
  */
 import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 
 import { compileSummary } from 'dil-core'
@@ -747,6 +748,19 @@ function hostContext(options = {}) {
   return ctx
 }
 
+/** Source text of the Host module, read as text so the guard sees every form. */
+function hostSource() {
+  return { file: 'src/host.js', text: readFileSync(new URL('../src/host.js', import.meta.url), 'utf8') }
+}
+
+/** Source text of every module under src/repair/. */
+function repairSources() {
+  const dir = new URL('../src/repair/', import.meta.url)
+  return readdirSync(dir)
+    .filter((name) => name.endsWith('.js'))
+    .map((name) => ({ file: 'src/repair/' + name, text: readFileSync(new URL(name, dir), 'utf8') }))
+}
+
 /** A fake `ctx.llm` that answers with the given text, recording every request. */
 function fakeLlm(answer, calls = []) {
   return {
@@ -822,6 +836,102 @@ test('the whole loop: a turn ends, the model is asked, the fence renders the fix
   assert.equal(record.index, 0)
   assert.deepEqual(record.codes, ['unknown_component'])
   assert.equal(typeof record.durationMs, 'number')
+})
+
+/**
+ * The access gate cordis puts in front of every service property.
+ *
+ * `ReflectService.handler.get` (`@deepseek-ai/cordis`) throws for a property
+ * that is neither a real service nor declared in `inject`, and never returns
+ * `undefined`; `ctx.get(name)` is the probe that answers a plain value. The real
+ * `dil-plugin` is started with `inject = ['tools']`, so this is a plain object
+ * that mimics that gate rather than a mock of our own devising.
+ */
+function cordisGatedContext(options = {}) {
+  const services = { tools: options.tools || { register() {} } }
+  if (options.llm !== undefined) services.llm = options.llm
+  if (options.repairRoute !== undefined) services.repairRoute = options.repairRoute
+  const declared = new Set(['tools'])
+  const ctx = {
+    get(name) { return Object.hasOwn(services, name) ? services[name] : undefined },
+    registered: [],
+    listeners: [],
+  }
+  ctx.tools = services.tools
+  ctx.on = (name, listener) => { ctx.listeners.push({ name, listener }); return () => {} }
+  for (const name of Object.keys(services)) {
+    if (declared.has(name)) continue
+    Object.defineProperty(ctx, name, {
+      get() { throw new Error('cannot get property "' + name + '" without inject') },
+      configurable: true,
+    })
+  }
+  return ctx
+}
+
+test('a cordis access gate does not stop the repair chain: the Host probes instead of reading', async () => {
+  /* The bug this pins: `requestRepair` read `ctx.llm` directly, which cordis
+   * refuses for a service the plugin did not declare in `inject`. The chain is
+   * then dead in every profile, and the comment promising "no llm means no
+   * repair" is a comment describing an exception instead. */
+  const calls = []
+  const ctx = cordisGatedContext({ llm: fakeLlm(FENCE + 'dil\n<statRow/>\n' + FENCE, calls) })
+  const session = { requestContext: () => ({ provider: 'deepseek', model: 'deepseek-chat' }) }
+  const answer = await requestRepair(ctx, 'please fix this', session)
+  assert.equal(answer, FENCE + 'dil\n<statRow/>\n' + FENCE, 'the gated context must still answer')
+  assert.equal(calls.length, 1)
+
+  /* And a profile with no llm at all is still a null, not a throw. */
+  const bare = cordisGatedContext({})
+  assert.equal(await requestRepair(bare, 'hi', undefined), null)
+})
+
+test('a Host started on a gated context still repairs a soft block', async () => {
+  const calls = []
+  const ctx = cordisGatedContext({ llm: fakeLlm(FENCE + 'dil\n<statRow items={[]}/>\n' + FENCE, calls) })
+  const session = {
+    id: 'session-gated',
+    requestContext: () => ({ provider: 'deepseek', model: 'deepseek-chat' }),
+    snapshotEvents: () => [
+      { type: 'assistant/message', data: { turn: 1, message: { content: [{ type: 'text', text: replyOf('<statRoww items={[]}/>') }] } } },
+      { type: 'turn/end', data: { turn: 1 } },
+    ],
+  }
+  applyHost(ctx)
+  await ctx.listeners.find((entry) => entry.name === 'session/event').listener(session, { type: 'turn/end', data: { turn: 1 } })
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  assert.equal(calls.length, 1, 'the repair request never reached the gated ctx.llm')
+  const record = repairObserver.recent(1)[0]
+  assert.equal(record.ok, true)
+})
+
+/* ---- the boundary the hard level runs into ---- */
+
+test('a redeclaration is an evaluation error: the compiler reports nothing, so a reply cannot carry it', () => {
+  /* The measured fact 16.4 rests on. \`inspectReply\` reads compileSummary, which
+   * is the compiler's own diagnostics; a duplicate \`const\` in one fence survives
+   * that pass untouched and only throws when the program is evaluated. The
+   * assertion is here so the gap is a pinned fact rather than a story: if the
+   * compiler ever learns to see it, this test tells the repair chain it can. */
+  const report = inspectReply(replyOf('{@body const n = 1}\n{@body const n = 2}'))
+  assert.equal(report.found, true)
+  assert.deepEqual(report.blocks[0].diagnostics, [], 'the compiler saw a redeclaration it does not report')
+  assert.equal(classifyReport(report).repairs.length, 0, 'with no load error nothing is hard')
+})
+
+test('the Host half never evaluates the code it inspects', () => {
+  /* The tempting shortcut for the hard level is to run the compiled program in
+   * the process that checks it. That would put model-written code in the Host,
+   * outside the page sandbox, in a process that can read files and spawn
+   * programs. The wall is the design, not an accident, so it is pinned here:
+   * neither the Host module nor the repair modules may construct a function
+   * from a string. */
+  const sources = [hostSource(), ...repairSources()]
+  for (const { file, text } of sources) {
+    assert.doesNotMatch(text, /new\s+Function\s*\(/, file + ' constructs a function from source text')
+    assert.doesNotMatch(text, /(^|[^.\w])eval\s*\(/, file + ' evaluates source text')
+    assert.doesNotMatch(text, /node:vm|from 'vm'/, file + ' loads the vm module')
+  }
 })
 
 test('a Host with no event feed keeps the checker and never throws', () => {

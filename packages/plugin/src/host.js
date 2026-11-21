@@ -25,8 +25,13 @@ export const name = 'dil-plugin'
 /**
  * The tool registry is the only service this half needs.
  *
- * `llm` and `sessions` are read optionally by the repair chain: the checker works
- * without them, and a profile that has no model route simply never repairs.
+ * `llm` is deliberately NOT declared here. cordis refuses a property read for a
+ * service a plugin did not declare in `inject` — `cannot get property "llm"
+ * without inject` — and declaring it would gate the whole fiber on a model
+ * route: on a profile with no route the checker, the theme config and the page
+ * registration would all be parked, which is the opposite of the design. The
+ * repair chain is an optional capability, so it probes with `ctx.get(name)`
+ * (see `optionalService`) and degrades to "no repair" instead.
  */
 export const inject = ['tools']
 
@@ -391,6 +396,28 @@ export function reportLine(report) {
  * The repair chain
  * ------------------------------------------------------------------ */
 
+/**
+ * One service, read the way an optional dependency is read on cordis.
+ *
+ * `ctx.llm` throws for a service the plugin did not declare in `inject`, so the
+ * chain cannot read it as a property: the comment promising "no llm means no
+ * repair" would describe an exception instead of a value. `ctx.get(name)` is
+ * cordis's own probe and answers `undefined` when nothing provides the service,
+ * which is exactly the "optional capability" this chain needs. A plain object
+ * context (a test harness, an older host) has no `get`; the guarded property
+ * read keeps that working and still swallows a gate that throws.
+ * @param {object} ctx - host context.
+ * @param {string} name - service name.
+ * @returns {*} the service, or undefined when this host has none.
+ */
+export function optionalService(ctx, name) {
+  if (ctx === undefined || ctx === null) return undefined
+  if (typeof ctx.get === 'function') {
+    try { return ctx.get(name) } catch { return undefined }
+  }
+  try { return ctx[name] } catch { return undefined }
+}
+
 /** The process-wide record of repair attempts, bounded by ./repair/observer.js. */
 export const repairObserver = createRepairObserver()
 
@@ -413,7 +440,7 @@ export const repairObserver = createRepairObserver()
  * @returns {Promise<string|null>} the model's text, or null when it cannot be asked.
  */
 export async function requestRepair(ctx, prompt, session) {
-  const llm = ctx === undefined || ctx === null ? undefined : ctx.llm
+  const llm = optionalService(ctx, 'llm')
   if (llm === undefined || llm === null || typeof llm.prepareCall !== 'function') return null
   const route = repairRouteOf(ctx, session)
   if (route === undefined || route === null) return null
@@ -456,7 +483,7 @@ export function repairRouteOf(ctx, session) {
       }
     }
   }
-  const configured = ctx === undefined || ctx === null ? undefined : ctx.repairRoute
+  const configured = optionalService(ctx, 'repairRoute')
   const route = typeof configured === 'function' ? configured() : configured
   if (route === undefined || route === null) return undefined
   return typeof route.provider === 'string' && typeof route.model === 'string' ? route : undefined

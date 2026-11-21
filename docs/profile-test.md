@@ -1071,16 +1071,20 @@ firstHitSnippet: …（task-23 的任务描述文本，里面讨论的正是 dil
 
 同一批会话文件里 `turn/end` 事件确实存在（3 个），所以不是没等到触发点。请求头里的工具列表有 33 个，`dil_check` 在其中，说明 `apply()` 跑到了 `tools.register`。
 
-### 16.4 断点一：hard 失败在宿主侧根本不可见
+### 16.4 断点一：hard 级在宿主侧架构上不可达
 
-`host.js` 的 `inspectReply` 只调用 `compileSummary`，而编译器的诊断对「重名声明」是空的——重名要到**求值**时才炸，编译期看不出来：
+先记事实，再记判断。
+
+**事实。**`host.js` 的 `inspectReply` 只调用 `compileSummary`，而编译期诊断对「重名声明」是空的——重名要到**求值**时才炸，编译期看不出来：
 
 ```
 compileDil(重名块).diagnostics  ->  []
-new Function(compileDil(重名块).code)  ->  SyntaxError: Identifier 'n' has already been declared
+对 compileDil(重名块).code 求值   ->  SyntaxError: Identifier 'n' has already been declared
 ```
 
-`load_program_failed` 这个 hard 码要靠 `loadErrors` 注入，`planRepair` 的入参里有这一项，但**宿主从来没有传过它**。所以真实链路里：
+（第二行是本轮在**进程外**的取证，`new Function` 只用了一次，用完即弃，仓库未改；它不是给宿主的建议，原因见下。）
+
+`load_program_failed` 这个 hard 码要靠 `loadErrors` 注入，`planRepair` 的入参里有这一项，而宿主从来没有传过它。所以真实链路里：
 
 ```
 classifyReport(report)                     ->  level=none, codes=[], repair=[]
@@ -1088,7 +1092,34 @@ classifyReport(report, {loadErrors: Map})  ->  level=hard, codes=[load_program_f
 planRepair({reply, report})                ->  problems=0, prompt=null
 ```
 
-即 spec 写的第一档「必触发修复」在宿主侧没有任何输入。`loadErrors` 在 `packages/` 里只出现在类型注释和测试外的调用点上，测试目录 grep `loadErrors` **零命中**——这条缺口没有被任何单元测试覆盖。
+`loadErrors` 在 `packages/` 里只出现在类型注释与 `planRepair`/`classifyReport` 的签名上，测试目录 grep `loadErrors` **零命中**。
+
+**判断：这不是「还没接上」，是「按设计接不上」。**
+
+直白的修法是在宿主侧对每个 fence 试求值，把 `SyntaxError` 收成 `Map<index, error>` 再传进 `planRepair`。这条路被仓库的一条硬边界挡住，而那条边界是明文写下的：
+
+| 位置 | 原文 |
+| --- | --- |
+| `packages/core/src/parse/CONTRACTS.md:25` | 「**从不执行模型代码。** 字面量由 `literal.js` 手写读取，属性、表达式与语句一律以源码文本原样保留。这里没有 `eval`、`new Function`、`Function`。」 |
+| `packages/core/src/parse/literal.js:5` | 「read here by hand rather than handed to `new Function`」 |
+| `packages/plugin/src/generated/runner-source.js:7` | 「Model-written programs are evaluated here and never in the page.」 |
+
+`host.js` 与 `repair/` 里 `new Function` **0 处**。全仓库其余 4 处调用点逐处核过，没有一处是 **DSH 宿主**把模型写的代码拿去执行：
+
+| 位置 | 作用 | 执行的代码来自 |
+| --- | --- | --- |
+| `packages/core/src/composite.js:26,138` | `const Instantiate = Function`，加载时把**预置组件**编译成可调用体 | 仓库自带的 `COMPOSITE_SOURCES`（四个内置组件），不是模型输出 |
+| `packages/plugin/src/generated/runner-source.js` | 沙箱 runner 的源码字符串，本身是预生成产物 | 在页面沙箱内求值 |
+| `packages/cli/src/render.js:189` | `evaluateProgram()`，命令行渲染器执行编译产物 | **模型写的代码**，但只在 CLI 本地渲染路径，不在 DSH 宿主链路 |
+| `packages/core/test/composite.test.mjs:34`、`packages/plugin/test/plugin.test.mjs:322` | 断言编译产物是合法函数表达式 | 测试夹具 |
+
+两处需要说明。`composite.js` 的 `instantiate()` 只在 `buildComposites` 里被调用，入参是仓库写死的四个预置组件，与模型写的卡无关。
+
+`cli/render.js` 的 `evaluateProgram()` 确实执行编译产物，但**同样一行 `new Function`，在两个位置的安全含义不同**：CLI 是本机命令行工具，开发者自己决定渲染什么；DSH 宿主接入的是一个模型正在往里写东西的运行环境，被执行的文本可能受提示注入影响。所以这条边界写在「DSH 宿主」这一层，不是「整个仓库」这一层——把两者混为一谈，会得出「仓库无处执行模型代码」的错误结论，也会让「CLI 能做所以宿主也能做」看起来成立。
+
+**结论：hard 级的输入在页面沙箱里产生，宿主既拿不到，也不该为了拿它去打穿那道墙。** 这不是本轮没做，是这条能力在当前架构下不可达；要让它可达，得先有一条从沙箱把「程序加载失败」传回宿主的通道，而那是一条新的设计，不是补一个参数。
+
+因此 spec 写的第一档「必触发修复」，在宿主侧目前没有、也无法在不改架构的前提下得到输入。它应当在 spec 里被标注为依赖沙箱回报，而不是被当作已实现。
 
 ### 16.5 断点二：soft 触发了，取 `ctx.llm` 时抛错
 
@@ -1158,7 +1189,7 @@ requestRepair THREW: cannot get property "llm" without inject
 
 | 要验证的行为 | 结论 | 依据 |
 | --- | --- | --- |
-| hard 触发 | **未证实，且被证伪为不可达** | `planRepair` 无 `loadErrors` 时 `problems=0` |
+| hard 触发 | **未证实；按架构不可达** | `planRepair` 无 `loadErrors` 时 `problems=0`；`loadErrors` 的输入在页面沙箱里，宿主侧补它需要执行模型代码，而这是仓库明文禁止的（16.4） |
 | soft 触发 | **未证实** | 走到了发请求，但 `ctx.llm` 抛错，`request-failed` |
 | weak 不触发 | **未证实** | 页面确实没变化、代理日志也确实没有请求，但同一条链在 soft 上就没能走通，无法把「没变化」归因于 weak 分级 |
 | k=2 上限 | **单元层成立，集成层未执行** | 进程内 4 次不同失败只调用 2 次；宿主里到不了 |
@@ -1166,6 +1197,8 @@ requestRepair THREW: cannot get property "llm" without inject
 | 修复结果填回页面 | **未证实，且有明确断点** | `setRepairRecords` 无调用者 |
 
 「weak 不触发」这一条特别说明：本轮观察到的现象（弱诊断卡正常、无请求、无角标）与规格一致，但**现象一致不等于行为被证实**。要证实它，需要先让 soft 那条链真正跑通，再看 weak 是否安静。本轮没有做到，因为做不到。
+
+六个字段的读法要分清：「未证实」是证据不足，「不可达」是有证据表明按当前设计做不到，「单元层成立」是逻辑对但集成层没跑过。三者混写会让后续修复误判工作量——把不可达当未证实，就会去补一个补不上的参数。
 
 ### 16.9 这一节没有做什么
 
@@ -1178,5 +1211,19 @@ requestRepair THREW: cannot get property "llm" without inject
 
 **其一，观测点要放在行为真正发生的那一层。** 修复调用不产生 Session 事件，会话文件里永远查不到它。这轮之所以能把「没触发」和「触发了但炸了」分开，靠的是把 provider 的 `baseURL` 临时指向本机日志代理——那是唯一能看到这次调用的地方。
 
-**其二，唯一标记要打进真实用户消息。** 按 `HARD1…` 反查会话文件时，第一遍命中了我自己的会话：任务描述里就写着 `HARD1`。第二遍改成搜完整提示句「开头先写 …」并限定 `user/message` 事件，才定位到真正被测的那个会话。搜索词与语料同源的问题在第 15.5 节已经记过一次，这一轮换个形式又出现了一遍。
+**其二，搜索词与语料同源，是这类取证的结构性问题，不是一次性的坑。**
+
+第 15.5 节已经记过一次：搜 `dil_check` 得到 59 次命中，全部来自任务描述本身，没有一次来自工具注册。这一轮**又踩了一遍**，而且换了形状：这次搜的是我自己刚生成的随机标记 `HARD1mwqfsi3l`，看起来已经足够唯一，第一遍扫描仍然先命中了**本 agent 自己的会话**——因为我把标记写进了任务描述和脚本参数，它同时在两条会话里存在。
+
+两次踩坑的共同结构是：**取证者自己写的字，和被测对象产生的字，落在同一个可搜索空间里**。只要取证者的会话与被测会话同仓、同目录、同一套检索范围，任何标记都会同时存在于两边。加长标记、加随机后缀都不解决这个问题，因为取证者必然会把它写下来。
+
+这一轮有效的取法是换判据，不是换标记：
+
+| 判据 | 结果 |
+| --- | --- |
+| 搜裸标记 `HARD1` | 命中 2 个会话，先返回自己那个 |
+| 搜完整提示句并限定 `user/message` 事件 | 命中 1 个，是被测会话 |
+| 排除条件：会话内有 `turn/end` 且 `cwd` 为被测仓库 | 同样只剩被测会话 |
+
+可复用的规则：**定位被测会话时，不要只用一个自造字符串，要用「只有被测对象才会产生的结构」**——这里是一条带完整句式的真实用户消息、加上事件类型限定、加上该会话必须具备的 `turn/end`。标记只用来在候选里做最后确认，不用来缩小候选。
 
