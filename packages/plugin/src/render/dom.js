@@ -23,6 +23,35 @@ import { lookup } from './registry.js'
 /* ---- element construction ---- */
 
 /**
+ * Tags React renders as a single self-closing element.
+ *
+ * React refuses any `children` prop on these — present at all, not merely
+ * non-empty — so `el(ctx, 'input', props, [])` throws error #137 the moment the
+ * card mounts. The list is React's own; the renderer emits only `input` and
+ * `img` today, but a helper that knows the rule should not need teaching twice.
+ */
+const VOID_TAGS = new Set([
+  'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+  'link', 'meta', 'param', 'source', 'track', 'wbr',
+])
+
+/**
+ * Tags that take no child element, only their own value.
+ *
+ * `textarea` is not a void tag, but it trips the same React rule by another
+ * name: a textarea with children is read as `defaultValue`, and a textarea with
+ * both `value` and `defaultValue` throws. Passing an empty children array is
+ * enough to count, so a bound field failed the same way the slider did.
+ */
+const VALUE_TAGS = new Set(['textarea'])
+
+/** Whether a children argument means "this element has no content". */
+function vacant(children) {
+  if (children === undefined || children === null || children === '') return true
+  return Array.isArray(children) && children.length === 0
+}
+
+/**
  * The one element factory this module uses.
  *
  * \`options\` is a prop object with an optional className; the style it carries is
@@ -31,6 +60,12 @@ import { lookup } from './registry.js'
 export function el(ctx, tag, options, children, key) {
   const props = options === undefined || options === null ? {} : options
   const merged = key === undefined ? props : Object.assign({}, props, { key })
+  /* A void element takes no children argument at all: React rejects `[]` the
+   * same way it rejects a string, and an empty array is what a caller who has
+   * nothing to say naturally writes. A value tag is the same trade: its text is
+   * its `value`, never a child. The key still rides in props. */
+  if (VOID_TAGS.has(tag)) return ctx.h(tag, merged)
+  if (VALUE_TAGS.has(tag)) return vacant(children) ? ctx.h(tag, merged) : ctx.h(tag, merged, children)
   const list = Array.isArray(children) ? children : [children]
   return ctx.h(tag, merged, list)
 }
