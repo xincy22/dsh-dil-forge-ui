@@ -83,28 +83,118 @@ export function publishedConfig(config) {
   return { enabled: given.enabled !== false, style }
 }
 
+/** The two fields the settings form asks for, in one place. */
+const CONFIG_FIELDS = [
+  {
+    name: 'enabled',
+    type: 'boolean',
+    default: true,
+    description: 'Render dil fences as cards. Off leaves them as code blocks.',
+  },
+  {
+    name: 'style',
+    type: 'string',
+    values: [...STYLES],
+    default: DEFAULT_STYLE,
+    description: 'The visual language for every card. Global, not per session.',
+  },
+]
+
+/** The config schema as JSON Schema, for the DSH settings form and for readers. */
+export const CONFIG_JSON_SCHEMA = {
+  type: 'object',
+  properties: Object.fromEntries(CONFIG_FIELDS.map((field) => [field.name, field.type === 'string'
+    ? { type: 'string', enum: [...field.values], default: field.default, description: field.description }
+    : { type: field.type, default: field.default, description: field.description }])),
+  additionalProperties: false,
+}
+
+/** One issue in the shape cordis reads: a message, and the path it happened at. */
+function issue(message, path) {
+  return { message, path }
+}
+
 /**
- * The plugin's global configuration.
+ * Validate one entry config against CONFIG_FIELDS.
  *
- * One switch and one style. Neither is per session: a conversation that
- * silently changed language between turns would read as a rendering bug.
+ * The defaults are filled in, so a row that names nothing is the same object as
+ * an unconfigured one; a wrong value produces an issue naming the field instead
+ * of falling back, because a misspelled style that silently became `soft` is
+ * indistinguishable from a style that never shipped.
+ *
+ * Always synchronous - see the `~standard` property below for why that is a
+ * requirement rather than a preference.
+ */
+function validateConfig(value) {
+  if (value === undefined || value === null) value = {}
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    return { issues: [issue('expected an object, got ' + (Array.isArray(value) ? 'an array' : typeof value), [])] }
+  }
+  const known = new Set(CONFIG_FIELDS.map((field) => field.name))
+  const issues = []
+  const out = {}
+  for (const key of Object.keys(value)) {
+    if (!known.has(key)) issues.push(issue('unknown config key "' + key + '"', [key]))
+  }
+  for (const field of CONFIG_FIELDS) {
+    const given = value[field.name]
+    if (given === undefined) {
+      out[field.name] = field.default
+      continue
+    }
+    if (field.type === 'boolean' && typeof given !== 'boolean') {
+      issues.push(issue('expected a boolean for "' + field.name + '", got ' + typeof given, [field.name]))
+      continue
+    }
+    if (field.type === 'string' && typeof given !== 'string') {
+      issues.push(issue('expected a string for "' + field.name + '", got ' + typeof given, [field.name]))
+      continue
+    }
+    if (field.type === 'string' && !field.values.includes(given)) {
+      issues.push(issue('expected one of ' + field.values.join(', ') + ' for "' + field.name + '", got "' + given + '"', [field.name]))
+      continue
+    }
+    out[field.name] = given
+  }
+  return issues.length === 0 ? { value: out } : { issues }
+}
+
+/**
+ * The plugin's global configuration, as a Standard Schema.
+ *
+ * cordis does not read a JSON Schema here. `resolveConfig`
+ * (`@deepseek-ai/cordis@4.1.0` `lib/index.js:244-250`) reaches for one property
+ * and nothing else:
+ *
+ *     if (!runtime.Config) return config
+ *     const result = runtime.Config['~standard'].validate(config)
+ *     if ('then' in result) throw new TypeError('Async config validation is not supported')
+ *     if (result.issues) throw new ValidationError(result.issues)
+ *     else return result.value
+ *
+ * So the property is the contract, `validate` must be synchronous, success is
+ * `{ value }` and failure is `{ issues }` - each issue carrying `message` and a
+ * `path` array, because ValidationError renders it with `path.join('.')`. A plain
+ * JSON Schema object satisfies none of that: `Config['~standard']` was
+ * `undefined`, `validate` threw, and the fiber never activated - `apply` never
+ * ran, so neither the tool nor the page injection registered.
+ *
+ * The fields are declared once, in CONFIG_FIELDS, and the JSON Schema above is
+ * derived from them rather than maintained beside them. One hand-written
+ * validator over two fields beats a schema library dependency: the plugin is
+ * imported by DSH's loader, and every added runtime dependency is one more
+ * specifier that has to resolve there.
  */
 export const Config = {
-  type: 'object',
-  properties: {
-    enabled: {
-      type: 'boolean',
-      default: true,
-      description: 'Render dil fences as cards. Off leaves them as code blocks.',
-    },
-    style: {
-      type: 'string',
-      enum: [...STYLES],
-      default: DEFAULT_STYLE,
-      description: 'The visual language for every card. Global, not per session.',
+  ...CONFIG_JSON_SCHEMA,
+  /** Standard Schema 1.1.0 (`@standard-schema/spec` `dist/index.d.ts:29-56`). */
+  '~standard': {
+    version: 1,
+    vendor: 'dil',
+    validate(value) {
+      return validateConfig(value)
     },
   },
-  additionalProperties: false,
 }
 
 /**
