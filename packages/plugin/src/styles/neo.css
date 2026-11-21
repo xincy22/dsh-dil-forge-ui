@@ -19,6 +19,13 @@
   --dil-tile-bg: #e9ecf2;
   --dil-tile-radius: 16px;
   --dil-tile-shadow: 6px 6px 14px rgb(163 177 198 / 55%), -6px -6px 14px rgb(255 255 255 / 90%);
+  /* On the embossed surface a flat tint reads as a hole, so a quiet badge takes
+   * the surface colour and relies on its ring instead. */
+  --dil-badge-success-soft: #e9ecf2;
+  --dil-badge-warning-soft: #e9ecf2;
+  --dil-badge-danger-soft: #e9ecf2;
+  --dil-badge-info-soft: #e9ecf2;
+  --dil-badge-brand-soft: #e9ecf2;
   --dil-radius-md: 14px;
   /* Two shadows, one per light direction: that pairing is what reads as
    * embossed rather than as a drop shadow. */

@@ -84,6 +84,10 @@
   --dil-badge-danger-soft: #f8e8e5;
   --dil-badge-info: #21647c;
   --dil-badge-info-soft: #e7f2f5;
+  /* The soft badge wash, one pair per tone. Without these the quiet badge kept
+   * one tint across all four designs: the audit found it as the only element
+   * whose computed theme properties never moved. */
+  --dil-badge-brand-soft: #e8effc;
 
   /* Charts: six series colours, calm at full fill and readable at 2px stroke. */
   --dil-chart-1: #2f6feb;

@@ -13,6 +13,11 @@
   --dil-tile-bg: #ffffff;
   --dil-tile-radius: 12px;
   --dil-tile-shadow: 0 0 0 1px var(--dil-border), 0 1px 2px rgb(16 24 40 / 4%);
+  --dil-badge-success-soft: #e8f3ec;
+  --dil-badge-warning-soft: #ffefc7;
+  --dil-badge-danger-soft: #f8e8e5;
+  --dil-badge-info-soft: #e7f2f5;
+  --dil-badge-brand-soft: #e8effc;
 }
 
 .dil-el[data-dil-style="lively"] .dil-card,

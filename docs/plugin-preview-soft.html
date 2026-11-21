@@ -88,6 +88,10 @@
   --dil-badge-danger-soft: #f8e8e5;
   --dil-badge-info: #21647c;
   --dil-badge-info-soft: #e7f2f5;
+  /* The soft badge wash, one pair per tone. Without these the quiet badge kept
+   * one tint across all four designs: the audit found it as the only element
+   * whose computed theme properties never moved. */
+  --dil-badge-brand-soft: #e8effc;
 
   /* Charts: six series colours, calm at full fill and readable at 2px stroke. */
   --dil-chart-1: #2f6feb;
@@ -2089,6 +2093,11 @@ hr.dil-divider {
   --dil-tile-bg: #ffffff;
   --dil-tile-radius: 12px;
   --dil-tile-shadow: 0 0 0 1px var(--dil-border), 0 1px 2px rgb(16 24 40 / 4%);
+  --dil-badge-success-soft: #e8f3ec;
+  --dil-badge-warning-soft: #ffefc7;
+  --dil-badge-danger-soft: #f8e8e5;
+  --dil-badge-info-soft: #e7f2f5;
+  --dil-badge-brand-soft: #e8effc;
 }
 /* DIL style override: neo
  *
@@ -2111,6 +2120,13 @@ hr.dil-divider {
   --dil-tile-bg: #e9ecf2;
   --dil-tile-radius: 16px;
   --dil-tile-shadow: 6px 6px 14px rgb(163 177 198 / 55%), -6px -6px 14px rgb(255 255 255 / 90%);
+  /* On the embossed surface a flat tint reads as a hole, so a quiet badge takes
+   * the surface colour and relies on its ring instead. */
+  --dil-badge-success-soft: #e9ecf2;
+  --dil-badge-warning-soft: #e9ecf2;
+  --dil-badge-danger-soft: #e9ecf2;
+  --dil-badge-info-soft: #e9ecf2;
+  --dil-badge-brand-soft: #e9ecf2;
   --dil-radius-md: 14px;
   /* Two shadows, one per light direction: that pairing is what reads as
    * embossed rather than as a drop shadow. */
@@ -2143,6 +2159,12 @@ hr.dil-divider {
   --dil-tile-bg: rgb(255 255 255 / 55%);
   --dil-tile-radius: 14px;
   --dil-tile-shadow: inset 0 0 0 1px rgb(255 255 255 / 62%);
+  /* Glass badges are translucent slices of the same pane. */
+  --dil-badge-success-soft: rgb(120 232 210 / 22%);
+  --dil-badge-warning-soft: rgb(255 214 120 / 26%);
+  --dil-badge-danger-soft: rgb(255 150 150 / 24%);
+  --dil-badge-info-soft: rgb(140 200 255 / 24%);
+  --dil-badge-brand-soft: rgb(160 180 255 / 24%);
   --dil-radius-md: 12px;
   --dil-shadow: 0 20px 48px -20px rgb(24 42 88 / 26%), inset 0 0 0 1px rgb(255 255 255 / 60%);
   --dil-surface: rgb(255 255 255 / 48%);
@@ -2171,6 +2193,11 @@ hr.dil-divider {
   --dil-tile-bg: #ffffff;
   --dil-tile-radius: 12px;
   --dil-tile-shadow: 0 0 0 1px var(--dil-border), 0 1px 2px rgb(16 24 40 / 4%);
+  --dil-badge-success-soft: #e8f3ec;
+  --dil-badge-warning-soft: #ffefc7;
+  --dil-badge-danger-soft: #f8e8e5;
+  --dil-badge-info-soft: #e7f2f5;
+  --dil-badge-brand-soft: #e8effc;
 }
 
 .dil-el[data-dil-style="lively"] .dil-card,
