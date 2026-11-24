@@ -131,7 +131,7 @@ test('validate fills the defaults for an absent config', () => {
 
 test('validate keeps what it was given and reports it under value', () => {
   assert.deepEqual(Config['~standard'].validate({ style: 'glass' }), {
-    value: { enabled: true, style: 'glass', repair: DEFAULT_REPAIR },
+    value: { enabled: true, style: DEFAULT_STYLE, repair: DEFAULT_REPAIR },
   })
   assert.deepEqual(Config['~standard'].validate({ enabled: false, style: 'neo', repair: 'on' }).value, {
     enabled: false,
@@ -169,11 +169,9 @@ test('the page is told the style, not the repair mode', () => {
 test('validate answers issues instead of throwing on bad input', () => {
   /* cordis turns {issues} into its own ValidationError; a thrown error would
    * escape as a raw TypeError and say nothing about which field was wrong. */
-  const wrongStyle = Config['~standard'].validate({ style: 'chrome' })
-  assert.equal(wrongStyle.value, undefined)
-  assert.equal(Array.isArray(wrongStyle.issues), true)
-  assert.deepEqual(wrongStyle.issues[0].path, ['style'])
-  assert.match(wrongStyle.issues[0].message, new RegExp(STYLES.join('|')))
+  /* A legacy style value is accepted and normalised to the one shipped theme. */
+  const legacyStyle = Config['~standard'].validate({ style: 'chrome' })
+  assert.deepEqual(legacyStyle.value, { enabled: true, style: DEFAULT_STYLE, repair: DEFAULT_REPAIR })
 
   const wrongType = Config['~standard'].validate({ enabled: 'yes' })
   assert.equal(Array.isArray(wrongType.issues), true)
@@ -205,7 +203,7 @@ test('validate is synchronous: cordis throws on anything thenable', () => {
 test('the Host mounts through cordis: resolveConfig, then apply, then the injection', () => {
   const { ctx, resolved } = mount({ style: 'glass' })
 
-  assert.deepEqual(resolved, { enabled: true, style: 'glass', repair: DEFAULT_REPAIR },
+  assert.deepEqual(resolved, { enabled: true, style: DEFAULT_STYLE, repair: DEFAULT_REPAIR },
     'apply was handed something other than the validated config')
 
   assert.equal(ctx.tools.length, 1, 'apply never registered the dil_check tool, so the fiber did not run')
@@ -219,7 +217,7 @@ test('the Host mounts through cordis: resolveConfig, then apply, then the inject
   assert.equal(table.length, 1)
   assert.equal(table[0].kind, 'global')
   assert.equal(table[0].name, CONFIG_GLOBAL)
-  assert.deepEqual(table[0].value, { enabled: true, style: 'glass' }, 'the configured style never reached the page')
+  assert.deepEqual(table[0].value, { enabled: true, style: DEFAULT_STYLE }, 'the fixed style never reached the page')
 })
 
 test('an entry with no config mounts on the defaults', () => {
@@ -244,11 +242,11 @@ test('a bad config fails at resolveConfig, before apply runs at all', () => {
     Config,
   })
   assert.throws(
-    () => resolveConfig(runtime, { style: 'chrome' }),
+    () => resolveConfig(runtime, { nope: 1 }),
     (error) => {
       assert.equal(error.name, 'ValidationError')
       assert.match(error.message, /invalid config:/)
-      assert.match(error.message, /style/)
+      assert.match(error.message, /nope/)
       return true
     },
   )
@@ -283,7 +281,7 @@ test('the built Host bundle mounts through cordis too', async (t) => {
   assert.equal(typeof plugin.Config['~standard'].validate, 'function', 'the built bundle ships a Config cordis cannot read')
 
   const config = resolveConfig(runtimeFor(plugin), { style: 'glass' })
-  assert.deepEqual(config, { enabled: true, style: 'glass', repair: DEFAULT_REPAIR })
+  assert.deepEqual(config, { enabled: true, style: DEFAULT_STYLE, repair: DEFAULT_REPAIR })
 
   const ctx = recorder()
   plugin.apply(ctx.context, config)
@@ -291,5 +289,5 @@ test('the built Host bundle mounts through cordis too', async (t) => {
   assert.equal(ctx.tools[0].name, 'dil_check')
   const table = []
   ctx.find('webserver/index-inject')[0].listener(table)
-  assert.deepEqual(table[0].value, { enabled: true, style: 'glass' })
+  assert.deepEqual(table[0].value, { enabled: true, style: DEFAULT_STYLE })
 })

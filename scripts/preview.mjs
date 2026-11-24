@@ -26,16 +26,19 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import katex from 'katex'
 
 import { compileDil } from '../packages/core/src/emit/index.js'
-import { decodeBatch, renderBatch } from '../packages/plugin/src/render/index.js'
+import { decodeBatch, renderBatch } from '../packages/core/src/render/index.js'
+import { themeCss } from '../packages/core/src/theme/index.js'
 
 const root = path.resolve(import.meta.dirname, '..')
+const TEMP_DIR = path.join(os.tmpdir(), 'dil-preview-neo')
+fs.mkdirSync(TEMP_DIR, { recursive: true })
 /* Command line: the document and the output stem, so a new sample needs no code
  * change. Defaults keep the card preview working. */
 const argv = process.argv.slice(2)
 const sourceArg = argv[0] === undefined ? 'demo.dil' : argv[0]
 const stemArg = argv[1] === undefined ? 'plugin-preview' : argv[1]
 const source = path.join(root, 'docs', sourceArg)
-const out = path.join(root, 'docs', stemArg + '.png')
+const out = path.join(TEMP_DIR, stemArg + '-light.png')
 
 /**
  * The same design layer the plugin and the CLI use, inlined rather than fetched.
@@ -43,10 +46,7 @@ const out = path.join(root, 'docs', stemArg + '.png')
  * Every sheet the plugin's `styles.js` joins is read here too: a preview that
  * skipped one would show a card the chat does not produce.
  */
-const THEME_DIR = path.join(root, 'packages', 'plugin', 'src')
-const themeCss = ['theme.css', 'styles/soft.css', 'styles/neo.css', 'styles/glass.css', 'styles/lively.css']
-  .map((sheet) => fs.readFileSync(path.join(THEME_DIR, sheet), 'utf8'))
-  .join('\n')
+const THEME_CSS = themeCss()
 
 /** The runner text, unwrapped from its generated module. */
 const generated = fs.readFileSync(path.join(root, 'packages/plugin/src/generated/runner-source.js'), 'utf8')
@@ -121,20 +121,20 @@ const body = renderToStaticMarkup(React.createElement(React.Fragment, null, pain
 const katexCss = fs.readFileSync(path.join(root, 'node_modules', 'katex', 'dist', 'katex.min.css'), 'utf8')
 const stats = compiled.stats
 
-/* One page per style, so the four can be compared side by side. */
-const STYLES = ['soft', 'neo', 'glass', 'lively']
+/* Two pages of the one theme: a light board and its dark derivation. */
+const VARIANTS = ['light', 'dark']
 
 /**
  * Render one page for one style.
- * @param {string} style - one of STYLES.
+ * @param {string} variant - light or dark.
  * @returns the document text.
  */
-function pageFor(style) {
+function pageFor(variant) {
 const html = `<!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><title>DIL plugin preview</title>
 <style>
 /* The renderer's own design layer: tokens, components, dark scheme. */
-${themeCss}
+${THEME_CSS}
 /* KaTeX ships its rules in one stylesheet; it comes after the theme so a
    formula keeps its own metrics. */
 ${katexCss}
@@ -149,7 +149,7 @@ ${katexCss}
   .card { display: flex; flex-direction: column; gap: var(--dil-space-group); padding: 24px; border-radius: 14px; background: var(--dil-canvas); box-shadow: var(--dil-shadow); }
   .katex-host { display: inline-block; }
   .katex-host.is-block { display: block; margin: 8px 0; }
-</style></head><body class="dil-el dil-fence dil-style-${style}" data-dil-style="${style}">
+</style></head><body class="dil-el dil-fence${variant === 'dark' ? ' dil-dark' : ''}" data-dil-style="neo">
 <div class="shell">
   <div class="meta"><span>nodes ${stats.nodes}</span><span>constants ${stats.constants}</span><span>statements ${stats.statements}</span><span>math ${stats.math}</span><span>diagnostics ${compiled.diagnostics.length}</span></div>
   <div class="card">${body}</div>
@@ -158,9 +158,9 @@ ${katexCss}
 return html
 }
 
-const pages = STYLES.map((style) => {
-  const page = path.join(root, 'docs', `${stemArg}-${style}.html`)
-  fs.writeFileSync(page, pageFor(style), 'utf8')
+const pages = VARIANTS.map((variant) => {
+  const page = path.join(TEMP_DIR, `${stemArg}-${variant}.html`)
+  fs.writeFileSync(page, pageFor(variant), 'utf8')
   return page
 })
 const page = pages[0]
@@ -280,12 +280,11 @@ async function capture(url, file) {
   }
 }
 
-/* One picture per style. The first is also written to the plain name, so the
- * README points at a stable file. */
+/* One picture per scheme, both written under the system Temp directory. */
 for (const [index, pagePath] of pages.entries()) {
-  const style = STYLES[index]
-  const shot = index === 0 ? out : path.join(root, 'docs', `${stemArg}-${style}.png`)
+  const variant = VARIANTS[index]
+  const shot = path.join(TEMP_DIR, `${stemArg}-${variant}.png`)
   const height = await capture('file:///' + pagePath.replace(/\\/g, '/'), shot)
   const bytes = fs.statSync(shot).size
-  process.stdout.write('wrote ' + path.relative(root, shot) + ' (' + WIDTH + 'x' + height + ', ' + bytes + ' bytes)\n')
+  process.stdout.write('wrote ' + shot + ' (' + WIDTH + 'x' + height + ', ' + bytes + ' bytes)\n')
 }

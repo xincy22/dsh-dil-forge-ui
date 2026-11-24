@@ -1,0 +1,22 @@
+# 工艺闭环 · 语义色重构场景
+
+用同一组真实内容测试四种语义色承载方式：一条警示说明与三个活动节点。
+
+<card title="执行编排与状态" padding={4} gap={3}>
+  <callout tone="warn" title="待人工确认" icon="alert-triangle">
+    批次 W-2283 的腔压漂移超出控制线，建议先复核再放行。
+  </callout>
+  <board direction="right" spacing={80} height={230} bordered fit>
+    <node id="sense" title="传感器采集" icon="activity" accent tone="brand" width={190}>
+      <text size="sm">腔压 / 温度 / 流量</text>
+    </node>
+    <node id="model" title="漂移预测" icon="sparkle" accent tone="info" width={190}>
+      <text size="sm">SPC + 趋势模型</text>
+    </node>
+    <node id="action" title="工艺回调" icon="settings" accent tone="success" width={190}>
+      <text size="sm">生成参数建议</text>
+    </node>
+    <edge from="sense" to="model" label="实时流" arrow="end"/>
+    <edge from="model" to="action" label="建议" arrow="end"/>
+  </board>
+</card>

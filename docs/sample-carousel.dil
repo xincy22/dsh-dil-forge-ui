@@ -1,0 +1,10 @@
+# 横向轮播
+
+横向滑动的工艺资产图鉴，卡片内容由文档提供，不加载图片资源。
+
+<carousel label="工艺资产图鉴" items={[
+  {title:"刻蚀腔室", body:"压力与端点联动模型", caption:"ES-04", tone:"brand"},
+  {title:"薄膜沉积", body:"厚度均匀性观察", caption:"VD-12", tone:"success"},
+  {title:"量测站点", body:"关键尺寸抽检", caption:"MT-07", tone:"info"},
+  {title:"清洗单元", body:"颗粒计数趋势", caption:"CL-02", tone:"warn"}
+]}/>

@@ -22,10 +22,10 @@ import test from 'node:test'
 import { compileDil } from 'dil-core'
 import { installWorkerGlobals } from './worker-harness.mjs'
 import { createSandbox } from '../src/sandbox.js'
-import { decodeBatch, renderBatch } from '../src/render/index.js'
+import { decodeBatch, renderBatch } from 'dil-core/render'
 import {
   WEAK_CODES, isWeak, weakProblems, locateProblems, diagnosticsBadge,
-} from '../src/render/diagnostics.js'
+} from 'dil-core/render/diagnostics.js'
 
 const H = (type, props, ...children) => ({ type, props: props === null || props === undefined ? {} : props, children })
 
@@ -192,7 +192,7 @@ test('the renderer returns the located problems for the fence layer', async () =
 
 /* ---- the sheet and the style files ---- */
 
-const source = new URL('../src/', import.meta.url)
+const source = new URL('../../core/src/theme/', import.meta.url)
 /* One token per row of the badge, so a style that forgets one is caught here
  * rather than after a screenshot. */
 const DIAG_TOKENS = [
@@ -201,15 +201,14 @@ const DIAG_TOKENS = [
   '--dil-diag-panel-shadow', '--dil-diag-panel-radius', '--dil-diag-title-ink',
   '--dil-diag-note-ink', '--dil-diag-rule', '--dil-diag-blur',
 ]
-const baseCss = async () => readFile(new URL('theme.css', source), 'utf8')
-const styleCss = async (name) => readFile(new URL('styles/' + name + '.css', source), 'utf8')
+const baseCss = async () => readFile(new URL('structure.css', source), 'utf8')
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 
-test('theme.css defines every class the badge emits', async () => {
+test('structure.css defines every class the badge emits', async () => {
   const css = new Set([...stripComments(await baseCss()).matchAll(/\.([a-z][a-z0-9-]*)/g)].map((m) => m[1]))
   const emitted = new Set(textOfBadgeClasses())
   const missing = [...emitted].filter((name) => !css.has(name))
-  assert.deepEqual(missing, [], 'theme.css does not define: ' + missing.join(', '))
+  assert.deepEqual(missing, [], 'structure.css does not define: ' + missing.join(', '))
 })
 
 /** The class names diagnostics.js emits, read from its own source. */
@@ -219,49 +218,34 @@ function textOfBadgeClasses() {
   return names
 }
 
-test('theme.css declares each diag token before any style overrides it', async () => {
+test('structure.css declares each diag token before the material layer', async () => {
   const css = stripComments(await baseCss())
   const declared = new Set([...css.matchAll(/(--dil-diag-[a-z-]+)\s*:/g)].map((m) => m[1]))
   for (const name of [...declared]) assert.ok(name.startsWith('--dil-diag-'))
   assert.ok(declared.size >= 10, 'the badge token set shrank')
   for (const required of ['--dil-diag-bg', '--dil-diag-ink', '--dil-diag-shadow', '--dil-diag-radius',
     '--dil-diag-panel-bg', '--dil-diag-panel-ink', '--dil-diag-panel-shadow', '--dil-diag-rule']) {
-    assert.ok(declared.has(required), required + ' is not declared in theme.css')
+    assert.ok(declared.has(required), required + ' is not declared in structure.css')
   }
 })
 
-test('each of the four styles defines every diag token in both schemes', async () => {
-  for (const style of ['soft', 'neo', 'glass', 'lively']) {
-    const css = stripComments(await styleCss(style))
+test('the one theme declares each diag token in both schemes', async () => {
+  const { theme } = await import('dil-core/theme')
+  for (const scheme of ['light', 'dark']) {
     for (const token of DIAG_TOKENS) {
-      // The blur is the glass material's own; the other four inherit "none".
-      const expected = token === '--dil-diag-blur' && style !== 'glass' ? 0 : 2
-      const uses = [...css.matchAll(new RegExp(token + '\\s*:', 'g'))]
-      assert.equal(uses.length, expected, style + ' declares ' + token + ' ' + uses.length + ' time(s)')
+      const value = theme.tokens[scheme][token]
+      assert.equal(typeof value, 'string', scheme + ' is missing ' + token)
+      assert.notEqual(value, '', scheme + ' has an empty ' + token)
     }
   }
+  assert.match(theme.tokens.light['--dil-diag-shadow'], /^inset 0 0 0 1px /)
+  assert.match(theme.tokens.dark['--dil-diag-shadow'], /^inset 0 0 0 1px /)
 })
 
-test('every style moves the four tokens the audit compares', async () => {
-  // The audit walks computed styles property by property; a property whose
-  // value is identical in all four styles is reported as unthemed. These are
-  // the four that decide the badge's look, so all four must differ.
-  const TOKENS = ['--dil-diag-bg', '--dil-diag-ink', '--dil-diag-shadow', '--dil-diag-radius']
-  const seen = new Map()
-  for (const style of ['soft', 'neo', 'glass', 'lively']) {
-    const css = stripComments(await styleCss(style))
-    const values = {}
-    for (const token of TOKENS) {
-      const match = new RegExp(token + '\\s*:\\s*([^;]+);').exec(css)
-      assert.ok(match, style + ' does not define ' + token)
-      values[token] = match[1].trim()
-    }
-    seen.set(style, values)
-  }
-  for (const token of TOKENS) {
-    const distinct = new Set([...seen.values()].map((values) => values[token]))
-    assert.equal(distinct.size, 4, token + ' is shared by two styles: ' + [...distinct].join(' | '))
-  }
+test('the diag mark is flat while the panel keeps the sculpted pair', async () => {
+  const { theme } = await import('dil-core/theme')
+  assert.equal((theme.tokens.light['--dil-diag-shadow'].match(/inset/g) || []).length, 1)
+  assert.equal(theme.tokens.light['--dil-diag-panel-shadow'], 'var(--dil-elevation-overlay)')
 })
 
 test('no colour literal reaches the badge markup', () => {

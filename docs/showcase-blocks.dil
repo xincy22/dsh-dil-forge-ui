@@ -1,0 +1,32 @@
+# 工艺知识库 · 发布说明
+
+这一页是工艺团队内部的知识条目：外层卡片承载内容，内凹分组面板收纳参数，结论用 callout 突出，评审意见用引用块记录。
+
+<card title="刻蚀工序 · 版本 v2.4" padding={4} gap={3}>
+  <text tone="muted">适用机台：Etcher-A / Etcher-B。发布人：工艺工程组。</text>
+  <box padding={3} gap={2} radius="lg" background="layer-2">
+    <row justify="between" align="center">
+      <text weight="semibold">参数快照</text>
+      <badge tone="info" variant="soft">已评审</badge>
+    </row>
+    <kv items={[
+      {label:"腔压", value:"45 mTorr"},
+      {label:"气体配比", value:"CF4 / O2 = 8 : 2"},
+      {label:"终点", value:"98.2%"}
+    ]} columns={2}/>
+    <caption tone="muted">参数区是下沉面，与外层凸起卡片形成两级材质。</caption>
+  </box>
+  <callout tone="success" title="发布结论">
+    新配方在 128 片验证中把平均良率从 96.0% 提升到 97.8%。
+  </callout>
+</card>
+
+> 评审意见：先复核 W-2283 的腔压漂移，再决定是否全量放行；自动回调在人工确认前保持关闭。
+
+<card title="回滚条件" padding={4} gap={2}>
+  <list>
+    <item>连续两批良率低于 96.5%</item>
+    <item>腔压漂移超过 2.5σ</item>
+    <item>终点检测超时 3 次</item>
+  </list>
+</card>

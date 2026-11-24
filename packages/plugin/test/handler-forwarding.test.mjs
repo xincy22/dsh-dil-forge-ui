@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { decodeBatch, renderBatch } from '../src/render/index.js'
+import { decodeBatch, renderBatch } from 'dil-core/render'
 
 const H = (type, props, ...children) => ({ type, props: props === null || props === undefined ? {} : props, children })
 

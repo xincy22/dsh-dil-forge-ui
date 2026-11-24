@@ -14,7 +14,11 @@
     "./ops": "./src/ops.js",
     "./worker": "./src/worker.js",
     "./scan": "./src/scan.js",
-    "./layout": "./src/layout.js"
+    "./layout": "./src/layout.js",
+    "./render": "./src/render/index.js",
+    "./theme": "./src/theme/index.js",
+    "./render/*": "./src/render/*",
+    "./theme/*": "./src/theme/*"
   },
   "files": [
     "src",

@@ -12,8 +12,8 @@ import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { collectFences, inspectReply, apply as applyHost, latestReply, reportLine } from '../src/host.js'
-import { decodeBatch, renderBatch, componentNames } from '../src/render/index.js'
+import { collectFences, inspectReply, apply as applyHost, latestReply, reportLine, DEFAULT_STYLE } from '../src/host.js'
+import { decodeBatch, renderBatch, componentNames } from 'dil-core/render'
 import { compileDil } from 'dil-core'
 import { installWorkerGlobals } from './worker-harness.mjs'
 import { createSandbox } from '../src/sandbox.js'
@@ -84,7 +84,7 @@ async function loadClient() {
  * ones, imported once here so the factory sees the same compiler the tests do. */
 const awaitlessCore = await import('dil-core')
 const awaitlessRuntime = await import('dil-core/runtime')
-const awaitlessRender = await import('../src/render/index.js')
+const awaitlessRender = await import('dil-core/render')
 
 /** Compile one document and run it in the sandboxed runner; returns its batch. */
 async function runProgram(source) {
@@ -251,7 +251,7 @@ test('the Host publishes the configured style on the index-injection table', () 
     tools: { register() {} },
     on(name, listener) { listeners.push({ name, listener }); return () => {} },
   }
-  applyHost(ctx, { style: 'glass' })
+  applyHost(ctx, { style: DEFAULT_STYLE })
   const inject = listeners.find((entry) => entry.name === 'webserver/index-inject')
   assert.ok(inject, 'the Host never asked to inject anything into the page')
   const table = []
@@ -259,7 +259,7 @@ test('the Host publishes the configured style on the index-injection table', () 
   assert.equal(table.length, 1)
   assert.equal(table[0].kind, 'global')
   assert.equal(table[0].name, '__DIL_PLUGIN_CONFIG__')
-  assert.deepEqual(table[0].value, { enabled: true, style: 'glass' })
+  assert.deepEqual(table[0].value, { enabled: true, style: DEFAULT_STYLE })
 })
 
 test('an unconfigured or unknown style is published as the default, never as itself', () => {
@@ -273,11 +273,11 @@ test('an unconfigured or unknown style is published as the default, never as its
     listeners.find((entry) => entry.name === 'webserver/index-inject').listener(table)
     return table
   }
-  assert.deepEqual(tableFor(undefined)[0].value, { enabled: true, style: 'soft' })
-  assert.deepEqual(tableFor({})[0].value, { enabled: true, style: 'soft' })
+  assert.deepEqual(tableFor(undefined)[0].value, { enabled: true, style: DEFAULT_STYLE })
+  assert.deepEqual(tableFor({})[0].value, { enabled: true, style: DEFAULT_STYLE })
   /* A name this build does not ship is a Host/page disagreement, not a style:
    * publishing it would leave every card with no matching rules. */
-  assert.deepEqual(tableFor({ style: 'chrome' })[0].value, { enabled: true, style: 'soft' })
+  assert.deepEqual(tableFor({ style: 'chrome' })[0].value, { enabled: true, style: DEFAULT_STYLE })
   assert.deepEqual(tableFor({ enabled: false, style: 'neo' })[0].value, { enabled: false, style: 'neo' })
 })
 

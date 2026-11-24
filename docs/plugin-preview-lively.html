@@ -91,8 +91,8 @@
 
   /* Text on a saturated fill, and the pressed shade of each status colour. */
   --dil-on-status: #ffffff;
-  --dil-brand-pressed: color-mix(in srgb, var(--dil-brand) 88%, #000);
-  --dil-danger-pressed: color-mix(in srgb, var(--dil-danger) 88%, #000);
+  --dil-brand-pressed: color-mix(in srgb, var(--dil-badge-brand) 88%, var(--dil-text-primary));
+  --dil-danger-pressed: color-mix(in srgb, var(--dil-badge-danger) 88%, var(--dil-text-primary));
 
   /* Spacing: one 4px grid, tight < inner < group < section. */
   --dil-space-tight: 4px;
@@ -156,10 +156,10 @@
   --dil-tile-radius: var(--dil-radius-md);
   --dil-tile-shadow: var(--dil-elevation-raised);
   --dil-track: var(--dil-surface-sunken);
-  --dil-track-fill: var(--dil-brand);
+  --dil-track-fill: var(--dil-badge-brand);
   --dil-thumb-border: var(--dil-canvas);
   --dil-thumb: var(--dil-text-primary);
-  --dil-thumb-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+  --dil-thumb-shadow: var(--dil-elevation-raised);
   --dil-badge-success-wash: var(--dil-badge-success-soft);
   --dil-badge-warning-wash: var(--dil-badge-warning-soft);
   --dil-badge-danger-wash: var(--dil-badge-danger-soft);
@@ -171,19 +171,19 @@
   --dil-page: var(--dil-surface-page);
   --dil-canvas: var(--dil-surface-default);
   --dil-ink: var(--dil-text-primary);
-  --dil-ink-hover: var(--dil-ink-hover-base);
-  --dil-on-ink: var(--dil-on-ink-base);
+  --dil-ink-hover: var(--dil-text-secondary);
+  --dil-on-ink: var(--dil-text-on-status);
   --dil-muted: var(--dil-text-secondary);
   --dil-faint: var(--dil-text-faint);
-  --dil-hover: var(--dil-hover-base);
-  --dil-pressed: var(--dil-pressed-base);
+  --dil-hover: var(--dil-surface-sunken);
+  --dil-pressed: var(--dil-surface-overlay);
   --dil-surface: var(--dil-surface-default);
   --dil-surface-strong: var(--dil-surface-sunken);
   --dil-surface-layer-2: var(--dil-surface-sunken);
   --dil-border: var(--dil-border-subtle);
   --dil-focus: var(--dil-focus-ring);
   --dil-shadow: var(--dil-elevation-card);
-  --dil-shadow-sm: 0 1px 2px var(--dil-shadow-sm-color);
+  --dil-shadow-sm: var(--dil-elevation-raised);
   --dil-ring: var(--dil-elevation-raised);
 }
 
@@ -282,7 +282,7 @@ body[data-dil-scheme="dark"] .dil-el {
 
 /* Text selection stays readable on both schemes. */
 .dil-el ::selection {
-  background: var(--dil-brand-soft);
+  background: var(--dil-badge-brand-wash);
   color: var(--dil-ink);
 }
 
@@ -438,7 +438,7 @@ hr.dil-divider {
   font-weight: var(--dil-weight-medium);
   cursor: pointer;
   list-style: none;
-  border-radius: var(--dil-radius-sm);
+  border-radius: var(--dil-tile-radius);
 }
 
 .dil-reveal-summary::-webkit-details-marker { display: none; }
@@ -507,7 +507,7 @@ hr.dil-divider {
 
 .dil-code {
   padding: 1px 5px;
-  border-radius: var(--dil-radius-sm);
+  border-radius: var(--dil-tile-radius);
   background: var(--dil-surface);
   font-family: var(--dil-mono);
   font-size: 0.9em;
@@ -534,7 +534,7 @@ hr.dil-divider {
   padding: 1px 6px;
   border: 1px solid var(--dil-border);
   border-bottom-color: var(--dil-border-strong);
-  border-radius: var(--dil-radius-sm);
+  border-radius: var(--dil-tile-radius);
   background: var(--dil-canvas);
   font-family: var(--dil-mono);
   font-size: var(--dil-size-xs);
@@ -702,7 +702,7 @@ hr.dil-divider {
   left: 0;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: var(--dil-edge-color, var(--dil-info));
+  background: var(--dil-edge-color, var(--dil-badge-info));
 }
 
 .dil-callout-title {
@@ -723,7 +723,7 @@ hr.dil-divider {
   margin-right: 6px;
   font-size: var(--dil-size-md);
   line-height: 1;
-  color: var(--dil-edge-color, var(--dil-info));
+  color: var(--dil-edge-color, var(--dil-badge-info));
 }
 
 /* Surfaces a program can ask for. */
@@ -740,55 +740,55 @@ hr.dil-divider {
   border-radius: var(--dil-panel-radius, inherit);
   box-shadow: var(--dil-elevation-sunken, none);
 }
-.dil-surface-layer-3 { background: var(--dil-surface-strong); }
-.dil-surface-overlay { background: var(--dil-surface-strong); }
+.dil-surface-layer-3 { background: var(--dil-surface-overlay); }
+.dil-surface-overlay { background: var(--dil-surface-overlay); }
 
 /* Tone text colours. */
 .dil-tone-neutral { color: var(--dil-ink); }
 .dil-tone-muted { color: var(--dil-muted); }
-.dil-tone-brand { color: var(--dil-brand); }
-.dil-tone-success { color: var(--dil-success); }
-.dil-tone-warn { color: var(--dil-warning); }
-.dil-tone-error { color: var(--dil-danger); }
-.dil-tone-info { color: var(--dil-info); }
+.dil-tone-brand { color: var(--dil-badge-brand); }
+.dil-tone-success { color: var(--dil-badge-success); }
+.dil-tone-warn { color: var(--dil-badge-warning); }
+.dil-tone-error { color: var(--dil-badge-danger); }
+.dil-tone-info { color: var(--dil-badge-info); }
 
 /* Tone fills: progress bars, step chips, timeline dots. */
 .dil-fill-neutral { background: var(--dil-ink); }
 .dil-fill-muted { background: var(--dil-faint); }
-.dil-fill-brand { background: var(--dil-brand); }
-.dil-fill-success { background: var(--dil-success); }
-.dil-fill-warn { background: var(--dil-warning); }
-.dil-fill-error { background: var(--dil-danger); }
-.dil-fill-info { background: var(--dil-info); }
+.dil-fill-brand { background: var(--dil-badge-brand); }
+.dil-fill-success { background: var(--dil-badge-success); }
+.dil-fill-warn { background: var(--dil-badge-warning); }
+.dil-fill-error { background: var(--dil-badge-danger); }
+.dil-fill-info { background: var(--dil-badge-info); }
 
 /* Tone rules: the 3px leading edge of a callout or a toned card. */
 .dil-edge-neutral { --dil-edge-color: var(--dil-ink); }
 .dil-edge-muted { --dil-edge-color: var(--dil-faint); }
-.dil-edge-brand { --dil-edge-color: var(--dil-brand); }
-.dil-edge-success { --dil-edge-color: var(--dil-success); }
-.dil-edge-warn { --dil-edge-color: var(--dil-warning); }
-.dil-edge-error { --dil-edge-color: var(--dil-danger); }
-.dil-edge-info { --dil-edge-color: var(--dil-info); }
+.dil-edge-brand { --dil-edge-color: var(--dil-badge-brand); }
+.dil-edge-success { --dil-edge-color: var(--dil-badge-success); }
+.dil-edge-warn { --dil-edge-color: var(--dil-badge-warning); }
+.dil-edge-error { --dil-edge-color: var(--dil-badge-danger); }
+.dil-edge-info { --dil-edge-color: var(--dil-badge-info); }
 
 /* Area fills under a sparkline: the same tone at a wash, so a line still reads
  * as the foreground and the fill never competes with it. */
 .dil-area-fill { stroke: none; opacity: 0.16; }
 .dil-area-neutral { fill: var(--dil-ink); }
 .dil-area-muted { fill: var(--dil-faint); }
-.dil-area-brand { fill: var(--dil-brand); }
-.dil-area-success { fill: var(--dil-success); }
-.dil-area-warn { fill: var(--dil-warning); }
-.dil-area-error { fill: var(--dil-danger); }
-.dil-area-info { fill: var(--dil-info); }
+.dil-area-brand { fill: var(--dil-badge-brand); }
+.dil-area-success { fill: var(--dil-badge-success); }
+.dil-area-warn { fill: var(--dil-badge-warning); }
+.dil-area-error { fill: var(--dil-badge-danger); }
+.dil-area-info { fill: var(--dil-badge-info); }
 
 /* Tone strokes: SVG lines and sparklines. */
 .dil-stroke-neutral { stroke: var(--dil-ink); }
 .dil-stroke-muted { stroke: var(--dil-faint); }
-.dil-stroke-brand { stroke: var(--dil-brand); }
-.dil-stroke-success { stroke: var(--dil-success); }
-.dil-stroke-warn { stroke: var(--dil-warning); }
-.dil-stroke-error { stroke: var(--dil-danger); }
-.dil-stroke-info { stroke: var(--dil-info); }
+.dil-stroke-brand { stroke: var(--dil-badge-brand); }
+.dil-stroke-success { stroke: var(--dil-badge-success); }
+.dil-stroke-warn { stroke: var(--dil-badge-warning); }
+.dil-stroke-error { stroke: var(--dil-badge-danger); }
+.dil-stroke-info { stroke: var(--dil-badge-info); }
 
 /* ---------------------------------------------------------------- space */
 
@@ -890,7 +890,7 @@ hr.dil-divider {
   min-height: 22px;
   padding: 2px 8px;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-badge-neutral-soft);
+  background: var(--dil-surface-sunken);
   color: var(--dil-ink);
   font-size: var(--dil-size-sm);
   line-height: 1.45;
@@ -907,13 +907,13 @@ hr.dil-divider {
   background: currentColor;
 }
 
-.dil-badge-tone-neutral { background: var(--dil-badge-neutral-soft); color: var(--dil-ink); }
-.dil-badge-tone-muted { background: var(--dil-badge-neutral-soft); color: var(--dil-muted); }
-.dil-badge-tone-brand { background: var(--dil-brand-soft); color: var(--dil-brand); }
-.dil-badge-tone-success { background: var(--dil-badge-success-soft); color: var(--dil-badge-success); }
-.dil-badge-tone-warn { background: var(--dil-badge-warning-soft); color: var(--dil-badge-warning); }
-.dil-badge-tone-error { background: var(--dil-badge-danger-soft); color: var(--dil-badge-danger); }
-.dil-badge-tone-info { background: var(--dil-badge-info-soft); color: var(--dil-badge-info); }
+.dil-badge-tone-neutral { background: var(--dil-surface-sunken); color: var(--dil-ink); }
+.dil-badge-tone-muted { background: var(--dil-surface-sunken); color: var(--dil-muted); }
+.dil-badge-tone-brand { background: var(--dil-badge-brand-wash); color: var(--dil-badge-brand); }
+.dil-badge-tone-success { background: var(--dil-badge-success-wash); color: var(--dil-badge-success); }
+.dil-badge-tone-warn { background: var(--dil-badge-warning-wash); color: var(--dil-badge-warning); }
+.dil-badge-tone-error { background: var(--dil-badge-danger-wash); color: var(--dil-badge-danger); }
+.dil-badge-tone-info { background: var(--dil-badge-info-wash); color: var(--dil-badge-info); }
 
 /* Solid: the ink fill, so the pill reads as a status stamp, not as a colour chip. */
 .dil-badge-solid {
@@ -922,11 +922,11 @@ hr.dil-divider {
   font-weight: var(--dil-weight-semibold);
 }
 
-.dil-badge-solid.dil-badge-tone-success { background: var(--dil-success); color: var(--dil-on-status); }
-.dil-badge-solid.dil-badge-tone-warn { background: var(--dil-warning); color: var(--dil-on-status); }
-.dil-badge-solid.dil-badge-tone-error { background: var(--dil-danger); color: var(--dil-on-status); }
-.dil-badge-solid.dil-badge-tone-brand { background: var(--dil-brand); color: var(--dil-on-status); }
-.dil-badge-solid.dil-badge-tone-info { background: var(--dil-info); color: var(--dil-on-status); }
+.dil-badge-solid.dil-badge-tone-success { background: var(--dil-badge-success); color: var(--dil-text-on-status); }
+.dil-badge-solid.dil-badge-tone-warn { background: var(--dil-badge-warning); color: var(--dil-text-on-status); }
+.dil-badge-solid.dil-badge-tone-error { background: var(--dil-badge-danger); color: var(--dil-text-on-status); }
+.dil-badge-solid.dil-badge-tone-brand { background: var(--dil-badge-brand); color: var(--dil-text-on-status); }
+.dil-badge-solid.dil-badge-tone-info { background: var(--dil-badge-info); color: var(--dil-text-on-status); }
 
 /* Outline: a hairline ring in the tone colour, no fill. */
 .dil-badge-outline {
@@ -935,11 +935,11 @@ hr.dil-divider {
   color: var(--dil-ink);
 }
 
-.dil-badge-outline.dil-badge-tone-brand { box-shadow: inset 0 0 0 1px var(--dil-brand); color: var(--dil-brand); }
-.dil-badge-outline.dil-badge-tone-success { box-shadow: inset 0 0 0 1px var(--dil-success); color: var(--dil-success); }
-.dil-badge-outline.dil-badge-tone-warn { box-shadow: inset 0 0 0 1px var(--dil-warning); color: var(--dil-warning); }
-.dil-badge-outline.dil-badge-tone-error { box-shadow: inset 0 0 0 1px var(--dil-danger); color: var(--dil-danger); }
-.dil-badge-outline.dil-badge-tone-info { box-shadow: inset 0 0 0 1px var(--dil-info); color: var(--dil-info); }
+.dil-badge-outline.dil-badge-tone-brand { box-shadow: inset 0 0 0 1px var(--dil-badge-brand); color: var(--dil-badge-brand); }
+.dil-badge-outline.dil-badge-tone-success { box-shadow: inset 0 0 0 1px var(--dil-badge-success); color: var(--dil-badge-success); }
+.dil-badge-outline.dil-badge-tone-warn { box-shadow: inset 0 0 0 1px var(--dil-badge-warning); color: var(--dil-badge-warning); }
+.dil-badge-outline.dil-badge-tone-error { box-shadow: inset 0 0 0 1px var(--dil-badge-danger); color: var(--dil-badge-danger); }
+.dil-badge-outline.dil-badge-tone-info { box-shadow: inset 0 0 0 1px var(--dil-badge-info); color: var(--dil-badge-info); }
 
 .dil-pill {
   display: inline-flex;
@@ -1007,11 +1007,11 @@ hr.dil-divider {
   font-size: var(--dil-size-sm);
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
-  color: var(--dil-success);
+  color: var(--dil-badge-success);
 }
 
-.dil-stat-delta-up { color: var(--dil-success); }
-.dil-stat-delta-down { color: var(--dil-danger); }
+.dil-stat-delta-up { color: var(--dil-badge-success); }
+.dil-stat-delta-down { color: var(--dil-badge-danger); }
 .dil-stat-delta-flat { color: var(--dil-muted); }
 
 .dil-stat-help {
@@ -1159,7 +1159,7 @@ hr.dil-divider {
   align-items: flex-end;
   min-width: 0;
   padding: var(--dil-space-inner) var(--dil-space-tight);
-  border-radius: var(--dil-radius-md);
+  border-radius: var(--dil-tile-radius);
   background: linear-gradient(to bottom, var(--dil-surface), transparent);
 }
 
@@ -1227,7 +1227,7 @@ hr.dil-divider {
 .dil-image > img {
   display: block;
   max-width: 100%;
-  border-radius: var(--dil-radius-md);
+  border-radius: var(--dil-tile-radius);
   background: var(--dil-surface);
 }
 
@@ -1259,7 +1259,7 @@ hr.dil-divider {
 .dil-gallery-item > img {
   display: block;
   width: 100%;
-  border-radius: var(--dil-radius-sm);
+  border-radius: var(--dil-tile-radius);
   background: var(--dil-surface);
 }
 
@@ -1302,7 +1302,7 @@ hr.dil-divider {
   margin: 0;
   padding: var(--dil-space-group) var(--dil-space-group-lg);
   overflow-x: auto;
-  border-radius: var(--dil-radius-md);
+  border-radius: var(--dil-tile-radius);
   background: var(--dil-surface);
   box-shadow: inset 0 0 0 1px var(--dil-border);
   font-family: var(--dil-mono);
@@ -1331,7 +1331,7 @@ hr.dil-divider {
   margin: 0;
   padding: var(--dil-space-group);
   overflow-x: auto;
-  border-radius: var(--dil-radius-md);
+  border-radius: var(--dil-tile-radius);
   background: var(--dil-surface);
   box-shadow: inset 0 0 0 1px var(--dil-border);
   font-family: var(--dil-mono);
@@ -1352,7 +1352,7 @@ hr.dil-divider {
   min-height: 34px;
   padding: 6px 10px;
   border: 1px solid var(--dil-border-strong);
-  border-radius: var(--dil-radius-sm);
+  border-radius: var(--dil-tile-radius);
   background: var(--dil-canvas);
   color: var(--dil-ink);
   font-family: var(--dil-font);
@@ -1462,7 +1462,7 @@ hr.dil-divider {
   border: 0;
   border-radius: var(--dil-radius-full);
   background: linear-gradient(to right,
-    var(--dil-track-fill, var(--dil-brand)) 0 var(--dil-range-progress, 0%),
+    var(--dil-track-fill, var(--dil-badge-brand)) 0 var(--dil-range-progress, 0%),
     var(--dil-track) var(--dil-range-progress, 0%) 100%);
   box-shadow: var(--dil-track-shadow, none);
 }
@@ -1486,7 +1486,7 @@ hr.dil-divider {
   height: 6px;
   border-radius: var(--dil-radius-full);
   background: linear-gradient(to right,
-    var(--dil-track-fill, var(--dil-brand)) 0 var(--dil-range-progress, 0%),
+    var(--dil-track-fill, var(--dil-badge-brand)) 0 var(--dil-range-progress, 0%),
     var(--dil-track) var(--dil-range-progress, 0%) 100%);
   box-shadow: var(--dil-track-shadow, none);
 }
@@ -1506,7 +1506,7 @@ hr.dil-divider {
 .dil-range:focus-visible {
   outline: 2px solid var(--dil-focus);
   outline-offset: 2px;
-  border-radius: var(--dil-radius-md);
+  border-radius: var(--dil-tile-radius);
 }
 
 .dil-slider-marks {
@@ -1545,10 +1545,10 @@ hr.dil-divider {
 
 .dil-switch-track:not(:disabled):hover { background: var(--dil-pressed); }
 
-.dil-switch-track[aria-checked="true"] { background: var(--dil-brand); }
+.dil-switch-track[aria-checked="true"] { background: var(--dil-badge-brand); }
 
 .dil-switch-track[aria-checked="true"]:not(:disabled):hover {
-  background: color-mix(in srgb, var(--dil-brand) 88%, #000);
+  background: var(--dil-brand-pressed);
 }
 
 .dil-switch-track:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -1560,7 +1560,7 @@ hr.dil-divider {
   height: 14px;
   border-radius: 50%;
   background: var(--dil-canvas);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 16%);
+  box-shadow: var(--dil-elevation-raised);
   transition: left 160ms ease-out;
 }
 
@@ -1578,7 +1578,7 @@ hr.dil-divider {
   font-size: var(--dil-size-md);
   line-height: 1.5;
   cursor: pointer;
-  border-radius: var(--dil-radius-sm);
+  border-radius: var(--dil-tile-radius);
 }
 
 .dil-check > input {
@@ -1626,7 +1626,7 @@ hr.dil-divider {
   align-items: center;
   gap: var(--dil-space-inner);
   padding: 6px 2px;
-  border-radius: var(--dil-radius-sm);
+  border-radius: var(--dil-tile-radius);
   cursor: pointer;
 }
 
@@ -1688,7 +1688,7 @@ hr.dil-divider {
   background: var(--dil-canvas);
   color: var(--dil-ink);
   font-weight: var(--dil-weight-semibold);
-  box-shadow: var(--dil-shadow-sm), 0 0 0 1px var(--dil-border);
+  box-shadow: var(--dil-elevation-raised);
 }
 
 .dil-segmented-active:hover { color: var(--dil-ink); }
@@ -1717,7 +1717,7 @@ hr.dil-divider {
   height: 26px;
   padding: 0;
   border: 1px solid var(--dil-border);
-  border-radius: var(--dil-radius-sm);
+  border-radius: var(--dil-tile-radius);
   background: var(--dil-canvas);
   color: var(--dil-ink);
   font-family: inherit;
@@ -1772,12 +1772,12 @@ hr.dil-divider {
 .dil-rating > button:focus-visible {
   outline: 2px solid var(--dil-focus);
   outline-offset: 1px;
-  border-radius: var(--dil-radius-sm);
+  border-radius: var(--dil-tile-radius);
 }
 
-.dil-rating-on { color: var(--dil-warning); }
+.dil-rating-on { color: var(--dil-badge-warning); }
 
-.dil-rating-on:hover { color: var(--dil-warning); }
+.dil-rating-on:hover { color: var(--dil-badge-warning); }
 
 /* Buttons: pill controls, 32px tall, with explicit hover / active / focus. */
 .dil-button {
@@ -1791,7 +1791,7 @@ hr.dil-divider {
   min-height: 32px;
   padding: 6px 14px;
   border: 1px solid transparent;
-  border-radius: var(--dil-radius-sm);
+  border-radius: var(--dil-tile-radius);
   background: var(--dil-surface);
   color: var(--dil-ink);
   font-family: var(--dil-font);
@@ -1828,12 +1828,12 @@ hr.dil-divider {
 .dil-button-primary:not(:disabled):active { background: var(--dil-ink-hover); }
 
 .dil-button-danger {
-  background: var(--dil-danger);
-  color: #fff;
+  background: var(--dil-badge-danger);
+  color: var(--dil-text-on-status);
   font-weight: var(--dil-weight-semibold);
 }
 
-.dil-button-danger:not(:disabled):hover { background: color-mix(in srgb, var(--dil-danger) 88%, #000); }
+.dil-button-danger:not(:disabled):hover { background: var(--dil-danger-pressed); }
 
 .dil-button-ghost {
   padding-inline: 8px;
@@ -1863,7 +1863,7 @@ hr.dil-divider {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--dil-border);
-  border-radius: var(--dil-radius-md);
+  border-radius: var(--dil-tile-radius);
   background: var(--dil-canvas);
   color: var(--dil-ink);
   font-family: var(--dil-font);
@@ -1958,7 +1958,7 @@ hr.dil-divider {
   height: 8px;
   margin-top: 7px;
   border-radius: 50%;
-  background: var(--dil-brand);
+  background: var(--dil-badge-brand);
 }
 
 .dil-timeline-body {
@@ -2034,7 +2034,7 @@ hr.dil-divider {
 
 /* A reached step is ink; the current one is brand; the rest stay a wash. */
 .dil-step-done { background: var(--dil-ink); color: var(--dil-on-ink); }
-.dil-step-current { background: var(--dil-brand); color: #fff; }
+.dil-step-current { background: var(--dil-badge-brand); color: var(--dil-text-on-status); }
 
 .dil-step-text {
   display: flex;
@@ -2069,7 +2069,7 @@ hr.dil-divider {
   min-width: 0;
   padding: 8px 10px;
   border: 1px dashed var(--dil-border-strong);
-  border-radius: var(--dil-radius-sm);
+  border-radius: var(--dil-tile-radius);
   background: var(--dil-surface);
   color: var(--dil-muted);
   font-size: var(--dil-size-sm);
@@ -2086,8 +2086,8 @@ hr.dil-divider {
   flex-direction: column;
   min-width: 0;
   padding: 8px 10px;
-  border-radius: var(--dil-radius-sm);
-  border-left: 3px solid var(--dil-danger);
+  border-radius: var(--dil-tile-radius);
+  border-left: 3px solid var(--dil-badge-danger);
   background: var(--dil-surface);
   color: var(--dil-muted);
   font-size: var(--dil-size-sm);
@@ -2217,7 +2217,7 @@ hr.dil-divider {
 
 /* A toned node paints a leading rule instead of a tint, so the text stays put. */
 .dil-node-accent {
-  border-left: 3px solid var(--dil-edge-color, var(--dil-brand));
+  border-left: 3px solid var(--dil-edge-color, var(--dil-badge-brand));
 }
 
 .dil-node-title {
@@ -2273,7 +2273,7 @@ hr.dil-divider {
   gap: 4px;
   padding: 1px 6px;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-badge-warning-soft);
+  background: var(--dil-badge-warning-wash);
   color: var(--dil-badge-warning);
   font-size: var(--dil-size-xs);
   font-weight: var(--dil-weight-semibold);
@@ -2296,7 +2296,7 @@ hr.dil-divider {
  * materials. Unsheted defaults come from the danger badge so a card on a page
  * without a style sheet still reads as "something was dropped". */
 .dil-el {
-  --dil-diag-bg: var(--dil-badge-danger-soft);
+  --dil-diag-bg: var(--dil-badge-danger-wash);
   --dil-diag-ink: var(--dil-badge-danger);
   --dil-diag-shadow: var(--dil-elevation-raised);
   --dil-diag-radius: var(--dil-radius-full);
@@ -2319,7 +2319,7 @@ hr.dil-divider {
 .dil-dark .dil-el,
 body[data-ds-dark-theme] .dil-el,
 body[data-dil-scheme="dark"] .dil-el {
-  --dil-diag-bg: var(--dil-badge-danger-soft);
+  --dil-diag-bg: var(--dil-badge-danger-wash);
   --dil-diag-ink: var(--dil-badge-danger);
   --dil-diag-panel-bg: var(--dil-surface-raised);
   --dil-diag-panel-ink: var(--dil-text-primary);

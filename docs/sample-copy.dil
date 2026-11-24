@@ -1,0 +1,9 @@
+# 代码复制
+
+复制按钮把源码纯文本写入剪贴板；不依赖运行时依赖。
+
+<codeblock language="yaml" filename="etch.yaml" copy>
+machine: etcher-a
+pressure: 45mTorr
+endpoint: 98.2%
+</codeblock>

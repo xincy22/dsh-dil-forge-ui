@@ -1,0 +1,38 @@
+# 晶圆良率日报
+
+数据来自 2026-11-22 夜班的三台机台。图表、表格、脚本与关键指标放在同一张日报里。
+
+<card title="良率趋势与关键指标" padding={4} gap={3}>
+  <statRow items={[
+    {label:"综合良率", value:"97.8", unit:"%", delta:"+1.8%", trend:"up", tone:"success"},
+    {label:"在制批次", value:128, unit:"片"},
+    {label:"复核批次", value:2, unit:"批", tone:"warn"}
+  ]} columns={3}/>
+  <box padding={3} gap={2} radius="lg" background="layer-2">
+    <text weight="semibold">逐小时良率</text>
+    <chart type="line" height={180} smooth area symbols legend
+      categories={["18:00","20:00","22:00","00:00","02:00"]}
+      series={[
+        {name:"Etcher-A", data:[96.1,96.8,97.2,97.0,97.8], tone:"brand"},
+        {name:"Etcher-B", data:[95.4,95.9,96.3,96.7,96.5], tone:"info"}
+      ]}/>
+  </box>
+</card>
+
+<card title="批次明细与采集脚本" padding={4} gap={3}>
+  <box padding={3} gap={2} radius="lg" background="layer-2">
+    <table striped compact caption="夜班批次关键指标"
+      columns={["批次","机台","良率","状态"]}
+      rows={[
+        ["W-2281","Etcher-A","97.8%","通过"],
+        ["W-2282","Etcher-B","96.9%","通过"],
+        ["W-2283","Etcher-A","94.1%","复核"]
+      ]}/>
+  </box>
+  <codeblock language="yaml" filename="spc-collector.yaml" wrap>
+machine: etcher-a
+window: 02:00-02:30
+metrics: [pressure, endpoint, yield]
+alert_sigma: 2.5
+  </codeblock>
+</card>

@@ -1,0 +1,143 @@
+# 14 项智能 UI 能力 · 招牌 showcase
+
+这一份文档把 DIL 的全部 14 项能力放进同一张卡片：从排版、指标、图表到矢量示意图、轮播、复制与弹出说明。示例取自真实工艺优化场景，不是组件目录清单。
+
+**富文本与层级排版**：标题、段落、粗体、斜体、行内代码、链接、引用与列表都可编译。见 [DIL 语法](https://example.com/dil-syntax)。
+
+> 排版保证信息层级；视觉材质只负责区分大块承载面。
+
+- 已支持九个能力族
+- 新增五项能力由本 showcase 逐项展示
+
+## ② 指标卡片与多列布局
+
+<card title="良率总览" padding={4} gap={3}>
+  <statRow items={[
+    {label:"综合良率", value:"97.8", unit:"%", delta:"+1.8%", trend:"up", tone:"success"},
+    {label:"在制批次", value:128, unit:"片"},
+    {label:"复核批次", value:2, unit:"批", tone:"warn"}
+  ]} columns={3}/>
+  <columns ratio="1:1" gap={3}>
+    <kv items={[{label:"机台", value:"Etcher-A"},{label:"班次", value:"夜班"}]} columns={2}/>
+    <kv items={[{label:"配方", value:"etch_si v2.4"},{label:"负责人", value:"Lin"}]} columns={2}/>
+  </columns>
+</card>
+
+## ③ 图片与横向轮播
+
+<carousel label="工艺资产图鉴" items={[
+  {title:"刻蚀腔室", body:"压力与端点联动模型", caption:"ES-04", tone:"brand"},
+  {title:"薄膜沉积", body:"厚度均匀性观察", caption:"VD-12", tone:"success"},
+  {title:"量测站点", body:"关键尺寸抽检", caption:"MT-07", tone:"info"},
+  {title:"清洗单元", body:"颗粒计数趋势", caption:"CL-02", tone:"warn"}
+]}/>
+
+## ④ 时间线
+
+<timeline items={[
+  {title:"采样完成", time:"02:14", body:"腔室 A 采集 128 片", tone:"success"},
+  {title:"漂移告警", time:"02:21", body:"压力偏差 2.4σ", tone:"warn"},
+  {title:"人工复核", time:"02:35", body:"确认后放行", tone:"info"}
+]}/>
+
+## ⑤ 结构化数据表格
+
+<card title="批次明细" padding={4} gap={2}>
+  <table striped compact caption="最近三个批次"
+    columns={["批次","机台","良率","状态"]}
+    rows={[["W-2281","Etcher-A","97.8%","通过"],["W-2282","Etcher-B","96.9%","通过"],["W-2283","Etcher-A","94.1%","复核"]]}/>
+</card>
+
+## ⑥ 柱状图、折线图、环形图与散点图
+
+<card title="图形覆盖" padding={4} gap={3}>
+  <chart type="bar" height={150} legend
+    categories={["Q1","Q2","Q3","Q4"]}
+    series={[{name:"产量", data:[82,96,104,118], tone:"brand"},{name:"良品", data:[78,92,101,115], tone:"success"}]}/>
+  <chart type="line" height={150} area symbols legend
+    categories={["Q1","Q2","Q3","Q4"]}
+    series={[{name:"良率", data:[96,97,97.5,98], tone:"brand"},{name:"成本", data:[88,86,82,79], tone:"warn"}]}/>
+  <chart type="donut" height={170} legend
+    series={[{name:"机台占比", data:[55,30,15], tone:"info"}]}/>
+  <chart type="scatter" height={140}
+    series={[{name:"延迟", data:[12,19,24,31,28], tone:"info"}]}/>
+</card>
+
+## ⑦ 自定义矢量示意图
+
+<card title="芯片数据流" padding={4} gap={2}>
+  <svg viewBox="0 0 320 140" width={320} height={140} ariaLabel="简化芯片数据流">
+    <rect x={14} y={14} width={292} height={112} rx={14} tone="info"/>
+    <rect x={58} y={42} width={84} height={56} rx={8} tone="brand" fill/>
+    <circle cx={230} cy={70} r={28} tone="success"/>
+    <line x1={142} y1={70} x2={202} y2={70} tone="muted" strokeWidth={2} dash="dashed"/>
+    <path d="M 78 70 L 118 70 L 118 44" tone="warn" strokeWidth={2}/>
+    <svg-text x={100} y={32} text="控制" tone="brand" size="sm"/>
+    <svg-text x={230} y={110} text="输出" tone="success" size="sm" anchor="middle"/>
+  </svg>
+</card>
+
+## ⑧ 数学公式及动态公式
+
+行内公式 \(C = s \times 29 \times 12\)，块级公式：
+
+\[Y = \frac{\text{pass}}{\text{total}} \times 100\%\]
+
+## ⑨ 选项卡与下拉选择
+
+<card title="视图与筛选" padding={4} gap={3}>
+  <tabs>
+    <tab id="shift" label="班次">夜班数据</tab>
+    <tab id="tool" label="机台">Etcher-A / Etcher-B</tab>
+  </tabs>
+  <select options={["全部","Etcher-A","Etcher-B"]} value="全部" label="机台筛选"/>
+  <segmented options={["实时","今日","本周"]} value="今日"/>
+</card>
+
+## ⑩ 滑动条与数值输入
+
+{@body const [seats, setSeats] = DIL.useState(8)}
+{@body const yearly = seats * 29 * 12}
+
+<card title="席位与报价" padding={4} gap={3}>
+  <slider min={1} max={50} value={seats} onChange={setSeats} label="席位数" unit=" 人"/>
+  <input value="etch_si / step-04" label="关联脚本"/>
+  <stepper value={4} min={1} max={10} label="复核轮次"/>
+  <rating max={5} value={4} label="置信度"/>
+  <textarea value="复核腔压漂移后再放行。" label="备注" rows={2}/>
+</card>
+
+## ⑪ 单选框与复选框
+
+<card title="处置选项" padding={4} gap={2}>
+  <checkbox checked label="已复核 SPC 曲线"/>
+  <radio-group options={[{value:"hold",label:"暂缓放行"},{value:"ship",label:"直接放行"}]} value="hold" name="decision"/>
+</card>
+
+## ⑫ 动态计算与状态联动
+
+<card title="实时报价" padding={4} gap={2}>
+当前 ${seats} 席位，年费 ${yearly} USD。
+  <button label="增加席位" variant="primary" onClick={() => setSeats(seats + 1)}/>
+</card>
+
+## ⑬ 代码展示与复制
+
+<codeblock language="yaml" filename="etch.yaml" copy>
+machine: etcher-a
+pressure: 45mTorr
+endpoint: 98.2%
+</codeblock>
+
+## ⑭ 弹出说明、图标及来源链接
+
+<card title="指标释义" padding={4} gap={2}>
+  <row gap={2}>
+    <icon name="info" tone="info"/>
+    <text>良率由通过终点检测的晶圆数除以总投入数。</text>
+  </row>
+  <popover label="什么是良率" title="良率定义" body="通过终点检测的晶圆占总投入晶圆的比例。" href="https://example.com/yield" tone="info"/>
+  <link href="https://example.com/spec">查看完整规范</link>
+</card>
+
+<caption tone="muted">DIL showcase · 14/14 能力逐项可见。</caption>

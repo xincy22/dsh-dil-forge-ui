@@ -33,7 +33,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { COMPONENTS, compileDil } from 'dil-core'
 import { installWorkerGlobals } from './worker-harness.mjs'
 import { createSandbox } from '../src/sandbox.js'
-import { decodeBatch, renderBatch } from '../src/render/index.js'
+import { decodeBatch, renderBatch } from 'dil-core/render'
 
 /** Paint one DIL source the way the web shell does: real React as the factory. */
 async function paint(source) {

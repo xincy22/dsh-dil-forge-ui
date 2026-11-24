@@ -1,35 +1,122 @@
 {
-  "styles": [
-    "soft",
-    "neo",
-    "glass",
-    "lively"
+  "date": "2026-11-24",
+  "theme": "neumorphic",
+  "cssBytes": 77936,
+  "materialKeys": 50,
+  "hostFallbacks": 12,
+  "darkSelectors": [
+    ".dil-el.dil-dark",
+    ".dil-dark .dil-el",
+    "body[data-ds-dark-theme] .dil-el",
+    "body[data-dil-scheme=\"dark\"] .dil-el"
   ],
-  "elements": 8,
-  "strict": true,
-  "themeProperties": [
-    "color",
-    "background-color",
-    "background-image",
-    "box-shadow",
-    "border-top-color",
-    "border-right-color",
-    "border-bottom-color",
-    "border-left-color",
-    "border-top-width",
-    "border-right-width",
-    "border-bottom-width",
-    "border-left-width",
-    "border-radius",
-    "font-family",
-    "font-size",
-    "font-weight",
-    "opacity",
-    "outline-color"
+  "results": [
+    {
+      "name": "version is 1",
+      "pass": true,
+      "detail": "version=1"
+    },
+    {
+      "name": "theme has one name",
+      "pass": true,
+      "detail": "neumorphic"
+    },
+    {
+      "name": "key sets agree and equal MATERIAL_KEYS",
+      "pass": true,
+      "detail": "light=50 dark=50 material=50"
+    },
+    {
+      "name": "46 legacy material keys are the baseline",
+      "pass": true,
+      "detail": "keys=50"
+    },
+    {
+      "name": "every value is an unresolved string",
+      "pass": true,
+      "detail": "all strings"
+    },
+    {
+      "name": "13 host fallbacks survive",
+      "pass": true,
+      "detail": "all 13 present"
+    },
+    {
+      "name": "light keeps alias fallbacks, dark does not",
+      "pass": true,
+      "detail": "asymmetric by contract"
+    },
+    {
+      "name": "four dark selectors are verbatim",
+      "pass": true,
+      "detail": ".dil-el.dil-dark | .dil-dark .dil-el | body[data-ds-dark-theme] .dil-el | body[data-dil-scheme=\"dark\"] .dil-el"
+    },
+    {
+      "name": "generated CSS is self-contained",
+      "pass": true
+    },
+    {
+      "name": "no style-switch attribute selector in CSS",
+      "pass": true
+    },
+    {
+      "name": "entry animation survives",
+      "pass": true
+    },
+    {
+      "name": "hover lift and transitions survive",
+      "pass": true
+    },
+    {
+      "name": "reduced-motion degrades",
+      "pass": true
+    },
+    {
+      "name": "button rules use the rendered class",
+      "pass": true,
+      "detail": "blocks=21"
+    },
+    {
+      "name": "buttons keep no sculpted pair",
+      "pass": true
+    },
+    {
+      "name": ".dil-switch-knob is flat",
+      "pass": true,
+      "detail": ".dil-switch-knob"
+    },
+    {
+      "name": ".dil-segmented-active is flat",
+      "pass": true,
+      "detail": ".dil-segmented-active"
+    },
+    {
+      "name": ".dil-diag-mark is flat",
+      "pass": true,
+      "detail": ".dil-diag-mark"
+    },
+    {
+      "name": "diag mark has one inset ring",
+      "pass": true
+    },
+    {
+      "name": "diag panel keeps the sculpted pair",
+      "pass": true
+    },
+    {
+      "name": "elevation geometry matches the reference envelope",
+      "pass": true,
+      "detail": "8/20 + 5/12, 80% highlight"
+    },
+    {
+      "name": "five badge washes stay distinct and non-grey",
+      "pass": true,
+      "detail": "#e2f0e8 #f9efd8 #f8e6e3 #e4eff4 #e6ecf9"
+    },
+    {
+      "name": "dead selectors are unused",
+      "pass": true
+    }
   ],
-  "propertiesChecked": 846,
-  "unchangedProperties": 0,
-  "unchanged": [],
-  "pixelUnchanged": 0,
-  "leaves": []
+  "pass": true
 }

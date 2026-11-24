@@ -1,0 +1,8 @@
+# 定位说明
+
+弹出说明用原生 disclosure 承载焦点与关闭，面板由主题定位。
+
+<card title="指标说明" padding={4} gap={2}>
+  <text>综合良率是本批次通过片数与总投入片数之比。</text>
+  <popover label="什么是良率" title="良率定义" body="通过终点检测的晶圆占总投入晶圆的比例。" href="https://example.com/yield" tone="info"/>
+</card>

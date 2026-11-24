@@ -341,7 +341,7 @@ export const COMPONENTS = {
   codeblock: {
     doc: 'Fenced code. Markdown fences compile into this.',
     children: 'any',
-    props: { language: str('Language hint.'), filename: str('Optional filename header.'), wrap: bool('Soft-wrap long lines.') },
+    props: { language: str('Language hint.'), filename: str('Optional filename header.'), wrap: bool('Soft-wrap long lines.'), copy: bool('Show a copy-source button.'), onCopy: fn('Called with the plain source text when the button is pressed.') },
   },
   json: { doc: 'Collapsible JSON value.', children: 'none', props: { value: any('Any JSON value.'), label: P.label } },
 
@@ -443,6 +443,61 @@ export const COMPONENTS = {
       allowNote: bool('Offer a free-text note box. Defaults to true.'),
     },
   },
+  carousel: {
+    doc: 'Horizontal scroll-snap strip of content tiles; no external media.',
+    children: 'none',
+    props: {
+      items: listOf(any(''), 'Tiles: {title, body?, caption?, tone?}.'),
+      gap: P.gap,
+      label: P.label,
+    },
+  },
+
+  /* Vector primitives. Geometry is literal data; no event or URL props exist,
+   * so a document cannot attach a handler or load a remote resource here. */
+  svg: {
+    doc: 'SVG canvas for the primitives below.',
+    children: 'any',
+    props: {
+      viewBox: str('SVG viewBox, e.g. "0 0 320 120".'),
+      width: num('Rendered width in px.'),
+      height: num('Rendered height in px.'),
+      ariaLabel: str('Accessible label.'),
+      className: str('Additional host class.'),
+    },
+  },
+  path: {
+    doc: 'SVG path primitive.', children: 'none',
+    props: { d: str('Path data.'), tone: P.tone, fill: bool(), strokeWidth: num('Stroke width.'), opacity: num('Shape opacity.'), dash: oneOf(['solid','dashed','dotted'], 'Stroke pattern.') },
+  },
+  rect: {
+    doc: 'SVG rectangle primitive.', children: 'none',
+    props: { x: num(), y: num(), width: num(), height: num(), rx: num('Corner radius.'), tone: P.tone, fill: bool(), strokeWidth: num('Stroke width.'), opacity: num('Shape opacity.') },
+  },
+  circle: {
+    doc: 'SVG circle primitive.', children: 'none',
+    props: { cx: num(), cy: num(), r: num(), tone: P.tone, fill: bool(), strokeWidth: num('Stroke width.'), opacity: num('Shape opacity.') },
+  },
+  line: {
+    doc: 'SVG line primitive.', children: 'none',
+    props: { x1: num(), y1: num(), x2: num(), y2: num(), tone: P.tone, strokeWidth: num('Stroke width.'), dash: oneOf(['solid','dashed','dotted'], 'Stroke pattern.'), opacity: num('Shape opacity.') },
+  },
+  'svg-text': {
+    doc: 'SVG text primitive.', children: 'any',
+    props: { x: num(), y: num(), text: str('Text content.'), size: size('Type scale.'), tone: P.tone, anchor: oneOf(['start','middle','end'], 'Text anchor.') },
+  },
+  popover: {
+    doc: 'Positioned disclosure for a short explanation and an optional source link.',
+    children: 'none',
+    props: {
+      label: str('Trigger label.'),
+      title: str('Panel heading.'),
+      body: str('Panel text.'),
+      href: str('Optional source link.'),
+      tone: P.tone,
+    },
+  },
+
 }
 
 /**

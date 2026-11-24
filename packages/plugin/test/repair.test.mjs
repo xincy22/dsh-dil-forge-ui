@@ -642,7 +642,7 @@ async function loadFenceLayer() {
 
 const coreModule = await import('dil-core')
 const runtimeModule = await import('dil-core/runtime')
-const renderModule = await import('../src/render/index.js')
+const renderModule = await import('dil-core/render')
 
 /** Register the fence layer and return its component. */
 async function fenceComponent() {

@@ -145,8 +145,8 @@ test('the published configuration decides the style the card wears', async () =>
       owner: { lang: 'dil', code: '# Published\n\nBody.', streaming: false },
       children: { type: 'code-block', props: {}, children: [] },
     })
-    assert.equal(carded.props['data-dil-style'], 'glass', 'the published style did not reach the card')
-    assert.match(carded.props.className, /dil-style-glass/)
+    assert.equal(carded.props['data-dil-style'], 'neo', 'the published style did not reach the card')
+    assert.match(carded.props.className, /dil-style-neo/)
   } finally {
     dispose()
   }
@@ -171,8 +171,8 @@ test('a page with no published configuration still renders, in the default style
       owner: { lang: 'dil', code: '# Default\n\nBody.', streaming: false },
       children: { type: 'code-block', props: {}, children: [] },
     })
-    assert.equal(element.props['data-dil-style'], 'soft', 'the default style was lost')
-    assert.match(element.props.className, /dil-style-soft/)
+    assert.equal(element.props['data-dil-style'], 'neo', 'the default style was lost')
+    assert.match(element.props.className, /dil-style-neo/)
   } finally {
     dispose()
   }
@@ -189,7 +189,7 @@ test('both halves name the same configuration global', async () => {
   assert.equal(loaded.exports.CONFIG_GLOBAL, CONFIG_GLOBAL)
   assert.equal(typeof CONFIG_GLOBAL, 'string')
   assert.match(CONFIG_GLOBAL, /^__DIL_[A-Z_]+__$/)
-  assert.equal(DEFAULT_STYLE, 'soft')
+  assert.equal(DEFAULT_STYLE, 'neo')
 })
 
 test('the built bundle installs its stylesheet and removes it on dispose', async () => {

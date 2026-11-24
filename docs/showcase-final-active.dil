@@ -1,0 +1,29 @@
+# 工艺闭环 · 当前执行态
+
+用中性容器与扁平状态标签表达警示和流程状态；不依赖任何边缘色块。
+
+<card title="执行编排与状态" padding={4} gap={3}>
+  <callout tone="neutral">
+    <row justify="between" align="center">
+      <text weight="semibold">待人工确认</text>
+      <badge tone="warn" variant="soft">注意</badge>
+    </row>
+    <text>批次 W-2283 的腔压漂移超出控制线，建议先复核再放行；自动回调在确认前保持关闭。</text>
+  </callout>
+  <board direction="right" spacing={80} height={230} bordered fit>
+    <node id="sense" title="传感器采集" icon="activity" width={190}>
+      <text size="sm">腔压 / 温度 / 流量</text>
+      <badge tone="muted" variant="soft">待命</badge>
+    </node>
+    <node id="model" title="漂移预测" icon="sparkle" width={190}>
+      <text size="sm">SPC + 趋势模型</text>
+      <badge tone="brand" variant="soft">当前执行</badge>
+    </node>
+    <node id="action" title="工艺回调" icon="settings" width={190}>
+      <text size="sm">生成参数建议</text>
+      <badge tone="muted" variant="soft">待命</badge>
+    </node>
+    <edge from="sense" to="model" label="实时流" arrow="end"/>
+    <edge from="model" to="action" label="建议" arrow="end"/>
+  </board>
+</card>

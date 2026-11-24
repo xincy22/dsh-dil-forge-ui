@@ -1,0 +1,115 @@
+# 半导体工艺智能优化面板
+
+工艺工程师需要在同一张卡片里核对良率、参数敏感性与批次执行状态。下面用一张真实文档覆盖设计系统的大块材质与细碎组件。
+
+<card title="良率总览" padding={4} gap={3}>
+  <row justify="between" align="center">
+    <title size="lg">刻蚀工序 · 综合良率</title>
+    <badge tone="success" variant="soft" dot>运行正常</badge>
+  </row>
+  <text tone="muted">目标良率 96.5%，当前批次高于基线 1.8 个百分点。</text>
+  <statRow items={[
+    {label:"综合良率", value:"97.8", unit:"%", delta:"+1.8%", trend:"up", tone:"success"},
+    {label:"晶圆批次", value:128, unit:"片"},
+    {label:"异常工步", value:2, unit:"步", tone:"warn"}
+  ]} columns={3}/>
+  <progress value={978} max={1000} label="目标达成度" tone="success" showValue/>
+</card>
+
+<card title="参数敏感性与批次对照" padding={4} gap={3}>
+  <box padding={3} gap={2} radius="lg" background="layer-2">
+    <row justify="between" align="center">
+      <text weight="semibold">反应腔室压力扫描</text>
+      <badge tone="info" variant="soft">SPC 稳定</badge>
+    </row>
+    <chart type="line" height={190} smooth area symbols legend
+      categories={["18:00","20:00","22:00","00:00","02:00"]}
+      series={[
+        {name:"腔压 (mTorr)", data:[42,45,43,48,51], tone:"brand"},
+        {name:"蚀刻速率 (nm/s)", data:[31,33,30,35,37], tone:"success"}
+      ]}/>
+    <caption tone="muted">内凹的图表框承载真实曲线，外凸卡片作为承载面。</caption>
+  </box>
+  <columns ratio="1:1" gap={3}>
+    <box padding={3} gap={2} radius="lg" background="layer-2">
+      <text weight="semibold">批次对照表</text>
+      <table striped compact caption="最近三个批次的关键指标"
+        columns={["批次","压力","良率","状态"]}
+        rows={[
+          ["W-2281","42 mTorr","97.8%","通过"],
+          ["W-2282","45 mTorr","96.9%","通过"],
+          ["W-2283","51 mTorr","94.1%","复核"]
+        ]}/>
+    </box>
+    <box padding={3} gap={2} radius="lg" background="layer-2">
+      <text weight="semibold">工艺脚本</text>
+      <codeblock language="yaml" filename="etch-step-04.yaml" wrap>
+process: etch_si
+pressure: 45mTorr
+gas: CF4 / O2
+endpoint: 98.2%
+      </codeblock>
+    </box>
+  </columns>
+</card>
+
+<card title="执行编排与状态" padding={4} gap={3}>
+  <callout tone="warn" title="待人工确认">
+    批次 W-2283 的腔压漂移超出控制线，建议先复核再放行。
+  </callout>
+  <board direction="right" spacing={70} height={230} bordered fit>
+    <node id="sense" title="传感器采集" icon="activity" accent tone="brand" width={180}>
+      <text size="sm">腔压 / 温度 / 流量</text>
+    </node>
+    <node id="model" title="漂移预测" icon="sparkle" accent tone="info" width={180}>
+      <text size="sm">SPC + 趋势模型</text>
+    </node>
+    <node id="action" title="工艺回调" icon="settings" accent tone="success" width={180}>
+      <text size="sm">生成参数建议</text>
+    </node>
+    <edge from="sense" to="model" label="实时流" arrow="end"/>
+    <edge from="model" to="action" label="建议" arrow="end"/>
+  </board>
+</card>
+
+## 细碎组件与控件
+
+一行里同时出现凸起大块与扁平小件，用来核对两类材质不互相污染。
+
+<card padding={4} gap={3}>
+  <row gap={2} wrap>
+    <badge tone="brand" variant="soft">品牌</badge>
+    <badge tone="success" variant="outline">成功</badge>
+    <badge tone="error" variant="solid">异常</badge>
+    <pill tone="muted">工艺标签</pill>
+    <kbd>⌘K</kbd>
+    <code tone="brand">dil-card</code>
+    <icon name="search" tone="muted"/>
+    <avatar name="Lin" size="sm"/>
+  </row>
+  <slider min={0} max={100} value={68} label="腔压稳定度" unit="%"/>
+  <input value="etch_si / step-04" label="工艺脚本"/>
+  <row gap={3} wrap>
+    <switch checked label="自动回调"/>
+    <segmented options={["实时","今日","本周"]} value="今日"/>
+    <rating max={5} value={4} label="置信度"/>
+    <button label="应用建议" variant="primary"/>
+    <button label="稍后处理" variant="ghost"/>
+  </row>
+  <timeline compact items={[
+    {title:"采样完成", time:"02:14", body:"腔室 A 采集 128 片", tone:"success"},
+    {title:"漂移告警", time:"02:21", body:"压力偏差 2.4σ", tone:"warn"}
+  ]}/>
+  <steps current={1} steps={[
+    {title:"采集", done:true},
+    {title:"判定", body:"SPC 计算中"},
+    {title:"回调", body:"等待确认"}
+  ]}/>
+</card>
+
+> 工艺建议：先复核 W-2283 的腔压漂移，再决定是否放行；自动回调在人工确认前保持关闭。
+
+<card title="原始信号" padding={4} gap={2}>
+  <json label="spc-payload" value={{ chamber:"A", pressure:45.2, limit:[40,50], drift:2.4 }}/>
+  <caption tone="muted"> Oncilla 工艺智能优化 · 数据用于演示。</caption>
+</card>

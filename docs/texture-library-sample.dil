@@ -1,0 +1,29 @@
+## 材质对照样例
+
+固定组件：大卡片 + 内凹分组 + 两个流程节点 + 一行小标签。
+
+<card title="工艺编排 · 材质对照" padding={4} gap={3}>
+  <box padding={3} gap={2} radius="lg" background="layer-2">
+    <row justify="between" align="center">
+      <text weight="semibold">内凹分组 · 参数快照</text>
+      <badge tone="neutral" variant="soft">已评审</badge>
+    </row>
+    <kv items={[{label:"腔压", value:"45 mTorr"},{label:"终点", value:"98.2%"}]} columns={2}/>
+    <caption tone="muted">参数区是下沉面，与外层凸起卡片形成两级材质。</caption>
+  </box>
+  <board direction="right" spacing={54} height={150} background="none">
+    <node id="sense" title="采集" icon="activity" width={142}>
+      <text size="sm">腔压 / 温度</text>
+    </node>
+    <node id="model" title="预测" icon="sparkle" width={142}>
+      <text size="sm">SPC + 趋势</text>
+    </node>
+    <edge from="sense" to="model" arrow="end"/>
+  </board>
+  <row gap={2} wrap>
+    <badge tone="neutral" variant="soft">低对比</badge>
+    <badge tone="neutral" variant="soft">中性灰</badge>
+    <badge tone="neutral" variant="soft">小件扁平</badge>
+    <caption tone="muted">文字可读性基线</caption>
+  </row>
+</card>

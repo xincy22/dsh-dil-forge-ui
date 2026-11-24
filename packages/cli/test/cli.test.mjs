@@ -131,10 +131,51 @@ test('render emits a standalone page with the document structure', () => {
   const result = run(['render', path.join('spec', 'fixtures', 'markdown.dil')])
   assert.equal(result.code, 0)
   assert.match(result.stdout, /^<!doctype html>/)
+  assert.match(result.stdout.match(/<body[^>]*>/)?.[0] || '', /data-dil-style="neo"/)
   assert.match(result.stdout, /<ul class="dil-list">/)
   assert.match(result.stdout, /<blockquote class="dil-quote">/)
   assert.match(result.stdout, /<pre class="dil-codeblock"/)
   assert.match(result.stdout, /<\/html>/)
+})
+
+test('render keeps prose in one inline run without moving punctuation', () => {
+  const result = run(['render', '-'], {
+    input: 'Compare **bold and *italic* text**, \\(\\frac{x}{y} < z\\), `<file>` and [details](#x&y): ${"<ok>"}.',
+  })
+  assert.equal(result.code, 0)
+  assert.equal(result.stderr, '')
+  assert.equal(result.stdout.match(/<p class="dil-text">([\s\S]*?)<\/p>/)?.[1],
+    'Compare <strong class="dil-bold">bold and <em class="dil-italic">italic</em> text</strong>, ' +
+    '<code class="dil-tex">\\frac{x}{y} &lt; z</code>, <code class="dil-code">&lt;file&gt;</code> and ' +
+    '<a class="dil-link" href="#x&amp;y">details</a>: &lt;ok&gt;.')
+})
+
+test('render keeps prices and inline punctuation adjacent in titles, items and quotes', () => {
+  const result = run(['render', '-'], {
+    input: [
+      '{@body const annual = 2784}',
+      '<title>${annual} / 年</title>',
+      '',
+      '- **Total**: $29.',
+      '',
+      '> *Note*: $29.',
+    ].join('\n'),
+  })
+  assert.equal(result.code, 0)
+  assert.equal(result.stderr, '')
+  assert.match(result.stdout, /<h3 class="dil-title">\$2784 \/ 年<\/h3>/)
+  assert.match(result.stdout, /<ul class="dil-list">\n  <li class="dil-item"><strong class="dil-bold">Total<\/strong>: \$29\.<\/li>\n<\/ul>/)
+  assert.match(result.stdout, /<blockquote class="dil-quote"><em class="dil-italic">Note<\/em>: \$29\.<\/blockquote>/)
+})
+
+test('render preserves explicit newlines and spaces in text values', () => {
+  const result = run(['render', '-'], {
+    input: '<text>{"First  line\\n\\nSecond "}<bold>line</bold>{"  ends."}</text>',
+  })
+  assert.equal(result.code, 0)
+  assert.equal(result.stderr, '')
+  assert.equal(result.stdout.match(/<p class="dil-text">([\s\S]*?)<\/p>/)?.[1],
+    'First  line\n\nSecond <strong class="dil-bold">line</strong>  ends.')
 })
 
 test('render keeps LaTeX as TeX source inside a code element', () => {
@@ -151,8 +192,86 @@ test('render keeps LaTeX as TeX source inside a code element', () => {
 test('render keeps bound state and its initial value', () => {
   const result = run(['render', path.join('spec', 'fixtures', 'state.dil')])
   assert.equal(result.code, 0)
-  assert.match(result.stdout, /<input type="range" disabled min="1" max="20" value="8">/)
+  const input = result.stdout.match(/<input type="range"[^>]*>/)?.[0] || ''
+  assert.match(input, /\bdisabled\b/)
+  assert.match(input, /\bmin="1"/)
+  assert.match(input, /\bmax="20"/)
+  assert.match(input, /\bvalue="8"/)
   assert.match(result.stdout, /<span>Monthly<\/span> <strong>8.166/)
+})
+
+test('render uses shared slider markup and keeps it static', () => {
+  const result = run(['render', '-'], {
+    input: '<slider label="Volume & level" min={-20} max={0} step={2} value={-4} unit=" dB" onChange={() => 1}/>',
+  })
+  assert.equal(result.code, 0)
+  assert.equal(result.stderr, '')
+  const body = result.stdout.split('</head>')[1]
+  assert.match(body, /<label class="dil-el dil-slider">\s*<span class="dil-el dil-slider-head"><span>Volume &amp; level<\/span><strong class="dil-el dil-slider-value">-4 dB<\/strong><\/span>\s*<input[^>]*>\s*<\/label>/)
+  const input = body.match(/<input[^>]*>/)?.[0] || ''
+  for (const attr of ['type="range"', 'disabled', 'min="-20"', 'max="0"', 'step="2"', 'value="-4"', 'class="dil-el dil-range"', 'style="--dil-range-progress: 80%"']) {
+    assert.ok(input.includes(' ' + attr), attr)
+  }
+  assert.doesNotMatch(result.stdout, /<script\b/i)
+  assert.doesNotMatch(body, /\son\w+\s*=/i)
+})
+
+test('render uses the native range value for the slider readout and progress', () => {
+  const cases = [
+    ['min={0} max={10} step={2} value={3}', '4', '40'],
+    ['min={0} max={1} value={0.5}', '1', '100'],
+    ['min={0} max={10} step={4} value={10}', '8', '80'],
+    ['min={-10} max={0} step={4} value={-8}', '-6', '40'],
+    ['min={0.1} max={0.5} step={0.1} value={0.15}', '0.2', '25'],
+    ['min={0} max={10} step={0} value={2.5}', '3', '30'],
+    ['max={10} value={0.5}', '0.5', '5'],
+    ['max={10} step={3} value={11}', '8', '80'],
+    ['max={12} step={4} value={-1}', '3', '25'],
+    ['min={0} max={10} step={-2} value={2.5}', '3', '30'],
+    ['max={0.2} step={1} value={0.4}', '0.2', '100'],
+    ['min={-1e308} max={1e308} step={5e307} value={4e307}', '5e+307', '75'],
+    ['min={0} max={1} step={1e-300} value={0.73}', '0.73', '73'],
+  ]
+  const result = run(['render', '-'], {
+    input: cases.map(([props]) => `<slider ${props} unit=" dB"/>`).join('\n'),
+  })
+  assert.equal(result.code, 0)
+  assert.equal(result.stderr, '')
+  const sliders = [...result.stdout.matchAll(/<strong class="dil-el dil-slider-value">([^<]*)<\/strong>\s*<\/span>\s*(<input type="range"[^>]*>)/g)]
+  assert.equal(sliders.length, cases.length)
+  for (const [index, [props, value, progress]] of cases.entries()) {
+    const [, readout, input] = sliders[index]
+    assert.equal(input.match(/\bvalue="([^"]*)"/)?.[1], value, props)
+    assert.equal(readout, value + ' dB', props)
+    assert.equal(Number(input.match(/--dil-range-progress: ([^%]+)%/)?.[1]), Number(progress), props)
+  }
+})
+
+test('render keeps slider progress bounded and falls back to the minimum for invalid values', () => {
+  const result = run(['render', '-'], {
+    input: [
+      '{@body const invalid = "2; color: red"}',
+      '<slider label="Fixed" min={0} max={0} value={0}/>',
+      '<slider label="Reverse" min={6} max={2} value={4}/>',
+      '<slider label="Below" min={-20} max={0} value={-42}/>',
+      '<slider label="Above" min={-20} max={0} value={5}/>',
+      '<slider label="Unbound" min={4} max={8}/>',
+      '<slider label="Invalid" min={4} max={8} value={invalid}/>',
+      '<slider label="Non-finite" min={4} max={8} value={1 / 0}/>',
+      '<slider label="Defaults" min={invalid} max={1 / 0} step={invalid} value={50}/>',
+    ].join('\n'),
+  })
+  assert.equal(result.code, 0)
+  const inputs = [...result.stdout.matchAll(/<input type="range"[^>]*>/g)].map(([tag]) => tag)
+  assert.equal(inputs.length, 8)
+  assert.deepEqual(inputs.map((tag) => tag.match(/style="--dil-range-progress: (\d+)%"/)?.[1]), [
+    '0', '0', '0', '100', '0', '0', '0', '50',
+  ])
+  const values = ['0', '6', '-20', '0', '4', '4', '4', '50']
+  assert.deepEqual(inputs.map((tag) => tag.match(/\bvalue="([^"]*)"/)?.[1]), values)
+  assert.deepEqual([...result.stdout.matchAll(/<strong class="dil-el dil-slider-value">([^<]*)<\/strong>/g)]
+    .map(([, value]) => value), values)
+  assert.doesNotMatch(inputs[7], /\b(?:min|max|step)="/)
 })
 
 test('render expands a composite into catalog components', () => {

@@ -1,0 +1,22 @@
+# 工艺卡片 · 元信息栏
+
+这一栏集中展示卡片上的小标签：状态、工艺标签、快捷键、代码标识与责任人头像。标签只承担索引作用，不参与层级塑造。
+
+<card title="W-2283 工艺卡" padding={4} gap={3}>
+  <row justify="between" align="center">
+    <title size="md">刻蚀工序 · Step 04</title>
+    <badge tone="success" variant="soft">成功</badge>
+  </row>
+  <row gap={2} wrap>
+    <badge tone="brand" variant="soft">品牌</badge>
+    <badge tone="error" variant="solid">异常</badge>
+    <badge tone="warn" variant="outline">复核中</badge>
+    <pill tone="muted">工艺标签</pill>
+    <kbd>⌘K</kbd>
+    <code tone="brand">dil-card</code>
+    <code tone="muted">se</code>
+    <icon name="search" tone="muted"/>
+    <avatar name="L" size="sm"/>
+  </row>
+  <text tone="muted">标签在浅灰底上应保持扁平，成功绿与异常红要能一眼区分。</text>
+</card>

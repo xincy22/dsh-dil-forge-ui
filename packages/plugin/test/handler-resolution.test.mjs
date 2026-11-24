@@ -30,7 +30,7 @@ const createElement = (type, props, ...children) => ({
 
 const CORE = await import('dil-core')
 const RUNTIME = await import('dil-core/runtime')
-const RENDER = await import('../src/render/index.js')
+const RENDER = await import('dil-core/render')
 
 /**
  * Load the client module the way the page does: a factory executed against the

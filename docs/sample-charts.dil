@@ -1,0 +1,15 @@
+# 完整图形能力
+
+同一份数据分别用饼图、环形图、散点图和多序列折线绘制。
+
+<card title="图形覆盖" padding={4} gap={3}>
+  <chart type="pie" height={180} legend
+    series={[{name:"计算", data:[42,28,18,12], tone:"brand"}]}/>
+  <chart type="donut" height={180} legend
+    series={[{name:"占比", data:[55,25,20], tone:"success"}]}/>
+  <chart type="scatter" height={170}
+    series={[{name:"延迟", data:[12,19,24,31,28], tone:"info"}]}/>
+  <chart type="line" height={170} area symbols legend
+    categories={["Q1","Q2","Q3","Q4"]}
+    series={[{name:"良率", data:[96,97,97.5,98], tone:"brand"},{name:"成本", data:[88,86,82,79], tone:"warn"}]}/>
+</card>

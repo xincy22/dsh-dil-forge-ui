@@ -17,60 +17,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { buildComposites, compileDil } from 'dil-core'
+import { themeCss } from 'dil-core/theme'
 
 const USAGE = 'usage: dil render <file.dil|-> [--out <path>] [--title <text>]'
 
-/**
- * The design layer, read once.
- *
- * These are the same sheets the plugin inlines into the chat, so a page written
- * by the CLI and a card in DSH share one visual vocabulary. They are plain CSS
- * by construction (no @import, no external font), which is why a Node script can
- * concatenate them into the document instead of serving them.
- *
- * Every file the plugin's `styles.js` joins has to be listed here. A sheet that
- * exists but is not read would make the CLI page quietly poorer than the card.
- *
- * Resolution walks up from this module: the CLI ships without the plugin
- * package, so a missing sheet degrades to an unstyled but readable page.
- */
-const THEME_SHEETS = [
-  'theme.css',
-  'styles/soft.css',
-  'styles/neo.css',
-  'styles/glass.css',
-  'styles/lively.css',
-]
+const THEME_CSS = themeCss()
 
-const SHEET_ROOTS = [
-  '../plugin/src',
-  '../../plugin/src',
-]
-
-function readThemeCss() {
-  const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
-  for (const root of SHEET_ROOTS) {
-    const dir = path.resolve(here, root)
-    try {
-      // One existence check decides the root; the sheets always travel together.
-      fs.accessSync(path.join(dir, THEME_SHEETS[0]))
-      return THEME_SHEETS
-        .map((sheet) => {
-          try {
-            return fs.readFileSync(path.join(dir, sheet), 'utf8')
-          } catch {
-            return ''
-          }
-        })
-        .join('\n')
-    } catch {
-      continue
-    }
-  }
-  return ''
-}
-
-const THEME_CSS = readThemeCss()
 
 /** Marks the fragment node, so a jsx call can splat it. */
 const FRAGMENT = Symbol('dil.fragment')
@@ -87,6 +39,13 @@ const ELEMENTS = {
   actions: 'div', form: 'form', badge: 'span', pill: 'span', avatar: 'span', icon: 'span',
   codeblock: 'pre',
 }
+
+// These components carry text runs. Pretty-printing within a run changes its text,
+// including visible line breaks where the theme uses white-space: pre-line.
+const TEXT_FLOW = new Set([
+  'title', 'text', 'bold', 'italic', 'code', 'caption', 'label', 'link', 'kbd',
+  'quote', 'item', 'badge', 'pill',
+])
 
 const CONTROLS = new Set([
   'slider', 'switch', 'checkbox', 'radio', 'radio-group', 'segmented', 'segmented-control',
@@ -208,16 +167,63 @@ function optionValue(option) {
   return printable(option) ? option : ''
 }
 
+function rangeValue(min, max, step, base, requested) {
+  if (max <= min) return min
+  const value = Math.max(min, Math.min(max, requested))
+  if (value === base) return value
+
+  // Use the same decimal numbers as the HTML attributes for grid arithmetic:
+  // binary rounding can move a half-step or a boundary to the wrong side.
+  const decimals = [min, max, step, base, value].map((number) => {
+    const [digits, power = '0'] = String(number).split('e')
+    return [BigInt(digits.replace('.', '')), Number(power) - (digits.split('.')[1]?.length ?? 0)]
+  })
+  const power = Math.min(...decimals.map(([, exponent]) => exponent))
+  const [lo, hi, increment, origin, current] = decimals.map(([digits, exponent]) =>
+    digits * 10n ** BigInt(exponent - power))
+  const remainder = (current - origin) % increment
+  const offset = remainder < 0n ? remainder + increment : remainder
+  const lower = current - offset
+  const upper = lower + increment
+  // When an implicit base puts the entire grid outside the interval, keep the clamped value.
+  if (lower < lo && upper > hi) return value
+  const nearest = lower < lo || (upper <= hi && offset * 2n >= increment) ? upper : lower
+  return Number(nearest + 'e' + power)
+}
+
 /** One named control: its label, a disabled input showing the bound value. */
 function controlHtml(name, props, depth) {
   const label = printable(props.label) ? esc(props.label) : ''
-  const inputs = []
   if (name === 'slider') {
-    inputs.push('<input type="range" disabled' + attrs([
-      ['min', props.min], ['max', props.max], ['step', props.step], ['value', props.value],
-    ]) + '>')
-    inputs.push('<output>' + esc(props.value === undefined ? props.min : props.value) + esc(props.unit) + '</output>')
-  } else if (name === 'switch' || name === 'checkbox') {
+    const min = Number.isFinite(props.min) ? props.min : 0
+    const max = Number.isFinite(props.max) ? props.max : 100
+    const step = Number.isFinite(props.step) && props.step > 0 ? props.step : 1
+    const requested = Number.isFinite(props.value) ? props.value : min
+    // Without an explicit min, the value attribute sets the step base.
+    const base = Number.isFinite(props.min) ? min : requested
+    const value = rangeValue(min, max, step, base, requested)
+    // Scale only when subtracting two finite bounds would overflow.
+    const scale = Number.isFinite(max - min) ? 1 : 2
+    const progress = max > min
+      ? Math.max(0, Math.min(100, ((value / scale - min / scale) / (max / scale - min / scale)) * 100))
+      : 0
+    return [
+      pad(depth) + '<label class="dil-el dil-slider">',
+      pad(depth + 1) + '<span class="dil-el dil-slider-head"><span>' + (label || esc(name)) +
+        '</span><strong class="dil-el dil-slider-value">' + esc(value) + esc(props.unit) + '</strong></span>',
+      pad(depth + 1) + '<input type="range" disabled' + attrs([
+        ['min', Number.isFinite(props.min) ? min : undefined],
+        ['max', Number.isFinite(props.max) ? max : undefined],
+        ['step', Number.isFinite(props.step) ? props.step : undefined],
+        ['value', value],
+        ['class', 'dil-el dil-range'],
+        ['style', '--dil-range-progress: ' + progress + '%'],
+      ]) + '>',
+      pad(depth) + '</label>',
+    ].join('\n')
+  }
+  const inputs = []
+  if (name === 'switch' || name === 'checkbox') {
     inputs.push('<input type="checkbox" disabled' + (props.checked === true ? ' checked' : '') + '>')
   } else if (name === 'textarea') {
     inputs.push('<textarea disabled rows="' + esc(props.rows || 3) + '">' + esc(printable(props.value) ? props.value : props.placeholder) + '</textarea>')
@@ -381,11 +387,11 @@ function titleLine(props, depth) {
   return pad(depth) + '<strong class="' + className('heading') + '">' + esc(props.title) + '</strong>'
 }
 
-function renderChildren(children, ctx, depth) {
+function renderChildren(children, ctx, depth, inline = false) {
   return children
-    .map((child) => renderNode(child, ctx, depth))
+    .map((child) => renderNode(child, ctx, depth, inline))
     .filter((html) => html !== '')
-    .join('\n')
+    .join(inline ? '' : '\n')
 }
 
 /**
@@ -393,21 +399,25 @@ function renderChildren(children, ctx, depth) {
  *
  * @param {unknown} node - a jsx object, string, number or array.
  * @param {{ composites: Record<string, Function>, depthLimit: number }} ctx
+ * @param {number} depth - tree depth, independent of HTML indentation.
+ * @param {boolean} inline - omit formatting whitespace at a text boundary.
  */
-export function renderNode(node, ctx, depth = 0) {
+export function renderNode(node, ctx, depth = 0, inline = false) {
   if (node === null || node === undefined || node === false || node === true) return ''
-  if (typeof node === 'string' || typeof node === 'number') return pad(depth) + esc(node)
-  if (Array.isArray(node)) return renderChildren(node, ctx, depth)
-  if (typeof node !== 'object') return pad(depth) + esc(node)
-  if (node.type === FRAGMENT) return renderChildren(node.children, ctx, depth)
-  if (depth > ctx.depthLimit) return pad(depth) + '<!-- nesting limit -->'
+  const outputDepth = inline ? 0 : depth
+  const indent = pad(outputDepth)
+  if (typeof node === 'string' || typeof node === 'number') return indent + esc(node)
+  if (Array.isArray(node)) return renderChildren(node, ctx, depth, inline)
+  if (typeof node !== 'object') return indent + esc(node)
+  if (node.type === FRAGMENT) return renderChildren(node.children, ctx, depth, inline)
+  if (depth > ctx.depthLimit) return indent + '<!-- nesting limit -->'
   // The compiled program's root is the component function itself; a runtime
   // calls it to get the tree, and so does the renderer.
   if (typeof node.type === 'function') {
     try {
-      return renderNode(node.type(node.props), ctx, depth)
+      return renderNode(node.type(node.props), ctx, depth, inline)
     } catch (error) {
-      return pad(depth) + '<div class="' + className('error') + '">component failed: ' + esc(error.message) + '</div>'
+      return indent + '<div class="' + className('error') + '">component failed: ' + esc(error.message) + '</div>'
     }
   }
 
@@ -416,16 +426,16 @@ export function renderNode(node, ctx, depth = 0) {
   const composite = ctx.composites[name]
   if (typeof composite === 'function') {
     try {
-      return renderNode(composite(props), ctx, depth)
+      return renderNode(composite(props), ctx, depth, inline)
     } catch (error) {
-      return pad(depth) + '<div class="' + className('error') + '">composite ' + esc(name) + ' failed: ' + esc(error.message) + '</div>'
+      return indent + '<div class="' + className('error') + '">composite ' + esc(name) + ' failed: ' + esc(error.message) + '</div>'
     }
   }
 
-  if (name === 'math') return mathHtml(props, depth)
-  const data = dataHtml(name, props, depth)
+  if (name === 'math') return mathHtml(props, outputDepth)
+  const data = dataHtml(name, props, outputDepth)
   if (data !== null) return data
-  if (CONTROLS.has(name)) return controlHtml(name, props, depth)
+  if (CONTROLS.has(name)) return controlHtml(name, props, outputDepth)
 
   const tag = ELEMENTS[name] || 'div'
   const classes = [className(name)]
@@ -438,8 +448,13 @@ export function renderNode(node, ctx, depth = 0) {
   if (name === 'tab') extra.push(['data-tab', props.id])
   if (name === 'tabs') extra.push(['data-value', props.value])
 
-  if (name === 'divider') return pad(depth) + '<hr class="' + className('divider') + '">'
-  if (name === 'spacer') return pad(depth) + '<div class="' + className('spacer') + '" style="height: ' + esc(props.size || 1) + 'rem"></div>'
+  if (name === 'divider') return indent + '<hr class="' + className('divider') + '">'
+  if (name === 'spacer') return indent + '<div class="' + className('spacer') + '" style="height: ' + esc(props.size || 1) + 'rem"></div>'
+
+  const open = '<' + tag + ' class="' + classes.join(' ') + '"' + attrs(extra) + '>'
+  if (TEXT_FLOW.has(name)) {
+    return indent + open + renderChildren(node.children, ctx, depth + 1, true) + '</' + tag + '>'
+  }
 
   const inner = renderChildren(node.children, ctx, depth + 1)
   const heading = name === 'card' || name === 'callout' || name === 'reveal' || name === 'tab'
@@ -448,9 +463,8 @@ export function renderNode(node, ctx, depth = 0) {
   const body = name === 'codeblock'
     ? esc(textOf(node.children))
     : [heading, inner].filter((part) => part !== '').join('\n')
-  const open = '<' + tag + ' class="' + classes.join(' ') + '"' + attrs(extra) + '>'
-  if (body === '') return pad(depth) + open + '</' + tag + '>'
-  return pad(depth) + open + '\n' + body + '\n' + pad(depth) + '</' + tag + '>'
+  if (body === '') return indent + open + '</' + tag + '>'
+  return indent + open + '\n' + body + '\n' + indent + '</' + tag + '>'
 }
 
 /* ------------------------------------------------------------------ *
@@ -526,7 +540,7 @@ export function renderDocument(source, options = {}) {
     PAGE_CSS,
     '    </style>',
     '  </head>',
-    '  <body class="dil-el dil-page-body">',
+    '  <body class="dil-el dil-page-body" data-dil-style="neo">',
     '    <div class="dil-el dil-page">',
     '      <header class="' + className('meta') + '">',
     '        <h1 class="' + className('title') + '">' + esc(title) + '</h1>',

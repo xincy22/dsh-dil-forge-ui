@@ -13,7 +13,8 @@ import test from 'node:test'
 import { compileDil } from 'dil-core'
 import { installWorkerGlobals } from './worker-harness.mjs'
 import { createSandbox } from '../src/sandbox.js'
-import { decodeBatch, renderBatch } from '../src/render/index.js'
+import { decodeBatch, renderBatch } from 'dil-core/render'
+import { SIZE } from 'dil-core/theme'
 
 const H = (type, props, ...children) => ({ type, props: props === null || props === undefined ? {} : props, children })
 
@@ -46,12 +47,16 @@ function find(nodes, predicate, out = []) {
   return out
 }
 
-test('an svg keeps viewBox as an attribute, not as style', async () => {
-  const painted = await paint('<sparkline data={[1,4,2,8]} height={64}/>')
+test('an svg keeps viewBox as an attribute and svg-text resolves its size token', async () => {
+  const painted = await paint('<svg viewBox="0 0 120 40"><svg-text x={4} y={20} text="hi" size="sm"/></svg>')
   const svg = find(painted, (node) => node.type === 'svg')[0]
   assert.ok(svg, 'no svg was drawn')
   assert.ok(svg.props.viewBox !== undefined, 'viewBox was lost')
   assert.ok(svg.props.style === undefined || svg.props.style.viewBox === undefined, 'viewBox leaked into style')
+  const text = find(painted, (node) => node.type === 'text')[0]
+  assert.ok(text, 'no svg-text was drawn')
+  assert.equal(text.props.style.fontSize, SIZE.sm, 'the sm token must resolve to the ladder value')
+  assert.doesNotMatch(JSON.stringify(text.props), /smpx/, 'a token must never be concatenated with px')
 })
 
 test('a polyline keeps its points as an attribute', async () => {
@@ -83,7 +88,7 @@ test('an empty chart says so instead of drawing an empty box', async () => {
 /* ---- the split: the directory still exposes exactly the public surface ---- */
 
 test('render/index.js exports renderBatch, decodeBatch and componentNames', async () => {
-  const module = await import('../src/render/index.js')
+  const module = await import('dil-core/render')
   assert.equal(typeof module.renderBatch, 'function')
   assert.equal(typeof module.decodeBatch, 'function')
   assert.equal(typeof module.componentNames, 'function')
@@ -91,9 +96,9 @@ test('render/index.js exports renderBatch, decodeBatch and componentNames', asyn
 })
 
 test('decode.js draws nothing: it imports no drawing module', async () => {
-  const source = await readFile(new URL('../src/render/decode.js', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../../core/src/render/decode.js', import.meta.url), 'utf8')
   const imports = [...source.matchAll(/from '([^']+)'/g)].map((match) => match[1])
-  assert.deepEqual(imports, ['dil-core/ops'])
+  assert.deepEqual(imports, ['../ops.js'])
 })
 
 test('a node whose content runs past the cap gets a visible overflow marker', async () => {
@@ -110,7 +115,7 @@ test('a node whose height fits its content carries no overflow marker', async ()
 })
 
 test('the same node always estimates the same height', async () => {
-  const { nodeHeight } = await import('../src/render/board/measure.js')
+  const { nodeHeight } = await import('dil-core/render/board/measure.js')
   const node = { type: 'node', props: { id: 'a' }, children: [
     { type: 'title', props: {}, children: [] },
     { type: 'text', props: {}, children: [{ type: '#text', text: 'hello world' }] },

@@ -2,13 +2,15 @@
 
 DIL 的核心实现：把一段 DIL 文本编译成可执行的 JavaScript 程序，再用一个不依赖 DOM 的运行时把它变成一棵可增量更新的渲染树。本包不导入任何 `node:` 内置模块，也不触碰 `document` / `window`，因此同一份代码能跑在 CLI、浏览器围栏层和 Worker 里。
 
-## 三层边界
+## 六层边界
 
 | 层 | 文件 | 做什么 | 不做什么 |
 | --- | --- | --- | --- |
 | 编译 | `src/scan.js`、`src/catalog/`、`src/parse/`、`src/emit/` | 纯函数：解析出 AST，再降级为程序文本、常量表、诊断与降级 Markdown，并校验属性 | 不求值模型写的表达式，不渲染，不持有状态 |
 | 运行时 | `src/runtime.js`（单独入口）、`src/composite.js` | 无 DOM：jsx 工厂、keyed hook 槽、walk/diff、操作编码 | 不认识 DIL 文本，不做词法或语法分析 |
-| 宿主 | 包外（CLI、DSH 插件） | 把操作流画成真实组件，把 token 映射成颜色与间距 | 不解析 DIL，不自己编译 |
+| 渲染 | `src/render/`（单独入口） | 解码操作流、按目录画出元素树；元素工厂由调用方注入 | 不 import React，不碰 DOM，不持有样式表 |
+| 主题 | `src/theme/`（单独入口） | 类名词汇、结构 CSS、唯一的新拟态材质、`themeCss()` | 不求值 var()/color-mix()，不写死宿主颜色 |
+| 宿主 | 包外（CLI、DSH 插件） | 提供元素工厂与配置，把渲染结果挂到页面 | 不复制渲染代码，不自带样式表 |
 
 `src/composite.js` 处在编译与运行时之间：它的 DIL 源码由 `emit/composite.js` 的 `compileComposite` 编译（编译层），它的函数体由 `buildComposites` 用沙箱的 `__dil` 与 `DIL` 实例化（运行时的调用方）。
 
@@ -56,3 +58,33 @@ DIL 的核心实现：把一段 DIL 文本编译成可执行的 JavaScript 程�
 | `src/emit/` | 程序生成：语句改写、常量表、节点代码生成、复合组件、诊断；入口 `compileDil`、`compileSummary`、`fallbackMarkdown`、`compileComposite`；见 `emit/CONTRACTS.md` |
 | `src/composite.js` | 四个复合组件的 DIL 源码与 `buildComposites` |
 | `src/index.js` | 包入口，只做再导出 |
+
+
+## 渲染与主题的宿主契约
+
+外部项目只用 core 画图时，需要符合的唯一约定是元素工厂：
+
+```js
+h(type, props, children?) => element
+```
+
+可选的第四个参数 `onHandler` 由 `decodeBatch` 在解码交互回调时使用。渲染与主题都不挂在主入口，避免只做编译或校验的消费方连带加载绘制代码。
+
+```js
+import { compileDil } from 'dil-core'
+import { createDilRuntime } from 'dil-core/runtime'
+import { decodeBatch, renderBatch } from 'dil-core/render'
+import { themeCss } from 'dil-core/theme'
+
+const compiled = compileDil(source)
+const runtime = createDilRuntime({})
+const first = runtime.loadProgram(compiled.code)
+const nodes = new Map()
+decodeBatch(first, nodes, { onHandler: (id) => () => runtime.dispatch({ t: 'handler', id }) })
+const tree = renderBatch({ ops: [], strings: [] }, {
+  h: (type, props, children) => ({ type, props, children }),
+  nodes,
+}).element
+```
+
+样式由 `themeCss()` 返回：结构层、亮色材质、暗色材质与动效规则按序拼接。替换主题不需要修改 core 源码，传入自己的 `{ name, tokens, rules }` 即可；`tokens.light` 与 `tokens.dark` 键集合必须一致。默认主题只把新拟态光影用于大块承载面（卡片、面板、图表框、表格、代码块、诊断面板、节点），角标、徽章、开关滑块、图标等细碎组件保持扁平。动效与 `prefers-reduced-motion` 降级属于主题规则，不随交互层变化而丢失。

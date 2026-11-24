@@ -46,10 +46,10 @@ export const inject = ['tools']
  * soft-UI, neo the tactile neumorphic variant, glass the liquid-glass surface
  * treatment, lively soft-UI plus entrance motion.
  */
-export const STYLES = Object.freeze(['soft', 'neo', 'glass', 'lively'])
+export const STYLES = Object.freeze(['neo'])
 
 /** The style used when the configuration names none this build ships. */
-export const DEFAULT_STYLE = 'soft'
+export const DEFAULT_STYLE = 'neo'
 
 /**
  * Whether the repair chain may spend a model call on a block that did not render.
@@ -111,13 +111,6 @@ const CONFIG_FIELDS = [
     description: 'Render dil fences as cards. Off leaves them as code blocks.',
   },
   {
-    name: 'style',
-    type: 'string',
-    values: [...STYLES],
-    default: DEFAULT_STYLE,
-    description: 'The visual language for every card. Global, not per session.',
-  },
-  {
     name: 'repair',
     type: 'string',
     values: [...REPAIR_MODES],
@@ -175,12 +168,15 @@ function validateConfig(value) {
   if (typeof value !== 'object' || Array.isArray(value)) {
     return { issues: [issue('expected an object, got ' + (Array.isArray(value) ? 'an array' : typeof value))] }
   }
-  const known = new Set(CONFIG_FIELDS.map((field) => field.name))
+  const known = new Set([...CONFIG_FIELDS.map((field) => field.name), 'style'])
   const issues = []
   const out = {}
   for (const key of Object.keys(value)) {
     if (!known.has(key)) issues.push(issue('unknown config key "' + key + '"', [key]))
   }
+  /* `style` is deprecated: old saved configs stay valid and normalize to the
+   * one shipped material, so an existing host fiber is not invalidated. */
+  out.style = DEFAULT_STYLE
   for (const field of CONFIG_FIELDS) {
     const given = value[field.name]
     if (given === undefined) {

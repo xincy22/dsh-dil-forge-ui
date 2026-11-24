@@ -1973,6 +1973,16 @@
           "name": "wrap",
           "type": "bool",
           "description": "Soft-wrap long lines."
+        },
+        {
+          "name": "copy",
+          "type": "bool",
+          "description": "Show a copy-source button."
+        },
+        {
+          "name": "onCopy",
+          "type": "fn",
+          "description": "Called with the plain source text when the button is pressed."
         }
       ]
     },
@@ -2419,6 +2429,373 @@
           "name": "allowNote",
           "type": "bool",
           "description": "Offer a free-text note box. Defaults to true."
+        }
+      ]
+    },
+    {
+      "name": "carousel",
+      "doc": "Horizontal scroll-snap strip of content tiles; no external media.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "items",
+          "type": "array",
+          "description": "Tiles: {title, body?, caption?, tone?}.",
+          "item": "any"
+        },
+        {
+          "name": "gap",
+          "type": "token",
+          "description": "Space between children.",
+          "scale": "space",
+          "valueType": "number"
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        }
+      ]
+    },
+    {
+      "name": "svg",
+      "doc": "SVG canvas for the primitives below.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "viewBox",
+          "type": "str",
+          "description": "SVG viewBox, e.g. \"0 0 320 120\"."
+        },
+        {
+          "name": "width",
+          "type": "num",
+          "description": "Rendered width in px."
+        },
+        {
+          "name": "height",
+          "type": "num",
+          "description": "Rendered height in px."
+        },
+        {
+          "name": "ariaLabel",
+          "type": "str",
+          "description": "Accessible label."
+        },
+        {
+          "name": "className",
+          "type": "str",
+          "description": "Additional host class."
+        }
+      ]
+    },
+    {
+      "name": "path",
+      "doc": "SVG path primitive.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "d",
+          "type": "str",
+          "description": "Path data."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "fill",
+          "type": "bool"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "num",
+          "description": "Stroke width."
+        },
+        {
+          "name": "opacity",
+          "type": "num",
+          "description": "Shape opacity."
+        },
+        {
+          "name": "dash",
+          "type": "enum",
+          "description": "Stroke pattern.",
+          "values": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rect",
+      "doc": "SVG rectangle primitive.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "x",
+          "type": "num"
+        },
+        {
+          "name": "y",
+          "type": "num"
+        },
+        {
+          "name": "width",
+          "type": "num"
+        },
+        {
+          "name": "height",
+          "type": "num"
+        },
+        {
+          "name": "rx",
+          "type": "num",
+          "description": "Corner radius."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "fill",
+          "type": "bool"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "num",
+          "description": "Stroke width."
+        },
+        {
+          "name": "opacity",
+          "type": "num",
+          "description": "Shape opacity."
+        }
+      ]
+    },
+    {
+      "name": "circle",
+      "doc": "SVG circle primitive.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "cx",
+          "type": "num"
+        },
+        {
+          "name": "cy",
+          "type": "num"
+        },
+        {
+          "name": "r",
+          "type": "num"
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "fill",
+          "type": "bool"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "num",
+          "description": "Stroke width."
+        },
+        {
+          "name": "opacity",
+          "type": "num",
+          "description": "Shape opacity."
+        }
+      ]
+    },
+    {
+      "name": "line",
+      "doc": "SVG line primitive.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "x1",
+          "type": "num"
+        },
+        {
+          "name": "y1",
+          "type": "num"
+        },
+        {
+          "name": "x2",
+          "type": "num"
+        },
+        {
+          "name": "y2",
+          "type": "num"
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "strokeWidth",
+          "type": "num",
+          "description": "Stroke width."
+        },
+        {
+          "name": "dash",
+          "type": "enum",
+          "description": "Stroke pattern.",
+          "values": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
+        },
+        {
+          "name": "opacity",
+          "type": "num",
+          "description": "Shape opacity."
+        }
+      ]
+    },
+    {
+      "name": "svg-text",
+      "doc": "SVG text primitive.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "x",
+          "type": "num"
+        },
+        {
+          "name": "y",
+          "type": "num"
+        },
+        {
+          "name": "text",
+          "type": "str",
+          "description": "Text content."
+        },
+        {
+          "name": "size",
+          "type": "token",
+          "description": "Type scale.",
+          "scale": "size",
+          "valueType": "string"
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "anchor",
+          "type": "enum",
+          "description": "Text anchor.",
+          "values": [
+            "start",
+            "middle",
+            "end"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "popover",
+      "doc": "Positioned disclosure for a short explanation and an optional source link.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Trigger label."
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "description": "Panel heading."
+        },
+        {
+          "name": "body",
+          "type": "str",
+          "description": "Panel text."
+        },
+        {
+          "name": "href",
+          "type": "str",
+          "description": "Optional source link."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
         }
       ]
     }

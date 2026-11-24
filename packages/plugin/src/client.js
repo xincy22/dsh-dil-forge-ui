@@ -30,8 +30,8 @@ import { compileDil } from 'dil-core'
 import { latestSource } from './repair/chain.js'
 import { RUNNER_SOURCE } from './generated/runner-source.js'
 import { createSandbox } from './sandbox.js'
-import { decodeBatch, renderBatch } from './render/index.js'
-import themeCss from './styles.js'
+import { decodeBatch, renderBatch } from 'dil-core/render'
+import { themeCss } from 'dil-core/theme'
 
 window.__ModuleLoader__.load({
   id: 'dil-plugin',
@@ -44,8 +44,8 @@ window.__ModuleLoader__.load({
     /* The visual styles this build ships. One is chosen globally, not per
      * session: the reader sees one language, and a card that silently switched
      * style between turns would read as a rendering bug. */
-    const STYLES = new Set(['soft', 'neo', 'glass', 'lively'])
-    const DEFAULT_STYLE = 'soft'
+    /* One shipped theme: the attribute stays on the DOM for compatibility. */
+    const STYLE = 'neo'
 
     /**
      * The `globalThis` key the Host half publishes the configuration under.
@@ -57,7 +57,6 @@ window.__ModuleLoader__.load({
      */
     const CONFIG_GLOBAL = '__DIL_PLUGIN_CONFIG__'
 
-    let pluginStyle = DEFAULT_STYLE
     const CACHE_LIMIT = 32
 
     /**
@@ -262,7 +261,6 @@ window.__ModuleLoader__.load({
       // Tolerate a flattened props object too: a test or a future host may pass
       // the fence fields at the top level.
       const owner = props === undefined || props === null ? undefined : (props.owner === undefined ? props : props.owner)
-      const styleName = STYLES.has(pluginStyle) ? pluginStyle : DEFAULT_STYLE
       const original = owner === undefined || owner.code === undefined ? '' : String(owner.code)
       /* The newest repair record wins; with none, this is the model's own text. */
       const code = latestSource(original, recordsOf(owner, original))
@@ -280,10 +278,10 @@ window.__ModuleLoader__.load({
       if (element === null || (typeof element.length === 'number' && element.length === 0)) return fallback
 
       return React.createElement('div', {
-        // `dil-el` is the token anchor and the style switch: every rule in
-        // theme.css is scoped to it, and `data-dil-style` selects an override.
-        className: `dil-el dil-fence dil-style-${styleName}`,
-        'data-dil-style': styleName,
+        // `dil-el` is the token anchor; `data-dil-style` is a fixed
+        // compatibility attribute, not a style switch.
+        className: `dil-el dil-fence dil-style-${STYLE}`,
+        'data-dil-style': STYLE,
         style: { display: 'block', minWidth: 0, margin: 0 },
       }, element)
     }
@@ -306,7 +304,7 @@ window.__ModuleLoader__.load({
         const tag = document.createElement('style')
         tag.dataset.plugin = 'dil-plugin'
         tag.dataset.pluginCss = STYLE_ID
-        tag.textContent = themeCss
+        tag.textContent = themeCss()
         document.head.appendChild(tag)
         return () => { tag.remove() }
       }, 'dil-plugin: theme')
@@ -331,7 +329,7 @@ window.__ModuleLoader__.load({
     function adoptConfig(config) {
       const source = config !== undefined && config !== null && typeof config === 'object'
         ? config : publishedConfig()
-      if (typeof source.style === 'string' && STYLES.has(source.style)) pluginStyle = source.style
+      /* A legacy `style` field is accepted by validateConfig but ignored. */
       return source
     }
 

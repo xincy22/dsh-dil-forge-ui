@@ -1,0 +1,38 @@
+# 工艺异常处置控制台
+
+值班工程师在这一行里完成状态核对、处置选择与批复；所有小控件保持扁平，只有外层卡片是凸起大块。
+
+<card title="W-2283 异常处置" padding={4} gap={3}>
+  <row gap={2} wrap>
+    <badge tone="error" variant="soft" dot>需复核</badge>
+    <badge tone="warn" variant="outline">压力漂移</badge>
+    <badge tone="success" variant="solid">已采样</badge>
+    <pill tone="muted">夜班 · Etcher-A</pill>
+    <kbd>⌘K</kbd>
+    <code tone="brand">dil-card</code>
+    <icon name="search" tone="muted"/>
+    <avatar name="Lin" size="sm"/>
+  </row>
+  <input value="etch_si / step-04" label="关联脚本"/>
+  <slider min={0} max={100} value={68} label="腔压稳定度" unit="%"/>
+  <row gap={3} wrap>
+    <switch checked label="自动回调"/>
+    <segmented options={["实时","今日","本周"]} value="今日"/>
+    <rating max={5} value={4} label="置信度"/>
+    <progress value={941} max={1000} label="目标达成度" tone="warn" showValue/>
+  </row>
+  <row gap={2} wrap>
+    <button label="应用建议" variant="primary"/>
+    <button label="稍后处理" variant="ghost"/>
+  </row>
+  <timeline compact items={[
+    {title:"采样完成", time:"02:14", body:"腔室 A 采集 128 片", tone:"success"},
+    {title:"漂移告警", time:"02:21", body:"压力偏差 2.4σ", tone:"warn"}
+  ]}/>
+  <steps current={1} steps={[
+    {title:"采集", done:true},
+    {title:"判定", body:"SPC 计算中"},
+    {title:"回调", body:"等待确认"}
+  ]}/>
+  <json label="spc-payload" value={{ chamber:"A", pressure:45.2, drift:2.4 }}/>
+</card>
