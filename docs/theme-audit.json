@@ -1,7 +1,7 @@
 {
-  "date": "2026-11-24",
+  "date": "2026-11-25",
   "theme": "neumorphic",
-  "cssBytes": 77936,
+  "cssBytes": 77932,
   "materialKeys": 50,
   "hostFallbacks": 12,
   "darkSelectors": [
@@ -111,7 +111,7 @@
     {
       "name": "five badge washes stay distinct and non-grey",
       "pass": true,
-      "detail": "#e2f0e8 #f9efd8 #f8e6e3 #e4eff4 #e6ecf9"
+      "detail": "#e3f0e7 #f8eed4 #f7e4e1 #e3eff4 #e6ebf8"
     },
     {
       "name": "dead selectors are unused",

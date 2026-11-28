@@ -23,16 +23,16 @@ export const version = 1
 const light = {
   '--dil-surface-page': 'var(--dsw-alias-bg-base, #E5E5E5)',
   '--dil-surface-default': 'var(--dsw-alias-bg-layer-1, var(--dsw-alias-card-fill, #E5E5E5))',
-  '--dil-surface-sunken': '#E5E5E5',
-  '--dil-surface-raised': '#E5E5E5',
-  '--dil-surface-overlay': '#E5E5E5',
+  '--dil-surface-sunken': '#DEDEDE',
+  '--dil-surface-raised': '#EAEAEA',
+  '--dil-surface-overlay': '#EDEDED',
   '--dil-panel-radius': '20px',
   '--dil-radius-lg': '20px',
   '--dil-radius-xl': '22px',
   '--dil-radius-md': '14px',
   '--dil-tile-radius': '16px',
-  '--dil-border-subtle': 'var(--dsw-alias-border-l2, rgb(140 154 178 / 45%))',
-  '--dil-border-strong': 'var(--dsw-alias-border-l3, rgb(140 154 178 / 70%))',
+  '--dil-border-subtle': 'var(--dsw-alias-border-l2, rgb(132 138 148 / 42%))',
+  '--dil-border-strong': 'var(--dsw-alias-border-l3, rgb(132 138 148 / 66%))',
   '--dil-text-primary': 'var(--dsw-alias-label-primary, #1f2430)',
   '--dil-text-secondary': 'var(--dsw-alias-label-secondary, #4a5060)',
   '--dil-text-faint': 'var(--dsw-alias-label-tertiary, #6b7280)',
@@ -54,13 +54,13 @@ const light = {
   '--dil-badge-danger-ink': '#8b3029',
   '--dil-badge-info-ink': '#1c5468',
   '--dil-badge-brand-ink': '#2857a8',
-  '--dil-badge-success-wash': '#e2f0e8',
-  '--dil-badge-warning-wash': '#f9efd8',
-  '--dil-badge-danger-wash': '#f8e6e3',
-  '--dil-badge-info-wash': '#e4eff4',
-  '--dil-badge-brand-wash': '#e6ecf9',
+  '--dil-badge-success-wash': '#e3f0e7',
+  '--dil-badge-warning-wash': '#f8eed4',
+  '--dil-badge-danger-wash': '#f7e4e1',
+  '--dil-badge-info-wash': '#e3eff4',
+  '--dil-badge-brand-wash': '#e6ebf8',
   /* The 16px diagnostic mark: low-saturation danger wash, same-hue ink, 1px ring. */
-  '--dil-diag-bg': '#f8e6e3',
+  '--dil-diag-bg': '#f7e4e1',
   '--dil-diag-ink': '#8b3029',
   '--dil-diag-shadow': 'inset 0 0 0 1px rgb(139 48 41 / 26%)',
   '--dil-diag-radius': '999px',
@@ -73,7 +73,7 @@ const light = {
   '--dil-diag-panel-radius': '18px',
   '--dil-diag-title-ink': '#4a5060',
   '--dil-diag-note-ink': '#4a5060',
-  '--dil-diag-rule': 'rgb(140 154 178 / 45%)',
+  '--dil-diag-rule': 'rgb(132 138 148 / 42%)',
   '--dil-segmented-track': 'var(--dil-surface-sunken)',
   '--dil-callout-wash': 'transparent',
 }
@@ -82,25 +82,25 @@ const light = {
 const dark = {
   '--dil-surface-page': '#252a34',
   '--dil-surface-default': '#2b3242',
-  '--dil-surface-sunken': '#252a34',
-  '--dil-surface-raised': '#2b3242',
-  '--dil-surface-overlay': '#2b3242',
+  '--dil-surface-sunken': '#222734',
+  '--dil-surface-raised': '#30384a',
+  '--dil-surface-overlay': '#353e52',
   '--dil-panel-radius': '20px',
   '--dil-radius-lg': '20px',
   '--dil-radius-xl': '22px',
   '--dil-radius-md': '14px',
   '--dil-tile-radius': '16px',
-  '--dil-border-subtle': 'rgb(140 156 184 / 40%)',
-  '--dil-border-strong': 'rgb(140 156 184 / 68%)',
+  '--dil-border-subtle': 'rgb(150 162 186 / 38%)',
+  '--dil-border-strong': 'rgb(150 162 186 / 64%)',
   '--dil-text-primary': '#e7ebf2',
   '--dil-text-secondary': 'rgb(231 235 242 / 68%)',
   '--dil-text-faint': 'rgb(231 235 242 / 48%)',
   '--dil-text-on-status': '#14161b',
-  '--dil-elevation-card': '8px 8px 20px rgb(0 0 0 / 50%), -8px -8px 20px rgb(255 255 255 / 12%)',
-  '--dil-elevation-sunken': 'inset 5px 5px 12px rgb(0 0 0 / 55%), inset -5px -5px 12px rgb(255 255 255 / 12%)',
-  '--dil-elevation-raised': '5px 5px 12px rgb(0 0 0 / 45%), -5px -5px 12px rgb(255 255 255 / 12%)',
-  '--dil-elevation-overlay': '10px 10px 24px rgb(0 0 0 / 55%), -10px -10px 24px rgb(255 255 255 / 12%)',
-  '--dil-ring': 'inset 0 0 0 1px rgb(140 156 184 / 40%)',
+  '--dil-elevation-card': '8px 8px 20px rgb(0 0 0 / 52%), -8px -8px 20px rgb(255 255 255 / 13%)',
+  '--dil-elevation-sunken': 'inset 4px 4px 10px rgb(0 0 0 / 55%), inset -4px -4px 10px rgb(255 255 255 / 13%)',
+  '--dil-elevation-raised': '4px 4px 10px rgb(0 0 0 / 42%), -4px -4px 10px rgb(255 255 255 / 13%)',
+  '--dil-elevation-overlay': '9px 9px 22px rgb(0 0 0 / 55%), -9px -9px 22px rgb(255 255 255 / 13%)',
+  '--dil-ring': 'inset 0 0 0 1px rgb(150 162 186 / 38%)',
   '--dil-knob-shadow': '0 1px 2px rgb(0 0 0 / 45%)',
   '--dil-segmented-thumb-shadow': '0 1px 2px rgb(0 0 0 / 40%)',
   '--dil-edge-sheen': 'rgb(255 255 255 / 6%)',
@@ -127,7 +127,7 @@ const dark = {
   '--dil-diag-panel-radius': '18px',
   '--dil-diag-title-ink': 'rgb(231 235 242 / 68%)',
   '--dil-diag-note-ink': 'rgb(231 235 242 / 68%)',
-  '--dil-diag-rule': 'rgb(140 156 184 / 40%)',
+  '--dil-diag-rule': 'rgb(150 162 186 / 38%)',
   '--dil-segmented-track': 'var(--dil-surface-sunken)',
   '--dil-callout-wash': 'transparent',
 }
@@ -145,7 +145,7 @@ export const rules = `
 .dil-el .dil-callout,
 .dil-el .dil-node,
 .dil-el .dil-diag-panel {
-  background-image: linear-gradient(145deg, var(--dil-edge-sheen), transparent 46%);
+  background-image: linear-gradient(150deg, var(--dil-edge-sheen), transparent 42%);
 }
 
 /* Nested large components do not cast a second sculpted shadow. */
@@ -171,7 +171,7 @@ export const rules = `
 .dil-el .dil-callout,
 .dil-el .dil-node,
 .dil-el .dil-stat {
-  transition: transform 180ms ease-out, opacity 180ms ease-out, box-shadow 180ms ease-out;
+  transition: transform 160ms ease-out, opacity 160ms ease-out, box-shadow 160ms ease-out;
 }
 
 .dil-el .dil-card:hover,
@@ -190,7 +190,7 @@ export const rules = `
  * Lift is transform only; the pressed state is a flat 1px inset ring, so the
  * feedback still reads as concave without borrowing a large-surface material. */
 .dil-el .dil-button {
-  transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 .dil-el .dil-button:not(:disabled):hover {
   transform: translateY(-1px);

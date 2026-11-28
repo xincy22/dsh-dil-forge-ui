@@ -591,7 +591,10 @@ export function apply(ctx, config) {
     name: 'dil_check',
     description: 'Compile the DIL fenced blocks in your latest reply with dil-core and report what the compiler '
       + 'kept, dropped and complained about. Read-only: it takes no source argument and never edits the reply. '
-      + 'Use it after writing a DIL block when you want to know whether that document compiled cleanly.',
+      + 'Writing contract: keep headings, prose, lists and quotes as native Markdown; use a DIL fence only for '
+      + 'charts, timelines, carousels, calculators, architecture diagrams or stateful interaction. Each fence has '
+      + 'one root element, declares {@body} state before use, shares no names with other fences, and is checked '
+      + 'here after writing. Run it after each block.',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
     output: {
       schema: {

@@ -146,13 +146,13 @@ ${katexCss}
   .shell { width: 100%; max-width: 792px; margin: 0 auto; padding: 32px 24px 40px; }
   .meta { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--dil-border); color: var(--dil-muted); font-family: var(--dil-mono); font-size: 12px; line-height: 1.5; }
   .meta > span:not(:first-child)::before { content: "·"; margin-right: 8px; color: var(--dil-faint); }
-  .card { display: flex; flex-direction: column; gap: var(--dil-space-group); padding: 24px; border-radius: 14px; background: var(--dil-canvas); box-shadow: var(--dil-shadow); }
+  .shell > .dil-fence { display: flex; flex-direction: column; gap: var(--dil-space-group); }
   .katex-host { display: inline-block; }
   .katex-host.is-block { display: block; margin: 8px 0; }
 </style></head><body class="dil-el dil-fence${variant === 'dark' ? ' dil-dark' : ''}" data-dil-style="neo">
 <div class="shell">
   <div class="meta"><span>nodes ${stats.nodes}</span><span>constants ${stats.constants}</span><span>statements ${stats.statements}</span><span>math ${stats.math}</span><span>diagnostics ${compiled.diagnostics.length}</span></div>
-  <div class="card">${body}</div>
+  <div class="dil-el dil-fence">${body}</div>
 </div></body></html>`
 
 return html

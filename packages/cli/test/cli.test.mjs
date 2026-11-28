@@ -127,15 +127,19 @@ test('fixtures rejects a directory that does not exist with exit code 2', () => 
   assert.match(result.stderr, /ENOENT/)
 })
 
-test('render emits a standalone page with the document structure', () => {
+test('render emits a standalone page painted by core/render', () => {
   const result = run(['render', path.join('spec', 'fixtures', 'markdown.dil')])
   assert.equal(result.code, 0)
   assert.match(result.stdout, /^<!doctype html>/)
   assert.match(result.stdout.match(/<body[^>]*>/)?.[0] || '', /data-dil-style="neo"/)
-  assert.match(result.stdout, /<ul class="dil-list">/)
-  assert.match(result.stdout, /<blockquote class="dil-quote">/)
-  assert.match(result.stdout, /<pre class="dil-codeblock"/)
   assert.match(result.stdout, /<\/html>/)
+  const body = result.stdout.split('</head>')[1]
+  assert.match(body, /<h3 class="dil-el dil-title dil-size-2xl">Checklist<\/h3>/)
+  assert.match(body, /<ul class="dil-el dil-list">/)
+  assert.match(body, /<blockquote class="dil-el dil-quote">/)
+  assert.match(body, /<figure class="dil-el dil-codeblock">/)
+  // A token class can only come from core/render; the CLI owns no component DOM.
+  assert.doesNotMatch(body, /class="[^"]*\bdil-(control|unknown|tex)\b/)
 })
 
 test('render keeps prose in one inline run without moving punctuation', () => {
@@ -144,10 +148,12 @@ test('render keeps prose in one inline run without moving punctuation', () => {
   })
   assert.equal(result.code, 0)
   assert.equal(result.stderr, '')
-  assert.equal(result.stdout.match(/<p class="dil-text">([\s\S]*?)<\/p>/)?.[1],
-    'Compare <strong class="dil-bold">bold and <em class="dil-italic">italic</em> text</strong>, ' +
-    '<code class="dil-tex">\\frac{x}{y} &lt; z</code>, <code class="dil-code">&lt;file&gt;</code> and ' +
-    '<a class="dil-link" href="#x&amp;y">details</a>: &lt;ok&gt;.')
+  const body = result.stdout.split('</head>')[1]
+  assert.equal(body.match(/<p class="dil-el dil-text dil-size-md">([\s\S]*?)<\/p>/)?.[1],
+    'Compare <strong class="dil-el dil-bold">bold and <em class="dil-el dil-italic">italic</em> text</strong>, ' +
+    '<span class="dil-el dil-inline-math" style="display: inline-block">\\frac{x}{y} &lt; z</span>, ' +
+    '<code class="dil-el dil-code">&lt;file&gt;</code> and ' +
+    '<a class="dil-el dil-link" href="#x&amp;y">details</a>: &lt;ok&gt;.')
 })
 
 test('render keeps prices and inline punctuation adjacent in titles, items and quotes', () => {
@@ -163,9 +169,10 @@ test('render keeps prices and inline punctuation adjacent in titles, items and q
   })
   assert.equal(result.code, 0)
   assert.equal(result.stderr, '')
-  assert.match(result.stdout, /<h3 class="dil-title">\$2784 \/ 年<\/h3>/)
-  assert.match(result.stdout, /<ul class="dil-list">\n  <li class="dil-item"><strong class="dil-bold">Total<\/strong>: \$29\.<\/li>\n<\/ul>/)
-  assert.match(result.stdout, /<blockquote class="dil-quote"><em class="dil-italic">Note<\/em>: \$29\.<\/blockquote>/)
+  const body = result.stdout.split('</head>')[1]
+  assert.match(body, /<h3 class="dil-el dil-title dil-size-2xl">\$2784 \/ 年<\/h3>/)
+  assert.match(body, /<li class="dil-el dil-item"><strong class="dil-el dil-bold">Total<\/strong>: \$29\.<\/li>/)
+  assert.match(body, /<blockquote class="dil-el dil-quote"><em class="dil-el dil-italic">Note<\/em>: \$29\.<\/blockquote>/)
 })
 
 test('render preserves explicit newlines and spaces in text values', () => {
@@ -174,30 +181,33 @@ test('render preserves explicit newlines and spaces in text values', () => {
   })
   assert.equal(result.code, 0)
   assert.equal(result.stderr, '')
-  assert.equal(result.stdout.match(/<p class="dil-text">([\s\S]*?)<\/p>/)?.[1],
-    'First  line\n\nSecond <strong class="dil-bold">line</strong>  ends.')
+  const body = result.stdout.split('</head>')[1]
+  assert.equal(body.match(/<p class="dil-el dil-text dil-size-md">([\s\S]*?)<\/p>/)?.[1],
+    'First  line\n\nSecond <strong class="dil-el dil-bold">line</strong>  ends.')
 })
 
-test('render keeps LaTeX as TeX source inside a code element', () => {
+test('render keeps TeX source in the core math element', () => {
   const inline = run(['render', path.join('spec', 'fixtures', 'latex-inline.dil')])
   assert.equal(inline.code, 0)
-  // An inline formula stays in the text run, wrapped in a code element.
-  assert.match(inline.stdout, /<code class="dil-tex">/)
+  // core/render draws math as a span; the CLI prints the source it receives.
+  assert.match(inline.stdout, /<span class="dil-el dil-inline-math" style="display: inline-block">/)
   assert.match(inline.stdout, /\\frac|\\sqrt|\\times|\\pi|e = mc/, 'the TeX source is printed, not typeset')
-  const display = run(['render', path.join('spec', 'fixtures', 'latex-display.dil')])
+  const display = run(['render', '-'], { input: '<math value="E = mc^2" display={true}/>' })
   assert.equal(display.code, 0)
-  assert.match(display.stdout, /<div class="dil-math"><code class="dil-tex">/)
+  assert.match(display.stdout, /<span class="dil-el dil-math" style="display: block">E = mc\^2<\/span>/)
 })
 
 test('render keeps bound state and its initial value', () => {
   const result = run(['render', path.join('spec', 'fixtures', 'state.dil')])
   assert.equal(result.code, 0)
-  const input = result.stdout.match(/<input type="range"[^>]*>/)?.[0] || ''
+  const body = result.stdout.split('</head>')[1]
+  const input = body.match(/<input[^>]*type="range"[^>]*>/)?.[0] || ''
   assert.match(input, /\bdisabled\b/)
   assert.match(input, /\bmin="1"/)
   assert.match(input, /\bmax="20"/)
   assert.match(input, /\bvalue="8"/)
-  assert.match(result.stdout, /<span>Monthly<\/span> <strong>8.166/)
+  assert.match(body, /<strong class="dil-el dil-slider-value">8<\/strong>/)
+  assert.match(body, /<strong class="dil-el dil-stat-number">8\.166666666666666<\/strong>/)
 })
 
 test('render uses shared slider markup and keeps it static', () => {
@@ -207,78 +217,93 @@ test('render uses shared slider markup and keeps it static', () => {
   assert.equal(result.code, 0)
   assert.equal(result.stderr, '')
   const body = result.stdout.split('</head>')[1]
-  assert.match(body, /<label class="dil-el dil-slider">\s*<span class="dil-el dil-slider-head"><span>Volume &amp; level<\/span><strong class="dil-el dil-slider-value">-4 dB<\/strong><\/span>\s*<input[^>]*>\s*<\/label>/)
+  assert.match(body, /<label class="dil-el dil-slider"><span class="dil-el dil-slider-head"><span>Volume &amp; level<\/span><strong class="dil-el dil-slider-value">-4 dB<\/strong><\/span><input[^>]*><\/label>/)
   const input = body.match(/<input[^>]*>/)?.[0] || ''
-  for (const attr of ['type="range"', 'disabled', 'min="-20"', 'max="0"', 'step="2"', 'value="-4"', 'class="dil-el dil-range"', 'style="--dil-range-progress: 80%"']) {
+  for (const attr of ['class="dil-el dil-range"', 'type="range"', 'disabled', 'min="-20"', 'max="0"', 'step="2"', 'value="-4"', 'style="--dil-range-progress: 80%"']) {
     assert.ok(input.includes(' ' + attr), attr)
   }
   assert.doesNotMatch(result.stdout, /<script\b/i)
   assert.doesNotMatch(body, /\son\w+\s*=/i)
 })
 
-test('render uses the native range value for the slider readout and progress', () => {
+test('render takes all 13 slider boundary cases from core/render', () => {
   const cases = [
-    ['min={0} max={10} step={2} value={3}', '4', '40'],
-    ['min={0} max={1} value={0.5}', '1', '100'],
-    ['min={0} max={10} step={4} value={10}', '8', '80'],
-    ['min={-10} max={0} step={4} value={-8}', '-6', '40'],
-    ['min={0.1} max={0.5} step={0.1} value={0.15}', '0.2', '25'],
-    ['min={0} max={10} step={0} value={2.5}', '3', '30'],
-    ['max={10} value={0.5}', '0.5', '5'],
-    ['max={10} step={3} value={11}', '8', '80'],
-    ['max={12} step={4} value={-1}', '3', '25'],
-    ['min={0} max={10} step={-2} value={2.5}', '3', '30'],
-    ['max={0.2} step={1} value={0.4}', '0.2', '100'],
-    ['min={-1e308} max={1e308} step={5e307} value={4e307}', '5e+307', '75'],
-    ['min={0} max={1} step={1e-300} value={0.73}', '0.73', '73'],
+    // props | readout | progress | value attribute (core owns every number)
+    ['min={0} max={10} step={2} value={3}', '3 dB', 30, '3'],
+    ['min={0} max={1} value={0.5}', '0.5 dB', 50, '0.5'],
+    ['min={0} max={10} step={4} value={10}', '10 dB', 100, '10'],
+    ['min={-10} max={0} step={4} value={-8}', '-8 dB', 20, '-8'],
+    ['min={0.1} max={0.5} step={0.1} value={0.15}', '0.15 dB', 12.5, '0.15'],
+    ['min={0} max={10} step={0} value={2.5}', '2.5 dB', 25, '2.5'],
+    ['max={10} value={0.5}', '0.5 dB', 5, '0.5'],
+    ['max={10} step={3} value={11}', '11 dB', 100, '11'],
+    ['max={12} step={4} value={-1}', '-1 dB', 0, '-1'],
+    ['min={0} max={10} step={-2} value={2.5}', '2.5 dB', 25, '2.5'],
+    ['max={0.2} step={1} value={0.4}', '0.4 dB', 100, '0.4'],
+    ['min={-1e308} max={1e308} step={5e307} value={4e307}', 'Infinity dB', 0, '4e+307'],
+    ['min={0} max={1} step={1e-300} value={0.73}', '0.73 dB', 73, '0.73'],
   ]
   const result = run(['render', '-'], {
-    input: cases.map(([props]) => `<slider ${props} unit=" dB"/>`).join('\n'),
+    input: cases.map(([props]) => '<slider ' + props + ' unit=" dB"/>').join('\n'),
   })
   assert.equal(result.code, 0)
   assert.equal(result.stderr, '')
-  const sliders = [...result.stdout.matchAll(/<strong class="dil-el dil-slider-value">([^<]*)<\/strong>\s*<\/span>\s*(<input type="range"[^>]*>)/g)]
-  assert.equal(sliders.length, cases.length)
-  for (const [index, [props, value, progress]] of cases.entries()) {
-    const [, readout, input] = sliders[index]
-    assert.equal(input.match(/\bvalue="([^"]*)"/)?.[1], value, props)
-    assert.equal(readout, value + ' dB', props)
-    assert.equal(Number(input.match(/--dil-range-progress: ([^%]+)%/)?.[1]), Number(progress), props)
+  const body = result.stdout.split('</head>')[1]
+  const readouts = [...body.matchAll(/<strong class="dil-el dil-slider-value">([^<]*)<\/strong>/g)].map((match) => match[1])
+  const inputs = [...body.matchAll(/<input[^>]*>/g)].map((match) => match[0])
+  assert.equal(readouts.length, cases.length)
+  assert.equal(inputs.length, cases.length)
+  for (const [index, [props, readout, progress, value]] of cases.entries()) {
+    const tag = inputs[index]
+    assert.equal(readouts[index], readout, props)
+    assert.match(tag, /\bdisabled\b/, props)
+    assert.equal(tag.match(/\bvalue="([^"]*)"/)?.[1], value, props)
+    assert.ok(Math.abs(Number(tag.match(/--dil-range-progress: ([^%]+)%/)?.[1]) - progress) < 1e-9, props + ' progress')
   }
+  // step is data on the wire; core never re-snaps the value to its grid.
+  assert.equal(inputs[5].match(/\bstep="([^"]*)"/)?.[1], '0')
+  assert.equal(inputs[9].match(/\bstep="([^"]*)"/)?.[1], '-2')
 })
 
-test('render keeps slider progress bounded and falls back to the minimum for invalid values', () => {
+test('render keeps core slider progress bounded for invalid and reverse values', () => {
+  const cases = [
+    ['min={0} max={0} value={0}', '0', 0, '0'],
+    ['min={6} max={2} value={4}', '4', 0, '4'],
+    ['min={-20} max={0} value={-42}', '-42', 0, '-42'],
+    ['min={-20} max={0} value={5}', '5', 100, '5'],
+    ['min={4} max={8}', '', 0, '0'],
+    ['min={4} max={8} value={invalid}', '2; color: red', 0, '2; color: red'],
+    ['min={4} max={8} value={1 / 0}', '0', 0, '0'],
+    ['min={invalid} max={1 / 0} step={invalid} value={50}', '50', 0, '50'],
+  ]
   const result = run(['render', '-'], {
-    input: [
-      '{@body const invalid = "2; color: red"}',
-      '<slider label="Fixed" min={0} max={0} value={0}/>',
-      '<slider label="Reverse" min={6} max={2} value={4}/>',
-      '<slider label="Below" min={-20} max={0} value={-42}/>',
-      '<slider label="Above" min={-20} max={0} value={5}/>',
-      '<slider label="Unbound" min={4} max={8}/>',
-      '<slider label="Invalid" min={4} max={8} value={invalid}/>',
-      '<slider label="Non-finite" min={4} max={8} value={1 / 0}/>',
-      '<slider label="Defaults" min={invalid} max={1 / 0} step={invalid} value={50}/>',
-    ].join('\n'),
+    input: '{@body const invalid = "2; color: red"}\n' + cases.map(([props]) => '<slider ' + props + '/>').join('\n'),
   })
   assert.equal(result.code, 0)
-  const inputs = [...result.stdout.matchAll(/<input type="range"[^>]*>/g)].map(([tag]) => tag)
-  assert.equal(inputs.length, 8)
-  assert.deepEqual(inputs.map((tag) => tag.match(/style="--dil-range-progress: (\d+)%"/)?.[1]), [
-    '0', '0', '0', '100', '0', '0', '0', '50',
-  ])
-  const values = ['0', '6', '-20', '0', '4', '4', '4', '50']
-  assert.deepEqual(inputs.map((tag) => tag.match(/\bvalue="([^"]*)"/)?.[1]), values)
-  assert.deepEqual([...result.stdout.matchAll(/<strong class="dil-el dil-slider-value">([^<]*)<\/strong>/g)]
-    .map(([, value]) => value), values)
-  assert.doesNotMatch(inputs[7], /\b(?:min|max|step)="/)
+  const body = result.stdout.split('</head>')[1]
+  const readouts = [...body.matchAll(/<strong class="dil-el dil-slider-value">([^<]*)<\/strong>/g)].map((match) => match[1])
+  const inputs = [...body.matchAll(/<input[^>]*>/g)].map((match) => match[0])
+  assert.equal(inputs.length, cases.length)
+  for (const [index, [props, readout, progress, value]] of cases.entries()) {
+    const tag = inputs[index]
+    assert.equal(readouts[index], readout, props)
+    assert.match(tag, /\bdisabled\b/, props)
+    assert.equal(tag.match(/\bvalue="([^"]*)"/)?.[1], value, props)
+    assert.ok(Math.abs(Number(tag.match(/--dil-range-progress: ([^%]+)%/)?.[1]) - progress) < 1e-9, props + ' progress')
+  }
+  const last = inputs[7]
+  assert.equal(last.match(/\bmin="([^"]*)"/)?.[1], '2; color: red')
+  assert.equal(last.match(/\bmax="([^"]*)"/)?.[1], '0')
+  assert.equal(last.match(/\bstep="([^"]*)"/)?.[1], '2; color: red')
+  assert.doesNotMatch(body, /\son[a-z]+\s*=/i)
+  assert.doesNotMatch(result.stdout, /<script\b/i)
 })
 
 test('render expands a composite into catalog components', () => {
   const result = run(['render', path.join('spec', 'fixtures', 'composite.dil')])
   assert.equal(result.code, 0)
-  assert.match(result.stdout, /<div class="dil-stat">/)
-  assert.match(result.stdout, /<div class="dil-option">/)
+  assert.match(result.stdout, /<div class="dil-el dil-stat">/)
+  assert.match(result.stdout, /<button class="dil-el dil-option"[\s\S]*?>/)
 })
 
 test('render --out writes a file and leaves the repository clean', (t) => {
@@ -289,7 +314,7 @@ test('render --out writes a file and leaves the repository clean', (t) => {
   assert.match(result.stdout, /wrote/)
   const page = fs.readFileSync(target, 'utf8')
   assert.match(page, /Team plan/)
-  assert.match(page, /<strong class="dil-bold">/)
+  assert.match(page, /<h3 class="dil-el dil-title dil-size-2xl">Team plan<\/h3>/)
 })
 
 test('render refuses a missing output path and an unknown option with exit code 2', () => {

@@ -91,7 +91,9 @@ test('theme object keeps one shape, equal key sets and unresolved value chains',
   assert.ok(MATERIAL_KEYS.length >= 46, 'the 46 legacy material keys are the baseline')
   const light = theme.tokens.light
   assert.match(light['--dil-surface-page'], /var\(--dsw-alias-bg-base, /)
-  assert.match(light['--dil-font'] ?? 'var(--dsh-font-family-text)', /var\(/)
+  const fontCss = themeCss()
+  assert.match(fontCss, /--dil-font:\s*var\(--dsh-font-family-text,/, 'font token lost its host chain')
+  assert.match(fontCss, /--dil-mono:\s*var\(--dsh-font-family-code,/, 'mono token lost its host chain')
   assert.match(theme.tokens.dark['--dil-elevation-card'], /rgb\(/)
   assert.equal(Object.values(theme.tokens.dark).some((v) => v.includes('--dsw-')), false)
 })

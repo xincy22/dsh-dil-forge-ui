@@ -272,6 +272,8 @@ body[data-dil-scheme="dark"] .dil-el {
   box-sizing: border-box;
   font-family: var(--dil-font);
   color: var(--dil-ink);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -400,6 +402,7 @@ hr.dil-divider {
   color: var(--dil-muted);
   font-size: var(--dil-size-md);
   line-height: 1.4;
+  transition: color 140ms ease-in-out, border-color 140ms ease-in-out;
   white-space: nowrap;
   overflow-wrap: anywhere;
 }
@@ -440,6 +443,7 @@ hr.dil-divider {
   cursor: pointer;
   list-style: none;
   border-radius: var(--dil-tile-radius);
+  transition: background-color 140ms ease-in-out;
 }
 
 .dil-reveal-summary::-webkit-details-marker { display: none; }
@@ -507,7 +511,7 @@ hr.dil-divider {
 .dil-italic { font-style: italic; }
 
 .dil-code {
-  padding: 1px 5px;
+  padding: 1px var(--dil-space-tight);
   border-radius: var(--dil-tile-radius);
   background: var(--dil-surface);
   font-family: var(--dil-mono);
@@ -524,6 +528,7 @@ hr.dil-divider {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   cursor: pointer;
+  transition: text-decoration-color 140ms ease-in-out;
 }
 
 .dil-link:hover { text-decoration-color: currentColor; }
@@ -546,7 +551,7 @@ hr.dil-divider {
 .dil-quote {
   display: flex;
   flex-direction: column;
-  gap: var(--dil-space-tight);
+  gap: var(--dil-space-inner);
   margin: 0;
   padding: var(--dil-space-group) var(--dil-space-group-lg);
   border-left: 3px solid var(--dil-border-strong);
@@ -594,7 +599,7 @@ hr.dil-divider {
   line-height: 1.62;
 }
 
-.dil-list li::marker { color: var(--dil-faint); }
+.dil-list li::marker { color: var(--dil-muted); }
 
 .dil-list-ordered li::marker {
   font-variant-numeric: tabular-nums;
@@ -626,7 +631,7 @@ hr.dil-divider {
   min-width: 0;
   box-shadow: var(--dil-shadow);
   border-radius: var(--dil-radius-xl);
-  background: var(--dil-canvas);
+  background: var(--dil-surface-default);
   color: var(--dil-ink);
   font-size: var(--dil-size-md);
   line-height: 1.6;
@@ -637,6 +642,18 @@ hr.dil-divider {
 .dil-card .dil-card {
   box-shadow: var(--dil-ring);
   border-radius: var(--dil-radius-lg);
+}
+
+/* A fence's own card is the block's frame: it carries the edge and the depth
+ * the surrounding page used to draw for it, so a block reads as one panel, not
+ * as a card inside a card. Scoped to the fence's direct child on purpose; every
+ * card further in keeps the rules above. */
+.dil-fence > .dil-el.dil-card {
+  padding: var(--dil-space-section);
+  border-radius: var(--dil-radius-xl);
+  background: var(--dil-surface-default);
+  background-image: none;
+  box-shadow: var(--dil-elevation-card);
 }
 
 .dil-card .dil-badge,
@@ -707,7 +724,7 @@ hr.dil-divider {
 }
 
 .dil-callout-title {
-  margin: 0 0 2px;
+  margin: 0 0 var(--dil-space-tight);
   font-size: var(--dil-size-md);
   line-height: 1.45;
   font-weight: var(--dil-weight-semibold);
@@ -721,7 +738,7 @@ hr.dil-divider {
   flex: none;
   width: 18px;
   height: 18px;
-  margin-right: 6px;
+  margin-right: var(--dil-space-tight);
   font-size: var(--dil-size-md);
   line-height: 1;
   color: var(--dil-edge-color, var(--dil-badge-info));
@@ -851,7 +868,7 @@ hr.dil-divider {
 
 /* Display sizes tighten their tracking; body copy does not. A CJK headline
  * already sits on a full em, so the negative track is dropped there. */
-.dil-size-xl, .dil-size-2xl, .dil-size-3xl { letter-spacing: -0.01em; line-height: 1.22; }
+.dil-size-xl, .dil-size-2xl, .dil-size-3xl { letter-spacing: -0.015em; line-height: 1.2; }
 
 /* ---------------------------------------------------------------- alignment */
 
@@ -885,11 +902,11 @@ hr.dil-divider {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  gap: 5px;
+  gap: var(--dil-space-tight);
   width: fit-content;
   max-width: 100%;
   min-height: 22px;
-  padding: 2px 8px;
+  padding: 2px var(--dil-space-inner);
   border-radius: var(--dil-radius-full);
   background: var(--dil-surface-sunken);
   color: var(--dil-ink);
@@ -946,7 +963,7 @@ hr.dil-divider {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  padding: 1px 8px;
+  padding: 1px var(--dil-space-inner);
   border-radius: var(--dil-radius-full);
   background: var(--dil-surface);
   color: var(--dil-muted);
@@ -963,7 +980,7 @@ hr.dil-divider {
 .dil-stat {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--dil-space-tight);
   min-width: 0;
   padding: var(--dil-space-group) var(--dil-space-group-lg);
   border-radius: var(--dil-tile-radius, var(--dil-radius-md));
@@ -1037,7 +1054,7 @@ hr.dil-divider {
 .dil-kv-item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--dil-space-tight);
   min-width: 0;
 }
 
@@ -1091,7 +1108,7 @@ hr.dil-divider {
 .dil-progress-bar {
   height: 100%;
   border-radius: inherit;
-  transition: width 180ms ease-out;
+  transition: width 160ms ease-out;
 }
 
 /* A framed table: rounded corners, a surface header row, quiet row rules. */
@@ -1114,7 +1131,7 @@ hr.dil-divider {
 }
 
 .dil-table th {
-  padding: 8px 10px;
+  padding: var(--dil-space-inner) var(--dil-space-group);
   border-bottom: 1px solid var(--dil-border-strong);
   text-align: start;
   font-size: var(--dil-size-sm);
@@ -1124,7 +1141,7 @@ hr.dil-divider {
 }
 
 .dil-table td {
-  padding: 8px 10px;
+  padding: var(--dil-space-inner) var(--dil-space-group);
   border-bottom: 1px solid var(--dil-border);
   text-align: start;
   vertical-align: top;
@@ -1133,7 +1150,7 @@ hr.dil-divider {
 .dil-table tr:last-child td { border-bottom: 0; }
 
 .dil-table-compact th,
-.dil-table-compact td { padding: 5px 8px; }
+.dil-table-compact td { padding: var(--dil-space-tight) var(--dil-space-inner); }
 
 .dil-table-striped tr:nth-child(even) td { background: var(--dil-surface); }
 
@@ -1181,13 +1198,13 @@ hr.dil-divider {
 .dil-chart-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--dil-space-tight) var(--dil-space-group);
   color: var(--dil-muted);
   font-size: var(--dil-size-xs);
   line-height: 1.5;
 }
 
-.dil-chart-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.dil-chart-legend > span { display: inline-flex; align-items: center; gap: var(--dil-space-tight); }
 
 .dil-sparkline {
   display: block;
@@ -1255,7 +1272,7 @@ hr.dil-divider {
 .dil-gallery-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--dil-space-tight);
   margin: 0;
   min-width: 0;
 }
@@ -1321,7 +1338,7 @@ hr.dil-divider {
 .dil-json {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--dil-space-tight);
   min-width: 0;
 }
 
@@ -1354,7 +1371,7 @@ hr.dil-divider {
   width: 100%;
   min-width: 0;
   min-height: 34px;
-  padding: 6px 10px;
+  padding: 6px var(--dil-space-inner);
   border: 1px solid var(--dil-border-strong);
   border-radius: var(--dil-tile-radius);
   background: var(--dil-canvas);
@@ -1434,7 +1451,7 @@ hr.dil-divider {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--dil-space-inner);
   font-size: var(--dil-size-sm);
   line-height: 1.45;
 }
@@ -1668,7 +1685,7 @@ hr.dil-divider {
 
 .dil-segmented > button {
   flex: 1 0 auto;
-  padding: 5px 12px;
+  padding: var(--dil-space-tight) var(--dil-space-group);
   border: 0;
   border-radius: var(--dil-radius-full);
   background: transparent;
@@ -1788,7 +1805,7 @@ hr.dil-divider {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--dil-space-tight);
   align-self: flex-start;
   flex: 0 1 auto;
   max-width: 100%;
@@ -1840,7 +1857,7 @@ hr.dil-divider {
 .dil-button-danger:not(:disabled):hover { background: var(--dil-danger-pressed); }
 
 .dil-button-ghost {
-  padding-inline: 8px;
+  padding-inline: var(--dil-space-inner);
   background: transparent;
   color: var(--dil-ink);
 }
@@ -1865,7 +1882,7 @@ hr.dil-divider {
   flex-direction: column;
   gap: 2px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 10px var(--dil-space-group);
   border: 1px solid var(--dil-border);
   border-radius: var(--dil-tile-radius);
   background: var(--dil-canvas);
@@ -1952,7 +1969,7 @@ hr.dil-divider {
 
 .dil-timeline-item {
   display: flex;
-  gap: 10px;
+  gap: var(--dil-space-inner);
   min-width: 0;
 }
 
@@ -2007,7 +2024,7 @@ hr.dil-divider {
 .dil-steps {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--dil-space-inner);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2016,7 +2033,7 @@ hr.dil-divider {
 .dil-step {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--dil-space-inner);
   min-width: 0;
 }
 
@@ -2071,7 +2088,7 @@ hr.dil-divider {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--dil-space-inner);
   border: 1px dashed var(--dil-border-strong);
   border-radius: var(--dil-tile-radius);
   background: var(--dil-surface);
@@ -2089,7 +2106,7 @@ hr.dil-divider {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--dil-space-inner);
   border-radius: var(--dil-tile-radius);
   border-left: 3px solid var(--dil-badge-danger);
   background: var(--dil-surface);
@@ -2134,7 +2151,7 @@ hr.dil-divider {
 }
 
 .dil-timeline-compact .dil-timeline-item {
-  gap: 6px;
+  gap: var(--dil-space-tight);
 }
 
 .dil-timeline-compact .dil-timeline-body {
@@ -2227,7 +2244,7 @@ hr.dil-divider {
 .dil-node-title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--dil-space-tight);
   min-width: 0;
   color: var(--dil-text-primary);
   font-size: var(--dil-size-md);
@@ -2244,7 +2261,7 @@ hr.dil-divider {
 .dil-node-body {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--dil-space-tight);
   min-width: 0;
   color: var(--dil-text-secondary);
   font-size: var(--dil-size-sm);
@@ -2414,7 +2431,7 @@ body[data-dil-scheme="dark"] .dil-el {
 .dil-diag-list {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--dil-space-tight);
   min-width: 0;
 }
 
@@ -2422,9 +2439,9 @@ body[data-dil-scheme="dark"] .dil-el {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 6px;
+  gap: 0 var(--dil-space-tight);
   min-width: 0;
-  padding-top: 4px;
+  padding-top: var(--dil-space-tight);
   border-top: 1px solid var(--dil-diag-rule);
 }
 
@@ -2473,21 +2490,36 @@ body[data-dil-scheme="dark"] .dil-el {
 .dil-svg-path, .dil-svg-rect, .dil-svg-circle, .dil-svg-line { vector-effect: non-scaling-stroke; }
 .dil-svg-text { font-family: var(--dil-font); }
 
-/* Carousel: a scroll-snap strip. No shadow, no elevation: content stays flat. */
-.dil-carousel { min-width: 0; }
+/* Carousel: a scroll-snap strip. No shadow, no elevation: content stays flat.
+ * A strip that scrolls has to say so. The trailing fade marks that the row
+ * continues past the edge, and the thin bar shows how far it has got. */
+.dil-carousel { position: relative; min-width: 0; }
+.dil-carousel::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 10px;
+  width: 64px;
+  border-radius: 0 var(--dil-tile-radius) var(--dil-tile-radius) 0;
+  background: linear-gradient(to right, transparent, var(--dil-surface-default) 82%);
+  pointer-events: none;
+}
 .dil-carousel-track {
   display: flex;
   gap: var(--dil-space-inner);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   padding-bottom: var(--dil-space-tight);
-  scrollbar-width: thin;
 }
+.dil-carousel-track::-webkit-scrollbar { height: 6px; }
+.dil-carousel-track::-webkit-scrollbar-track { background: var(--dil-hover); border-radius: var(--dil-radius-full); }
+.dil-carousel-track::-webkit-scrollbar-thumb { background: var(--dil-border-strong); border-radius: var(--dil-radius-full); }
 .dil-carousel-item {
   display: flex;
   flex: 0 0 210px;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--dil-space-tight);
   min-width: 0;
   padding: var(--dil-space-group);
   border-radius: var(--dil-tile-radius);
@@ -2498,13 +2530,13 @@ body[data-dil-scheme="dark"] .dil-el {
 .dil-carousel-title { font-size: var(--dil-size-md); font-weight: var(--dil-weight-semibold); color: var(--dil-ink); }
 .dil-carousel-body { font-size: var(--dil-size-sm); color: var(--dil-text-secondary); }
 .dil-carousel-caption { font-size: var(--dil-size-xs); color: var(--dil-text-faint); }
-.dil-carousel-track { transition: scroll-left 180ms ease-out; }
+.dil-carousel-track { transition: scroll-left 160ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .dil-carousel-track { transition: none; } }
 
 /* Codeblock copy affordance: a flat small button, no sculpted pair. */
 .dil-codeblock-head { display: flex; align-items: center; justify-content: space-between; gap: var(--dil-space-inner); }
 .dil-codeblock-copy {
-  padding: 2px 9px;
+  padding: 2px var(--dil-space-inner);
   border: 0;
   border-radius: var(--dil-radius-sm);
   background: var(--dil-surface);
@@ -2518,7 +2550,7 @@ body[data-dil-scheme="dark"] .dil-el {
 /* Popover: native disclosure for focus/close, CSS for placement. */
 .dil-popover { position: relative; display: inline-block; }
 .dil-popover-trigger {
-  padding: 2px 9px;
+  padding: 2px var(--dil-space-inner);
   border-radius: var(--dil-radius-full);
   background: var(--dil-surface);
   color: var(--dil-text-secondary);
