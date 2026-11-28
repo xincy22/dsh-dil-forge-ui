@@ -2491,30 +2491,53 @@ body[data-dil-scheme="dark"] .dil-el {
 .dil-svg-text { font-family: var(--dil-font); }
 
 /* Carousel: a scroll-snap strip. No shadow, no elevation: content stays flat.
- * A strip that scrolls has to say so. The trailing fade marks that the row
- * continues past the edge, and the thin bar shows how far it has got. */
-.dil-carousel { position: relative; min-width: 0; }
+ *
+ * A strip that scrolls has to say so, and the cue is a thin rail under the row
+ * with a thumb that tracks the scroll. The rail is drawn by this sheet rather
+ * than by the browser chrome: a native bar is overlay-only on some platforms,
+ * so the same block would look different in the app and in a static preview.
+ * The thumb rides a scroll-driven animation; where that is unsupported it sits
+ * at the start of the rail, which still reads as "this row scrolls". */
+.dil-carousel {
+  position: relative;
+  min-width: 0;
+  padding-bottom: 10px;
+  timeline-scope: --dil-strip;
+}
+.dil-carousel::before,
 .dil-carousel::after {
   content: "";
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 10px;
-  width: 64px;
-  border-radius: 0 var(--dil-tile-radius) var(--dil-tile-radius) 0;
-  background: linear-gradient(to right, transparent, var(--dil-surface-default) 82%);
+  bottom: 0;
+  height: 3px;
+  border-radius: var(--dil-radius-full);
   pointer-events: none;
+}
+.dil-carousel::before {
+  left: 0;
+  right: 0;
+  background: var(--dil-border-subtle);
+}
+.dil-carousel::after {
+  left: 0;
+  width: 28%;
+  background: var(--dil-text-secondary);
+  animation: dil-strip-thumb linear both;
+  animation-timeline: --dil-strip;
+}
+@keyframes dil-strip-thumb {
+  from { transform: translateX(0); }
+  to { transform: translateX(257%); }
 }
 .dil-carousel-track {
   display: flex;
   gap: var(--dil-space-inner);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  padding-bottom: var(--dil-space-tight);
+  scroll-timeline: --dil-strip x;
+  scrollbar-width: none;
 }
-.dil-carousel-track::-webkit-scrollbar { height: 6px; }
-.dil-carousel-track::-webkit-scrollbar-track { background: var(--dil-hover); border-radius: var(--dil-radius-full); }
-.dil-carousel-track::-webkit-scrollbar-thumb { background: var(--dil-border-strong); border-radius: var(--dil-radius-full); }
+.dil-carousel-track::-webkit-scrollbar { display: none; }
 .dil-carousel-item {
   display: flex;
   flex: 0 0 210px;
