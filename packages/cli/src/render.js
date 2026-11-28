@@ -243,7 +243,8 @@ function diagnosticLine(diagnostic) {
  */
 const PAGE_CSS = [
   '      body.dil-page-body { margin: 0; background: var(--dil-page); color: var(--dil-ink); font-family: var(--dil-font); }',
-  '      .dil-page { width: 100%; max-width: 860px; margin: 0 auto; padding: 32px 24px 48px; }',
+  '      .dil-page { width: 100%; max-width: 820px; margin: 0 auto; padding: 34px 24px 80px; }',
+  '      @media (max-width: 520px) { .dil-page { padding: 25px 16px 55px; } }',
   '      .dil-meta { display: flex; flex-direction: column; gap: 6px; padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--dil-border); }',
   '      .dil-page-summary { margin: 0; color: var(--dil-muted); font-family: var(--dil-mono); font-size: var(--dil-size-sm); line-height: 1.5; }',
   '      .dil-ok { margin: 0; color: var(--dil-success); font-size: var(--dil-size-sm); }',

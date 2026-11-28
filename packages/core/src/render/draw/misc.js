@@ -11,17 +11,64 @@ import { el, step, str } from '../dom.js'
 import { register } from '../registry.js'
 import { textOf, safeJson } from '../handlers.js'
 
+const CODE_KEYWORDS = new Set([
+  'const', 'let', 'var', 'function', 'return', 'if', 'else', 'for', 'while', 'do',
+  'class', 'def', 'import', 'from', 'as', 'export', 'default', 'new', 'this',
+  'try', 'catch', 'finally', 'throw', 'async', 'await', 'typeof', 'instanceof',
+  'in', 'of', 'switch', 'case', 'break', 'continue', 'yield', 'lambda', 'pass',
+  'true', 'false', 'null', 'undefined', 'True', 'False', 'None',
+])
+
+const CODE_TYPES = new Set([
+  'string', 'number', 'boolean', 'void', 'any', 'unknown', 'never', 'object',
+  'int', 'float', 'str', 'bool', 'bytes', 'list', 'dict', 'tuple',
+])
+
+/* Comments first, then quoted strings (left alone), then bare words. The
+ * regex keeps every character of the source, including newlines. */
+const CODE_TOKEN = /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b([A-Za-z_$][\w$]*)\b/g
+
+/** Colour the three token classes DIL owns; everything else stays plain text. */
+function highlighted(source, ctx) {
+  const out = []
+  let cursor = 0
+  for (const match of source.matchAll(CODE_TOKEN)) {
+    const text = match[0]
+    if (match.index > cursor) out.push(source.slice(cursor, match.index))
+    const [, comment, , word] = match
+    if (comment !== undefined) {
+      out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-comment') }, text))
+    } else if (word !== undefined && CODE_KEYWORDS.has(word)) {
+      out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-keyword') }, text))
+    } else if (word !== undefined && (CODE_TYPES.has(word) || /^[A-Z]/.test(word))) {
+      out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-type') }, text))
+    } else {
+      out.push(text)
+    }
+    cursor = match.index + text.length
+  }
+  if (cursor < source.length) out.push(source.slice(cursor))
+  return out
+}
+
 register({
   timeline: (node, props, ctx) => el(ctx, 'div', {
-    className: cx('dil-el', 'dil-timeline', 'dil-gap-3', props.compact === true ? 'dil-timeline-compact' : undefined),
+    className: cx(
+      'dil-el', 'dil-timeline', 'dil-gap-3',
+      props.compact === true ? 'dil-timeline-compact' : undefined,
+      props.numbered === true ? 'dil-timeline-numbered' : undefined,
+      props.connector === true ? 'dil-timeline-connector' : undefined,
+    ),
     style: { gap: props.compact === true ? 6 : 10 },
   }, (props.items === undefined ? [] : props.items).map((item, index) => el(ctx, 'div', {
     key: 'tl' + index,
     className: cx('dil-el', 'dil-timeline-item'),
   }, [
-    el(ctx, 'span', {
-      className: cx('dil-el', 'dil-timeline-dot', item !== null && item !== undefined && item.tone !== undefined ? fillClass(item.tone) : undefined),
-    }, []),
+    props.numbered === true
+      ? el(ctx, 'span', { className: cx('dil-el', 'dil-timeline-number') }, String(index + 1))
+      : el(ctx, 'span', {
+        className: cx('dil-el', 'dil-timeline-dot', item !== null && item !== undefined && item.tone !== undefined ? fillClass(item.tone) : undefined),
+      }, []),
     el(ctx, 'div', { className: cx('dil-el', 'dil-timeline-body') }, [
       el(ctx, 'span', { className: cx('dil-el', 'dil-timeline-head') }, [
         el(ctx, 'strong', {
@@ -74,7 +121,11 @@ register({
           })
       : undefined
     return el(ctx, 'figure', {
-      className: cx('dil-el', 'dil-codeblock', props.wrap === true ? 'dil-codeblock-wrap' : undefined),
+      className: cx(
+        'dil-el', 'dil-codeblock',
+        props.wrap === true ? 'dil-codeblock-wrap' : undefined,
+        props.highlight === true ? 'dil-codeblock-dense' : undefined,
+      ),
     }, [
       el(ctx, 'div', { className: cx('dil-el', 'dil-codeblock-head') }, [
         props.filename === undefined ? null : el(ctx, 'figcaption', {
@@ -84,7 +135,8 @@ register({
           type: 'button', className: cx('dil-el', 'dil-codeblock-copy'), onClick: copy,
         }, '复制'),
       ]),
-      el(ctx, 'pre', undefined, el(ctx, 'code', undefined, source)),
+      el(ctx, 'pre', undefined, el(ctx, 'code', undefined,
+        props.highlight === true ? highlighted(source, ctx) : source)),
     ])
   },
 

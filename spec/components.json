@@ -9,17 +9,13 @@
       "props": [
         {
           "name": "padding",
-          "type": "token",
-          "description": "Inner spacing step.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Inner spacing: a step, a px token, or {top,right,bottom,left,x,y}."
         },
         {
           "name": "gap",
-          "type": "token",
-          "description": "Space between children.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Space between children: a step, a px token, or {x,y}/{top,right,bottom,left}."
         },
         {
           "name": "border",
@@ -102,17 +98,13 @@
       "props": [
         {
           "name": "padding",
-          "type": "token",
-          "description": "Inner spacing step.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Inner spacing: a step, a px token, or {top,right,bottom,left,x,y}."
         },
         {
           "name": "gap",
-          "type": "token",
-          "description": "Space between children.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Space between children: a step, a px token, or {x,y}/{top,right,bottom,left}."
         },
         {
           "name": "align",
@@ -188,17 +180,13 @@
       "props": [
         {
           "name": "padding",
-          "type": "token",
-          "description": "Inner spacing step.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Inner spacing: a step, a px token, or {top,right,bottom,left,x,y}."
         },
         {
           "name": "gap",
-          "type": "token",
-          "description": "Space between children.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Space between children: a step, a px token, or {x,y}/{top,right,bottom,left}."
         },
         {
           "name": "border",
@@ -276,17 +264,13 @@
         },
         {
           "name": "gap",
-          "type": "token",
-          "description": "Space between children.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Space between children: a step, a px token, or {x,y}/{top,right,bottom,left}."
         },
         {
           "name": "padding",
-          "type": "token",
-          "description": "Inner spacing step.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Inner spacing: a step, a px token, or {top,right,bottom,left,x,y}."
         },
         {
           "name": "css",
@@ -308,17 +292,13 @@
         },
         {
           "name": "padding",
-          "type": "token",
-          "description": "Inner spacing step.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Inner spacing: a step, a px token, or {top,right,bottom,left,x,y}."
         },
         {
           "name": "gap",
-          "type": "token",
-          "description": "Space between children.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Space between children: a step, a px token, or {x,y}/{top,right,bottom,left}."
         },
         {
           "name": "tone",
@@ -338,6 +318,11 @@
           "name": "css",
           "type": "str",
           "description": "Raw CSS escape hatch. Prefer tokens."
+        },
+        {
+          "name": "margin",
+          "type": "inset",
+          "description": "Outer margin."
         }
       ]
     },
@@ -354,10 +339,17 @@
         },
         {
           "name": "spacing",
-          "type": "token",
-          "description": "Inner spacing step.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Inner spacing: a step, a px token, or {top,right,bottom,left,x,y}."
+        },
+        {
+          "name": "variant",
+          "type": "enum",
+          "description": "A single rule or the labelled pair of lines.",
+          "values": [
+            "rule",
+            "labeled"
+          ]
         }
       ]
     },
@@ -470,10 +462,8 @@
         },
         {
           "name": "gap",
-          "type": "token",
-          "description": "Space between children.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Space between children: a step, a px token, or {x,y}/{top,right,bottom,left}."
         }
       ]
     },
@@ -485,10 +475,21 @@
       "props": [
         {
           "name": "size",
-          "type": "token",
+          "type": "enum",
           "description": "Type scale.",
-          "scale": "size",
-          "valueType": "string"
+          "values": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl",
+            "3xl",
+            "13px",
+            "17px",
+            "21px",
+            "29px"
+          ]
         },
         {
           "name": "tone",
@@ -515,6 +516,21 @@
             "stretch",
             "baseline"
           ]
+        },
+        {
+          "name": "level",
+          "type": "enum",
+          "description": "Semantic heading level; renders h1/h2/h3.",
+          "values": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "name": "marginY",
+          "type": "inset",
+          "description": "Block margin above and below."
         }
       ]
     },
@@ -568,6 +584,11 @@
           "name": "mono",
           "type": "bool",
           "description": "Monospaced."
+        },
+        {
+          "name": "marginY",
+          "type": "inset",
+          "description": "Block margin above and below."
         }
       ]
     },
@@ -641,6 +662,11 @@
             "error",
             "info"
           ]
+        },
+        {
+          "name": "marginY",
+          "type": "inset",
+          "description": "Block margin above and below."
         }
       ]
     },
@@ -749,10 +775,8 @@
         },
         {
           "name": "gap",
-          "type": "token",
-          "description": "Space between children.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Space between children: a step, a px token, or {x,y}/{top,right,bottom,left}."
         }
       ]
     },
@@ -1387,10 +1411,8 @@
         },
         {
           "name": "gap",
-          "type": "token",
-          "description": "Space between children.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Space between children: a step, a px token, or {x,y}/{top,right,bottom,left}."
         }
       ]
     },
@@ -1407,17 +1429,13 @@
         },
         {
           "name": "gap",
-          "type": "token",
-          "description": "Space between children.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Space between children: a step, a px token, or {x,y}/{top,right,bottom,left}."
         },
         {
           "name": "padding",
-          "type": "token",
-          "description": "Inner spacing step.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Inner spacing: a step, a px token, or {top,right,bottom,left,x,y}."
         },
         {
           "name": "submitLabel",
@@ -1435,7 +1453,7 @@
         {
           "name": "columns",
           "type": "array",
-          "description": "Header labels or {key,label,align} objects.",
+          "description": "Header labels or {key,label,align} objects; align=num right-aligns digits.",
           "item": "any"
         },
         {
@@ -1458,6 +1476,25 @@
           "name": "caption",
           "type": "str",
           "description": "Table caption."
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "description": "Body size; 13px is the dense tabular size.",
+          "values": [
+            "md",
+            "13px"
+          ]
+        },
+        {
+          "name": "cellPadding",
+          "type": "inset",
+          "description": "Cell padding; a token or {x,y}/{top,right,bottom,left}."
+        },
+        {
+          "name": "nowrap",
+          "type": "bool",
+          "description": "Keep cell text on one line."
         }
       ]
     },
@@ -1536,6 +1573,16 @@
           "name": "help",
           "type": "str",
           "description": "Explanatory line."
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "description": "Headline size; sm keeps the default, md is 21px, lg is 29px.",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ]
         }
       ]
     },
@@ -1636,6 +1683,15 @@
             "warn",
             "error",
             "info"
+          ]
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "description": "Chip size; sm is 11px.",
+          "values": [
+            "sm",
+            "md"
           ]
         }
       ]
@@ -1931,6 +1987,16 @@
           "name": "compact",
           "type": "bool",
           "description": "Denser rows."
+        },
+        {
+          "name": "numbered",
+          "type": "bool",
+          "description": "Draw numbered circles instead of dots."
+        },
+        {
+          "name": "connector",
+          "type": "bool",
+          "description": "Draw a left rail that stops at the final item."
         }
       ]
     },
@@ -1983,6 +2049,11 @@
           "name": "onCopy",
           "type": "fn",
           "description": "Called with the plain source text when the button is pressed."
+        },
+        {
+          "name": "highlight",
+          "type": "bool",
+          "description": "Colour keywords, types and comments with token classes."
         }
       ]
     },
@@ -2165,10 +2236,8 @@
         },
         {
           "name": "gap",
-          "type": "token",
-          "description": "Space between children.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Space between children: a step, a px token, or {x,y}/{top,right,bottom,left}."
         },
         {
           "name": "align",
@@ -2182,10 +2251,8 @@
         },
         {
           "name": "padding",
-          "type": "token",
-          "description": "Inner spacing step.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Inner spacing: a step, a px token, or {top,right,bottom,left,x,y}."
         },
         {
           "name": "background",
@@ -2446,10 +2513,8 @@
         },
         {
           "name": "gap",
-          "type": "token",
-          "description": "Space between children.",
-          "scale": "space",
-          "valueType": "number"
+          "type": "inset",
+          "description": "Space between children: a step, a px token, or {x,y}/{top,right,bottom,left}."
         },
         {
           "name": "label",

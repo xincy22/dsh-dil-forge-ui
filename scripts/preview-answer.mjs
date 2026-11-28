@@ -324,7 +324,8 @@ ${THEME_CSS}
 ${katexCss}
 :root { color-scheme: light; }
 body { margin: 0; background: var(--dil-surface-page); color: var(--dil-text-primary); font-family: var(--dil-font); }
-.shell { width: 100%; max-width: 792px; margin: 0 auto; padding: 32px 24px 48px; }
+.shell { width: 100%; max-width: 820px; margin: 0 auto; padding: 34px 24px 80px; }
+@media (max-width: 520px) { .shell { padding: 25px 16px 55px; } }
 .meta { margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--dil-border-subtle); color: var(--dil-text-secondary); font-family: var(--dil-mono); font-size: 12px; }
 .prose { color: var(--dil-text-primary); font-size: 15px; line-height: 1.75; }
 .prose h1 { margin: 8px 0 12px; font-size: 28px; line-height: 1.3; letter-spacing: -0.6px; }

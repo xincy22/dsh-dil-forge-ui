@@ -32,6 +32,7 @@ function propText(spec) {
     case 'any': return 'any'
     case 'fn': return '(value)=>void'
     case 'token': return `${spec.scale} token (${scaleNames(spec.scale).join('|')})`
+    case 'inset': return 'space token|px token|{x,y}|{top,right,bottom,left}'
     case 'enum': return spec.values.join('|')
     case 'array': return 'array'
     default: return 'value'

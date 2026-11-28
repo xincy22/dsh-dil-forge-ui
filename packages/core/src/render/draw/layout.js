@@ -10,10 +10,10 @@
  */
 import {
   SPACE,
-  cx, pad, gap, marginY, radiusClass,
+  cx, pad, gap, marginY, marginClass, radiusClass,
   edgeClass, alignClass, justifyClass, widthClass, gridClass,
 } from '../../theme/index.js'
-import { el, mergeCss, step, str, surfaceClassNames, kids } from '../dom.js'
+import { el, mergeCss, step, str, surfaceClassNames, surfaceStyle, styleOf, insetStyle, kids } from '../dom.js'
 import { register, lookup } from '../registry.js'
 
 register({
@@ -36,12 +36,12 @@ register({
       props.grow === true ? 'dil-grow' : undefined,
       widthClass(props.width),
     ),
-    style: mergeCss(props.css),
+    style: surfaceStyle(props),
   }, kids(node, ctx)),
 
   grid: (node, props, ctx) => el(ctx, 'div', {
     className: cx('dil-el', 'dil-grid', gridClass(props.columns), pad(props.padding), gap(props.gap)),
-    style: mergeCss(props.css),
+    style: surfaceStyle(props),
   }, kids(node, ctx)),
 
   /* A card is a white surface with a hairline ring and a faint drop; the tone
@@ -53,8 +53,9 @@ register({
       props.padding === undefined ? 'dil-pad-4' : pad(props.padding),
       props.gap === undefined ? 'dil-gap-3' : gap(props.gap),
       props.radius === undefined ? 'dil-radius-xl' : radiusClass(props.radius),
+      marginClass(props.margin),
     ),
-    style: mergeCss(props.css),
+    style: styleOf(surfaceStyle(props), insetStyle(props.margin, 'margin')),
   }, [
     props.title === undefined ? null : el(ctx, 'div', {
       className: cx('dil-el', 'dil-card-title'),
@@ -62,15 +63,22 @@ register({
     kids(node, ctx),
   ]),
 
-  divider: (node, props, ctx) => el(ctx, 'div', {
-    className: cx('dil-el', 'dil-divider', props.spacing === undefined ? 'dil-my-2' : marginY(props.spacing)),
-  }, [
-    el(ctx, 'div', { className: cx('dil-el', 'dil-divider-line') }, []),
-    props.label === undefined ? null : el(ctx, 'span', {
-      className: cx('dil-el', 'dil-divider-label'),
-    }, str(props.label)),
-    el(ctx, 'div', { className: cx('dil-el', 'dil-divider-line') }, []),
-  ]),
+  divider: (node, props, ctx) => {
+    const rule = props.variant === 'rule'
+    return el(ctx, 'div', {
+      className: cx(
+        'dil-el', 'dil-divider', rule ? 'dil-divider-rule' : undefined,
+        props.spacing === undefined ? 'dil-my-2' : marginY(props.spacing),
+      ),
+      style: insetStyle(props.spacing, 'margin'),
+    }, [
+      el(ctx, 'div', { className: cx('dil-el', 'dil-divider-line') }, []),
+      rule || props.label === undefined ? null : el(ctx, 'span', {
+        className: cx('dil-el', 'dil-divider-label'),
+      }, str(props.label)),
+      rule ? null : el(ctx, 'div', { className: cx('dil-el', 'dil-divider-line') }, []),
+    ])
+  },
 
   spacer: (node, props) => ({ spacer: SPACE[step(props.size, 2)] === undefined ? SPACE[2] + 'px' : SPACE[step(props.size, 2)] + 'px' }),
 

@@ -8,17 +8,23 @@
  *
  * @module dil-core/render/draw/text
  */
-import { cx, gap, edgeClass, toneClass } from '../../theme/index.js'
-import { el, step, str, textClassNames, kids } from '../dom.js'
+import { cx, gap, marginY, edgeClass, toneClass } from '../../theme/index.js'
+import { el, step, str, textClassNames, kids, insetStyle } from '../dom.js'
 import { register } from '../registry.js'
 
+const HEADING_TAG = { 1: 'h1', 2: 'h2', 3: 'h3' }
+
 register({
-  title: (node, props, ctx) => el(ctx, 'h3', {
-    className: textClassNames(props, '2xl', 'dil-title'),
+  title: (node, props, ctx) => el(ctx, HEADING_TAG[props.level] || 'h3', {
+    className: cx(
+      textClassNames(props, '2xl', 'dil-title'),
+      props.level === undefined ? undefined : 'dil-title-level-' + props.level,
+      marginY(props.marginY),
+    ),
   }, kids(node, ctx)),
 
   text: (node, props, ctx) => el(ctx, 'p', {
-    className: textClassNames(props, 'md', 'dil-text'),
+    className: cx(textClassNames(props, 'md', 'dil-text'), marginY(props.marginY)),
   }, kids(node, ctx)),
 
   bold: (node, props, ctx) => el(ctx, 'strong', {
@@ -34,7 +40,7 @@ register({
   }, kids(node, ctx)),
 
   caption: (node, props, ctx) => el(ctx, 'span', {
-    className: textClassNames({ size: 'sm' }, 'sm', 'dil-caption'),
+    className: cx(textClassNames({ size: 'sm' }, 'sm', 'dil-caption'), marginY(props.marginY)),
   }, kids(node, ctx)),
 
   label: (node, props, ctx) => el(ctx, 'span', {
@@ -75,6 +81,7 @@ register({
 
   list: (node, props, ctx) => el(ctx, props.ordered === true ? 'ol' : 'ul', {
     className: cx('dil-el', 'dil-list', gap(props.gap), props.ordered === true ? 'dil-list-ordered' : undefined),
+    style: insetStyle(props.gap, 'gap'),
   }, kids(node, ctx)),
 
   item: (node, props, ctx) => el(ctx, 'li', {

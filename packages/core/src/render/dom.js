@@ -12,7 +12,7 @@
  * @module dil-core/render/dom
  */
 import {
-  SPACE,
+  SPACE, FINE,
   cx, pad, gap, marginY, radiusClass, sizeClass, weightClass,
   toneClass, fillClass, edgeClass, strokeClass, badgeToneClass,
   surfaceClass, alignClass, justifyClass, widthClass, textAlignClass,
@@ -115,6 +115,42 @@ export function mergeCss(css) {
 /** A missing token must degrade to the first step, not to an empty attribute. */
 export function step(value, fallback) {
   return value === undefined ? fallback : value
+}
+
+/** Resolve one inset token to a literal px value. */
+export function insetPx(value) {
+  if (typeof value === 'number' && Object.prototype.hasOwnProperty.call(SPACE, value)) return SPACE[value] + 'px'
+  if (typeof value === 'string' && Object.prototype.hasOwnProperty.call(FINE, value)) return FINE[value] + 'px'
+  return undefined
+}
+
+/** Object inset values paint four sides inline; uniform values keep their class. */
+export function insetStyle(value, property) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const out = {}
+  const set = (part, name) => {
+    const px = insetPx(value[part])
+    if (px !== undefined) out[name] = px
+  }
+  if (value.x !== undefined) { set('x', property + 'Left'); set('x', property + 'Right') }
+  if (value.y !== undefined) { set('y', property + 'Top'); set('y', property + 'Bottom') }
+  set('top', property + 'Top')
+  set('right', property + 'Right')
+  set('bottom', property + 'Bottom')
+  set('left', property + 'Left')
+  return Object.keys(out).length === 0 ? undefined : out
+}
+
+/** Merge inline geometry fragments; an empty result stays undefined. */
+export function styleOf(...parts) {
+  const out = {}
+  for (const part of parts) if (part !== undefined && part !== null) Object.assign(out, part)
+  return Object.keys(out).length === 0 ? undefined : out
+}
+
+/** The inline half of a container: the css escape hatch plus object insets. */
+export function surfaceStyle(props) {
+  return styleOf(mergeCss(props.css), insetStyle(props.padding, 'padding'), insetStyle(props.gap, 'gap'))
 }
 
 

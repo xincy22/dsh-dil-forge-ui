@@ -16,7 +16,7 @@
  * Node script (the CLI and the preview) can concatenate it into a page.
  */
 
-import { scaleTable } from '../catalog/index.js'
+import { scaleTable, FINE_SPACE, FINE_SIZE } from '../catalog/index.js'
 
 const coreSpace = scaleTable('space')
 const coreRadius = scaleTable('radius')
@@ -26,6 +26,16 @@ const coreWeight = scaleTable('weight')
 /** Spacing steps in px, as the catalog defines them (4px grid). */
 export const SPACE = Object.freeze(
   Object.fromEntries(Object.keys(coreSpace).map((key) => [key, Number(coreSpace[key])])),
+)
+
+/** Fine px tokens, additional to the 4px ladder; keys are written as "17px". */
+export const FINE = Object.freeze(
+  Object.fromEntries(Object.keys(FINE_SPACE).map((key) => [key, Number(FINE_SPACE[key])])),
+)
+
+/** Fine type tokens, written as "17px" / "21px" / "29px". */
+export const FINE_TYPE = Object.freeze(
+  Object.fromEntries(Object.keys(FINE_SIZE).map((key) => [key, key])),
 )
 
 /**
@@ -155,20 +165,38 @@ export function cx(...names) {
 const has = (table, name) => (typeof name === 'string' || typeof name === 'number')
   && Object.prototype.hasOwnProperty.call(table, name)
 
+/** A fine token's class fragment: `"17px"` -> `px17`. */
+const fineFragment = (name) => (typeof name === 'string' && has(FINE, name) ? 'px' + name.slice(0, -2) : undefined)
+
+/** Uniform inset token -> class fragment. Object sides are painted inline. */
+const insetFragment = (name) => {
+  if (typeof name === 'object' && name !== null) return undefined
+  return has(SPACE, name) ? String(name) : fineFragment(name) ?? '0'
+}
+
+const insetClass = (prefix, name) => {
+  if (name === undefined || name === null) return undefined
+  const fragment = insetFragment(name)
+  return fragment === undefined ? undefined : prefix + fragment
+}
+
 /** `padding={3}` -> `dil-pad-3`. A missing token means 0, never "leave it to CSS". */
-export const pad = (name) => (name === undefined || name === null ? undefined : 'dil-pad-' + (has(SPACE, name) ? name : '0'))
+export const pad = (name) => insetClass('dil-pad-', name)
 
 /** `gap={2}` -> `dil-gap-2`. */
-export const gap = (name) => (name === undefined || name === null ? undefined : 'dil-gap-' + (has(SPACE, name) ? name : '0'))
+export const gap = (name) => insetClass('dil-gap-', name)
 
-/** A block margin on the spacing scale, used by the divider. */
-export const marginY = (name) => (name === undefined || name === null ? undefined : 'dil-my-' + (has(SPACE, name) ? name : '0'))
+/** A block margin on the spacing scale, used by the divider and text family. */
+export const marginY = (name) => insetClass('dil-my-', name)
+
+/** A full outer margin, used by `card`. Object sides are painted inline. */
+export const marginClass = (name) => insetClass('dil-margin-', name)
 
 /** Radius token -> class. An unknown token degrades to the fallback step. */
 export const radiusClass = (name, fallback = 'sm') => 'dil-radius-' + (has(RADIUS, name) ? name : fallback)
 
-/** Type token -> class. */
-export const sizeClass = (name, fallback = 'md') => 'dil-size-' + (has(SIZE, name) ? name : fallback)
+/** Type token -> class. Fine px tokens extend the ladder without renaming it. */
+export const sizeClass = (name, fallback = 'md') => 'dil-size-' + (has(SIZE, name) ? name : (has(FINE_TYPE, name) ? name : fallback))
 
 /** Weight token -> class. */
 export const weightClass = (name, fallback = 'regular') => 'dil-weight-' + (has(WEIGHT, name) ? name : fallback)
@@ -243,8 +271,13 @@ export const TOKEN_CLASSES = Object.freeze([
   ...Object.keys(SPACE).map((key) => 'dil-pad-' + key),
   ...Object.keys(SPACE).map((key) => 'dil-gap-' + key),
   ...Object.keys(SPACE).map((key) => 'dil-my-' + key),
+  ...Object.keys(FINE).map((key) => 'dil-pad-px' + key.slice(0, -2)),
+  ...Object.keys(FINE).map((key) => 'dil-gap-px' + key.slice(0, -2)),
+  ...Object.keys(FINE).map((key) => 'dil-my-px' + key.slice(0, -2)),
+  ...Object.keys(FINE).map((key) => 'dil-margin-px' + key.slice(0, -2)),
   ...Object.keys(RADIUS).map((key) => 'dil-radius-' + key),
   ...Object.keys(SIZE).map((key) => 'dil-size-' + key),
+  ...Object.keys(FINE_TYPE).map((key) => 'dil-size-' + key),
   ...Object.keys(WEIGHT).map((key) => 'dil-weight-' + key),
   ...TONES.map((name) => 'dil-tone-' + name),
   ...TONES.map((name) => 'dil-fill-' + name),

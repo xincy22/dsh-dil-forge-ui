@@ -17,7 +17,7 @@
  * @module dil-core/catalog
  */
 
-export { SPACE, RADIUS, SIZE, WEIGHT, TONE, JUSTIFY, ALIGN, BACKGROUND } from './tokens.js'
+export { SPACE, FINE_SPACE, FINE_SIZE, RADIUS, SIZE, WEIGHT, TONE, JUSTIFY, ALIGN, BACKGROUND } from './tokens.js'
 export { scaleTable, scaleNames, literalFits, describeExpected, describeLiteral } from './contracts.js'
 export { COMPONENTS, validateProps, componentPropNames, isComponent, componentNames } from './entries.js'
 export { catalogText } from './prompt.js'

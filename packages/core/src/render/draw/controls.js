@@ -9,7 +9,7 @@
  * @module dil-core/render/draw/controls
  */
 import { cx, pad, gap, justifyClass } from '../../theme/index.js'
-import { el, step, str, kids } from '../dom.js'
+import { el, step, str, kids, insetStyle, styleOf } from '../dom.js'
 import { register } from '../registry.js'
 import { optionList, optionRows, segmentedRow } from '../options.js'
 import { changeOf, toggleOf, stepOf, formatNumber, readFormValues } from '../handlers.js'
@@ -203,10 +203,12 @@ register({
 
   actions: (node, props, ctx) => el(ctx, 'div', {
     className: cx('dil-el', 'dil-actions', gap(props.gap), props.align === undefined ? 'dil-justify-end' : justifyClass(props.align)),
+    style: insetStyle(props.gap, 'gap'),
   }, kids(node, ctx)),
 
   form: (node, props, ctx) => el(ctx, 'form', {
     className: cx('dil-el', 'dil-form', 'dil-gap-3', pad(props.padding)),
+    style: styleOf(insetStyle(props.padding, 'padding'), insetStyle(props.gap, 'gap')),
     onSubmit: (event) => {
       if (event !== undefined && typeof event.preventDefault === 'function') event.preventDefault()
       if (typeof props.onSubmit === 'function') props.onSubmit(readFormValues(ctx.nodes, node.id))

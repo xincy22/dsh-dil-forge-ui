@@ -8,7 +8,7 @@
  * @module dil-core/render/draw/data
  */
 import { cx, gap, toneClass, fillClass, badgeToneClass, textAlignClass, kvClass } from '../../theme/index.js'
-import { el, str, kids } from '../dom.js'
+import { el, str, kids, insetStyle } from '../dom.js'
 import { register } from '../registry.js'
 import { statTrend } from '../misc-helpers.js'
 
@@ -31,17 +31,21 @@ register({
     }
     const alignOf = (column) => {
       if (column === null || typeof column !== 'object' || column.align === undefined) return undefined
+      if (column.align === 'num') return 'dil-num'
       return textAlignClass(column.align)
     }
+    const cellStyle = insetStyle(props.cellPadding, 'padding')
     const header = columns.map((column, index) => el(ctx, 'th', {
       key: 'h' + index,
       className: cx('dil-el', alignOf(column)),
+      style: cellStyle,
     }, label(column, index)))
     const rows = (props.rows === undefined ? [] : props.rows).map((row, rowIndex) => el(ctx, 'tr', {
       key: 'r' + rowIndex,
     }, columns.map((column, columnIndex) => el(ctx, 'td', {
       key: 'c' + columnIndex,
       className: cx('dil-el', alignOf(column)),
+      style: cellStyle,
     }, String(cell(row, column, columnIndex))))))
     return el(ctx, 'div', {
       className: cx('dil-el', 'dil-table-wrap', 'dil-gap-1'),
@@ -51,6 +55,8 @@ register({
           'dil-el', 'dil-table',
           props.compact === true ? 'dil-table-compact' : undefined,
           props.striped === true ? 'dil-table-striped' : undefined,
+          props.size === '13px' ? 'dil-table-size-13px' : undefined,
+          props.nowrap === true ? 'dil-table-nowrap' : undefined,
         ),
       }, [
         el(ctx, 'thead', undefined, el(ctx, 'tr', undefined, header)),
@@ -80,7 +86,11 @@ register({
     el(ctx, 'span', { className: cx('dil-el', 'dil-stat-label') }, str(props.label)),
     el(ctx, 'span', { className: cx('dil-el', 'dil-stat-value') }, [
       el(ctx, 'strong', {
-        className: cx('dil-el', 'dil-stat-number', props.tone === undefined ? undefined : toneClass(props.tone)),
+        className: cx(
+          'dil-el', 'dil-stat-number',
+          props.tone === undefined ? undefined : toneClass(props.tone),
+          props.size === 'md' ? 'dil-stat-size-md' : props.size === 'lg' ? 'dil-stat-size-lg' : undefined,
+        ),
       }, str(props.value)),
       props.unit === undefined ? null : el(ctx, 'span', {
         className: cx('dil-el', 'dil-stat-unit'),
@@ -129,7 +139,10 @@ register({
   ]),
 
   pill: (node, props, ctx) => el(ctx, 'span', {
-    className: cx('dil-el', 'dil-pill', props.tone === undefined ? undefined : toneClass(props.tone)),
+    className: cx(
+      'dil-el', 'dil-pill', props.tone === undefined ? undefined : toneClass(props.tone),
+      props.size === 'sm' ? 'dil-pill-sm' : undefined,
+    ),
   }, kids(node, ctx)),
 
   /* The diameter is a token, so it is a class; a source image fills it. */

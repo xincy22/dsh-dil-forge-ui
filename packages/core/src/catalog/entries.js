@@ -9,7 +9,7 @@
  */
 
 import { TONE, JUSTIFY, ALIGN, BACKGROUND } from './tokens.js'
-import { num, bool, str, any, fn, space, radius, size, weight, tone, oneOf, listOf, P, literalFits, describeExpected, describeLiteral } from './contracts.js'
+import { num, bool, str, any, fn, space, inset, typeSize, radius, size, weight, tone, oneOf, listOf, P, literalFits, describeExpected, describeLiteral } from './contracts.js'
 
 /**
  * Every component the model may use.
@@ -56,12 +56,12 @@ export const COMPONENTS = {
   card: {
     doc: 'Elevated surface for one grouped idea.',
     children: 'any',
-    props: { title: P.label, padding: P.padding, gap: P.gap, tone: P.tone, css: P.css },
+    props: { title: P.label, padding: P.padding, gap: P.gap, tone: P.tone, css: P.css, margin: inset('Outer margin.') },
   },
   divider: {
     doc: 'Hairline separator, optionally labelled.',
     children: 'none',
-    props: { label: P.label, spacing: P.padding },
+    props: { label: P.label, spacing: P.padding, variant: oneOf(['rule', 'labeled'], 'A single rule or the labelled pair of lines.') },
   },
   spacer: { doc: 'Fixed empty space.', children: 'none', props: { size: space('Vertical space step.') } },
   scroll: {
@@ -94,7 +94,11 @@ export const COMPONENTS = {
   title: {
     doc: 'Heading. Markdown `#`/`##`/`###` compile into this.',
     children: 'any',
-    props: { size: size('Type scale.'), tone: P.tone, align: oneOf(ALIGN, 'Text alignment.') },
+    props: {
+      size: typeSize('Type scale.'), tone: P.tone, align: oneOf(ALIGN, 'Text alignment.'),
+      level: oneOf([1, 2, 3], 'Semantic heading level; renders h1/h2/h3.'),
+      marginY: inset('Block margin above and below.'),
+    },
   },
   text: {
     doc: 'Body copy. Markdown paragraphs compile into this. Carries inline LaTeX.',
@@ -102,12 +106,13 @@ export const COMPONENTS = {
     props: {
       size: size('Type scale.'), tone: P.tone, weight: weight('Font weight.'),
       align: oneOf(ALIGN, 'Text alignment.'), mono: bool('Monospaced.'),
+      marginY: inset('Block margin above and below.'),
     },
   },
   bold: { doc: 'Strong emphasis.', children: 'any', props: { tone: P.tone } },
   italic: { doc: 'Italic emphasis.', children: 'any', props: {} },
   code: { doc: 'Inline code span.', children: 'text', props: { tone: P.tone } },
-  caption: { doc: 'Small secondary line. Carries inline LaTeX.', children: 'any', props: { tone: P.tone } },
+  caption: { doc: 'Small secondary line. Carries inline LaTeX.', children: 'any', props: { tone: P.tone, marginY: inset('Block margin above and below.') } },
   label: { doc: 'Form-field label.', children: 'text', props: { tone: P.tone } },
   link: {
     doc: 'External or in-page link.',
@@ -250,9 +255,12 @@ export const COMPONENTS = {
     doc: 'Tabular data. `columns` are headers or {key,label,align} objects.',
     children: 'none',
     props: {
-      columns: listOf(any(''), 'Header labels or {key,label,align} objects.'),
+      columns: listOf(any(''), 'Header labels or {key,label,align} objects; align=num right-aligns digits.'),
       rows: listOf(any(''), 'Row arrays or objects keyed by column key.'),
       striped: bool('Zebra rows.'), compact: bool('Denser rows.'), caption: str('Table caption.'),
+      size: oneOf(['md', '13px'], 'Body size; 13px is the dense tabular size.'),
+      cellPadding: inset('Cell padding; a token or {x,y}/{top,right,bottom,left}.'),
+      nowrap: bool('Keep cell text on one line.'),
     },
   },
   kv: {
@@ -267,6 +275,7 @@ export const COMPONENTS = {
       label: P.label, value: any('The headline value.'), unit: str('Unit suffix.'),
       delta: str('Change, e.g. "+12%".'), trend: oneOf(['up', 'down', 'flat'], 'Direction of the delta.'),
       tone: P.tone, help: str('Explanatory line.'),
+      size: oneOf(['sm', 'md', 'lg'], 'Headline size; sm keeps the default, md is 21px, lg is 29px.'),
     },
   },
   progress: {
@@ -279,7 +288,7 @@ export const COMPONENTS = {
     children: 'any',
     props: { tone: P.tone, variant: oneOf(['solid', 'soft', 'outline'], 'Fill style.'), dot: bool('Leading status dot.') },
   },
-  pill: { doc: 'Neutral chip, for tags and metadata.', children: 'any', props: { tone: P.tone } },
+  pill: { doc: 'Neutral chip, for tags and metadata.', children: 'any', props: { tone: P.tone, size: oneOf(['sm', 'md'], 'Chip size; sm is 11px.') } },
   avatar: {
     doc: 'Person or entity mark.',
     children: 'none',
@@ -331,7 +340,11 @@ export const COMPONENTS = {
   timeline: {
     doc: 'Vertical event timeline from `items`.',
     children: 'none',
-    props: { items: listOf(any(''), 'Array of {title, time?, body?, tone?}.'), compact: bool('Denser rows.') },
+    props: {
+      items: listOf(any(''), 'Array of {title, time?, body?, tone?}.'), compact: bool('Denser rows.'),
+      numbered: bool('Draw numbered circles instead of dots.'),
+      connector: bool('Draw a left rail that stops at the final item.'),
+    },
   },
   steps: {
     doc: 'Numbered steps with a completion state.',
@@ -341,7 +354,11 @@ export const COMPONENTS = {
   codeblock: {
     doc: 'Fenced code. Markdown fences compile into this.',
     children: 'any',
-    props: { language: str('Language hint.'), filename: str('Optional filename header.'), wrap: bool('Soft-wrap long lines.'), copy: bool('Show a copy-source button.'), onCopy: fn('Called with the plain source text when the button is pressed.') },
+    props: {
+      language: str('Language hint.'), filename: str('Optional filename header.'), wrap: bool('Soft-wrap long lines.'),
+      copy: bool('Show a copy-source button.'), onCopy: fn('Called with the plain source text when the button is pressed.'),
+      highlight: bool('Colour keywords, types and comments with token classes.'),
+    },
   },
   json: { doc: 'Collapsible JSON value.', children: 'none', props: { value: any('Any JSON value.'), label: P.label } },
 

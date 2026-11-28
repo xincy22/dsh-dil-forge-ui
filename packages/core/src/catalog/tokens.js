@@ -10,6 +10,15 @@
 /** Spacing steps, in 4px units. `padding={3}` is 12px. */
 export const SPACE = Object.freeze({ 0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32, 7: 48, 8: 64 })
 
+/** Fine spacing steps, in px, for off-grid reference layouts. These are
+ * additional tokens; the four-step ladder above keeps its exact keys. */
+export const FINE_SPACE = Object.freeze({
+  '1px': 1, '2px': 2, '3px': 3, '9px': 9, '10px': 10, '14px': 14, '17px': 17, '18px': 18, '30px': 30,
+})
+
+/** Fine type steps, in px, for headings and dense tabular layouts. */
+export const FINE_SIZE = Object.freeze({ '13px': 13, '17px': 17, '21px': 21, '29px': 29 })
+
 /** Corner radius tokens. Values are the host's to decide; these are the defaults. */
 export const RADIUS = Object.freeze({
   none: '0px', sm: '8px', md: '12px', lg: '16px', xl: '20px', panel: '28px', full: '999px',
