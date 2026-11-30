@@ -50,16 +50,29 @@ export function columns(width) {
   return Math.max(8, Math.floor(inner / ROW.char))
 }
 
+const WIDE_GLYPH = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\ufe10-\ufe6f\uff00-\uffef]/
+
+/** Approximate glyph units in narrow-char equivalents (CJK/fullwidth ≈ 1.9). */
+function visualLength(text) {
+  const s = String(text === undefined || text === null ? '' : text)
+  let total = 0
+  for (let i = 0; i < s.length; i += 1) total += WIDE_GLYPH.test(s[i]) ? 1.9 : 1
+  return total
+}
+
 /**
- * Lines a string occupies at this width. Counting characters rather than
- * measuring glyphs is deliberate: deterministic, and good enough for a box.
+ * Lines a string occupies at this width. Counting glyph units rather than
+ * measuring DOM text is deterministic and stays accurate for CJK and Latin.
  * @param {string} text
  * @param {number} width
  * @returns {number}
  */
 export function wrappedLines(text, width) {
-  const chars = String(text === undefined || text === null ? '' : text).length
-  return Math.max(1, Math.ceil(chars / columns(width)))
+  const cols = columns(width)
+  const parts = String(text === undefined || text === null ? '' : text).split('\n')
+  let lines = 0
+  for (const part of parts) lines += Math.max(1, Math.ceil(visualLength(part) / cols))
+  return Math.max(1, lines)
 }
 
 function arrayOf(value) {
@@ -144,7 +157,7 @@ export function childHeight(child, width) {
     case 'sparkline':
       return Math.max(16, Math.min(Number(props.height) || 28, 80))
     case 'timeline':
-      return Math.max(1, arrayOf(props.items).length) * 2 * ROW.line
+      return Math.max(1, Math.max(arrayOf(props.items).length, arrayOf(child.children).length)) * 2 * ROW.line
     case 'steps':
       return Math.max(1, arrayOf(props.items).length) * ROW.line + ROW.gap
     case 'codeblock': {
@@ -184,7 +197,11 @@ export function contentHeight(node, width) {
   let total = 0
   let rows = 0
   if (props.title !== undefined) {
-    total += ROW.title
+    const iconAllowance = props.icon !== undefined ? 24 : 0
+    const titleInner = Math.max(64, width - ROW.padding * 2 - iconAllowance)
+    const titleCols = Math.max(6, Math.floor(titleInner / 7.5))
+    const titleLines = Math.max(1, Math.ceil(visualLength(props.title) / titleCols))
+    total += titleLines === 1 ? ROW.title : titleLines * 22 + 6
     rows += 1
   }
   for (const child of node.children === undefined ? [] : node.children) {

@@ -14,7 +14,10 @@
  * The Session log is the only source of truth (plugin practices), so the text
  * comes from the durable assistant/message event and never from a cache.
  */
-import { compileDil, compileSummary } from 'dil-core'
+import { readFile } from 'node:fs/promises'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { compileDil, compileSummary, catalogText } from 'dil-core'
 import { collectFences as collectFencesFrom } from './repair/fences.js'
 import { createRepairCoordinator } from './repair/coordinator.js'
 import { createRepairObserver } from './repair/observer.js'
@@ -585,12 +588,198 @@ export function publishConfig(ctx, config) {
  *   is what the browser half reads; this half only forwards it. `repair` decides
  *   whether the chain is wired at all.
  */
+/**
+ * Skill discovery & registration for DSH's `ctx.skills` registry.
+ *
+ * The skill body lives in `skills/dil/SKILL.md` (with a compact inline
+ * fallback if the package is installed outside the monorepo), and `get()`
+ * appends the live `catalogText('full')` generated directly from `dil-core`
+ * so the documented components, props and tokens never drift from the compiler.
+ */
+const SKILL_RANK = 550
+const SYSTEM_PROMPT_ORDER = 620
+
+/**
+ * Lightweight system-prompt guidance injected on every turn when DSH exposes
+ * `ctx.systemPrompt`. Kept short on purpose: its job is ONLY to tell the model
+ * *when* to activate the `dil` skill and enforce high-level guardrails, never
+ * to dump the full component catalog into every ordinary chat turn.
+ */
+export const DIL_SYSTEM_PROMPT = [
+  '## 智能 UI（DIL）触发指南',
+  '',
+  '当前环境已安装 `dil-plugin`，支持在 Markdown 回答中无缝嵌入可交互视觉组件（```` ```dil ```` 围栏）。',
+  '- **何时主动启用**：当用户请你讲解技术原理、系统架构、历史演进、数据趋势、多方案权衡、数学/工程模型，或回答借助**图表、可交互参数滑块/计算器、编号阶段时间线、分栏对比、泳道图/多轨流水线/时序图或树状图谱**能显著提升理解效率时，**先主动加载 `dil` skill**，再结合原生 Markdown 正文输出 ```` ```dil ```` 围栏。',
+  '- **何时不要启用（绝不大炮打蚊子）**：简短直接问答、日常闲聊、纯文件编辑/命令行任务，以及**普通的无序/有序列表、纯文字要点**——直接写原生 Markdown，不要把普通列表包进 DIL 围栏。',
+  '- **核心红线**：正文/标题/普通列表/静态公式留在 Markdown；不要给所有组件套 `<card>`（仅独立交互面板/聚合卡片用 `<card>`）；演进脉络用无外框编号 `<timeline>`（每个 `<item>` 可嵌套段落、公式与 DIL 子组件）；**不要手拼复杂 `<svg>` 画图表、泳道图、时序图或密集文字图**——趋势用 `<chart>`、树/泳道/多轨流水线/时序生命线统一用 `<board>` + `<lane>` + `<node>` + `<edge>`（零手算坐标）；写完围栏后调用 `dil_check` 校验。',
+].join('\n')
+
+const FALLBACK_SKILL = Object.freeze({
+  name: 'dil',
+  description: 'Write interactive visual answers with native Markdown prose and embedded ```dil fences (charts, timelines, carousels, calculators, custom SVG diagrams, tabs, progress bars, and live stateful widgets).',
+  whenToUse: 'Use whenever an answer benefits from interactive controls, data charts, timelines, carousels, architecture/process SVG diagrams, or structured visual cards embedded inline inside Markdown prose.',
+  body: '# DIL Writing Contract\n\nKeep headings, prose, lists, quotes, and static formulas as native Markdown. Embed independent single-root ```dil fences for charts, timelines, carousels, calculators, custom SVG diagrams, and stateful widgets. Declare `{@body const [x, setX] = DIL.useState(init)}` before use, never hardcode hex colors, use `\\(...\\)` / `\\[...\\]` or `<math value={...}/>` for TeX (`$` is literal currency), and call `dil_check` after writing.',
+})
+
+function parseSkillFrontmatter(text) {
+  const normalized = String(text).replace(/\r\n/g, '\n')
+  if (!normalized.startsWith('---')) return null
+  const end = normalized.indexOf('\n---', 3)
+  if (end === -1) return null
+  const block = normalized.slice(3, end)
+  const body = normalized.slice(end + 4).replace(/^\n+/, '')
+  const metadata = {}
+  for (const line of block.split('\n')) {
+    const match = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line.trim())
+    if (!match) continue
+    let value = match[2].trim()
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1)
+    }
+    metadata[match[1]] = value
+  }
+  return { metadata, body }
+}
+
+function skillLocations() {
+  const here = dirname(fileURLToPath(import.meta.url))
+  return [
+    resolve(here, '..', 'skills', 'dil'),
+    resolve(here, '..', '..', '..', 'skills', 'dil'),
+  ]
+}
+
+async function readDilSkill(signal) {
+  for (const dir of skillLocations()) {
+    if (signal && signal.aborted) return null
+    const file = resolve(dir, 'SKILL.md')
+    try {
+      const text = await readFile(file, 'utf8')
+      if (signal && signal.aborted) return null
+      const parsed = parseSkillFrontmatter(text)
+      if (parsed === null) continue
+      return {
+        name: parsed.metadata.name || FALLBACK_SKILL.name,
+        description: parsed.metadata.description || FALLBACK_SKILL.description,
+        whenToUse: parsed.metadata.whenToUse !== undefined ? parsed.metadata.whenToUse : FALLBACK_SKILL.whenToUse,
+        metadata: parsed.metadata,
+        body: parsed.body,
+        locator: dir,
+        path: file,
+      }
+    } catch { /* try next candidate path */ }
+  }
+  const fallbackDir = skillLocations()[0]
+  return {
+    name: FALLBACK_SKILL.name,
+    description: FALLBACK_SKILL.description,
+    whenToUse: FALLBACK_SKILL.whenToUse,
+    metadata: { name: FALLBACK_SKILL.name },
+    body: FALLBACK_SKILL.body,
+    locator: fallbackDir,
+    path: resolve(fallbackDir, 'SKILL.md'),
+  }
+}
+
+/**
+ * Register the packaged `dil` skill provider on `ctx.skills` when available.
+ *
+ * Uses `ctx.inject(['skills'], ...)` so `skills` remains strictly optional:
+ * profiles without a skill registry still mount `dil_check` and config
+ * injection cleanly without waiting on a missing service.
+ */
+export function registerSkill(ctx) {
+  if (ctx === undefined || ctx === null) return
+  const mount = (skills) => {
+    if (skills === undefined || skills === null || typeof skills.registerProvider !== 'function') return
+    skills.registerProvider(() => ({
+      name,
+      async list(options) {
+        const signal = options === undefined ? undefined : options.signal
+        if (signal && signal.aborted) return []
+        const skill = await readDilSkill(signal)
+        if (skill === null) return []
+        return [{
+          name: skill.name,
+          description: skill.description,
+          ...(skill.whenToUse !== undefined ? { whenToUse: skill.whenToUse } : {}),
+          invocation: { modelInvocable: true, userInvocable: true },
+          source: 'custom',
+          provider: name,
+          rank: SKILL_RANK,
+          locator: skill.locator,
+          path: skill.path,
+          ...(Object.keys(skill.metadata).length > 0 ? { metadata: skill.metadata } : {}),
+        }]
+      },
+      async get(candidate, options) {
+        const signal = options === undefined ? undefined : options.signal
+        if (signal && signal.aborted) return undefined
+        const skill = await readDilSkill(signal)
+        if (skill === null) return undefined
+        if (candidate && candidate.name && candidate.name !== skill.name) return undefined
+        return {
+          name: skill.name,
+          description: skill.description,
+          ...(skill.whenToUse !== undefined ? { whenToUse: skill.whenToUse } : {}),
+          invocation: { modelInvocable: true, userInvocable: true },
+          source: 'custom',
+          provider: name,
+          resourceBase: { kind: 'directory', path: skill.locator },
+          path: skill.path,
+          ...(Object.keys(skill.metadata).length > 0 ? { metadata: skill.metadata } : {}),
+          content: skill.body.trimEnd() + '\n\n' + catalogText('full') + '\n',
+        }
+      },
+    }))
+  }
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['skills'], (skillsCtx) => mount(skillsCtx === undefined ? undefined : skillsCtx.skills))
+  } else {
+    mount(optionalService(ctx, 'skills'))
+  }
+}
+
+/**
+ * Inject the lightweight `dil` activation policy into DSH's system prompt when
+ * `ctx.systemPrompt` is available and the plugin is enabled.
+ *
+ * Uses optional `ctx.inject(['systemPrompt'], ...)` so profiles without a
+ * systemPrompt service still boot cleanly without blocking `dil_check`.
+ */
+export function registerSystemPrompt(ctx, config) {
+  if (ctx === undefined || ctx === null) return
+  if (publishedConfig(config).enabled === false) return
+  const mount = (systemPrompt, scopeCtx) => {
+    if (systemPrompt === undefined || systemPrompt === null || typeof systemPrompt.section !== 'function') return
+    const register = () => systemPrompt.section({
+      name: 'dil',
+      order: SYSTEM_PROMPT_ORDER,
+      interpolate: false,
+      text: () => DIL_SYSTEM_PROMPT,
+    })
+    if (scopeCtx !== undefined && scopeCtx !== null && typeof scopeCtx.effect === 'function') {
+      scopeCtx.effect(register)
+    } else {
+      register()
+    }
+  }
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['systemPrompt'], (promptCtx) => mount(promptCtx === undefined ? undefined : promptCtx.systemPrompt, promptCtx))
+  } else {
+    mount(optionalService(ctx, 'systemPrompt'), ctx)
+  }
+}
+
 export function apply(ctx, config) {
   publishConfig(ctx, config)
+  registerSkill(ctx)
+  registerSystemPrompt(ctx, config)
   ctx.tools.register({
     name: 'dil_check',
     description: 'Compile the DIL fenced blocks in your latest reply with dil-core and report what the compiler '
       + 'kept, dropped and complained about. Read-only: it takes no source argument and never edits the reply. '
+      + 'Load the "dil" skill before writing ```dil fences to read the full component catalog, tokens and examples. '
       + 'Writing contract: keep headings, prose, lists and quotes as native Markdown; use a DIL fence only for '
       + 'charts, timelines, carousels, calculators, architecture diagrams or stateful interaction. Each fence has '
       + 'one root element, declares {@body} state before use, shares no names with other fences, and is checked '

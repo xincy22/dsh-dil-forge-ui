@@ -3,17 +3,20 @@
  *
  * A board is a graph of panels, and where those panels go is a decision separate
  * from what they contain. D2 makes the same split for the same reason: one
- * grammar, several engines, each trading speed against expressiveness. The
- * default here is the layered engine at the bottom of this file; a host may
- * register another one under its own name, and a board picks one by name.
+ * grammar, several engines, each trading speed against expressiveness.
  *
- * An engine is a pure function:
+ * Three built-in engines share the same `<board>` + `<lane>` + `<node>` + `<edge>`
+ * grammar:
  *
- *   layout(nodes, edges, options) -> { width, height, positions: Map<id, box> }
+ *   - `layered` (default): topological flow, with optional horizontal/vertical
+ *     swimlane bands when `<lane>` children are declared;
+ *   - `timeline`: multi-track time/pipeline swimlanes where each `<node>` spans
+ *     `[start, end]` along a shared tick axis with automatic overlap packing;
+ *   - `sequence`: participant lifelines (`<lane>`) joined by chronological
+ *     horizontal message arrows (`<edge>`), self-call loops, and activation bars.
  *
- * Nodes carry { id, width, height } and may carry a pinned x/y. Nothing here
- * touches the DOM, reads text or measures anything: the sizes it is given are
- * the sizes the caller decided.
+ * Every engine is a pure function with zero DOM access:
+ *   layout(nodes, edges, options) -> { width, height, positions: Map<id, box>, ... }
  *
  * @module dil-core/layout
  */
@@ -58,32 +61,27 @@ export function layoutWith(name, nodes, edges, options) {
   return engine(nodes, edges, options === undefined ? {} : options)
 }
 
-/* ------------------------------------------------------------------ engines */
+/* ------------------------------------------------------------------ helpers */
 
-/**
- * The layered engine: a flow reads left to right, ranks follow the longest path.
- *
- *   1. rank every panel by the longest chain of edges reaching it;
- *   2. inside a rank, order panels by declaration, which keeps a fan-out in the
- *      order it was written;
- *   3. place each rank as a column (or row) and centre it across the flow.
- *
- * Cycles are drawn rather than refused: a node left unranked because the graph
- * loops is placed in a rank after the longest chain. A picture of a cycle is
- * still a picture.
- */
-export function layoutBoard(nodes, edges, options = {}) {
-  const direction = options.direction ?? 'right'
-  const horizontal = direction === 'right' || direction === 'left'
-  const reversed = direction === 'left' || direction === 'up'
-  const crossGap = options.gap ?? CROSS_GAP
-  const rankGap = options.rankGap ?? RANK_GAP
+const WIDE_GLYPH = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\ufe10-\ufe6f\uff00-\uffef]/
 
-  const pinned = nodes.filter((node) => typeof node.x === 'number' && typeof node.y === 'number')
-  const floating = nodes.filter((node) => !pinned.includes(node))
+function visualChars(text) {
+  const s = String(text === undefined || text === null ? '' : text)
+  let n = 0
+  for (let i = 0; i < s.length; i += 1) n += WIDE_GLYPH.test(s[i]) ? 1.85 : 1
+  return n
+}
 
-  // Adjacency over the floating set only: a pinned panel is where the author put
-  // it, and routing around it is the renderer's job, not the ranker's.
+function widthOf(node) {
+  return typeof node.width === 'number' && node.width > 0 ? node.width : 240
+}
+
+function heightOf(node) {
+  return typeof node.height === 'number' && node.height > 0 ? node.height : 96
+}
+
+/** Compute longest-path topological rank over floating nodes (cycles safe). */
+function rankFloating(floating, edges) {
   const outgoing = new Map(floating.map((node) => [node.id, []]))
   const indegree = new Map(floating.map((node) => [node.id, 0]))
   for (const edge of edges) {
@@ -109,6 +107,37 @@ export function layoutBoard(nodes, edges, options = {}) {
   for (const node of floating) {
     if (!visited.has(node.id)) rank.set(node.id, lastRank + 1)
   }
+  return rank
+}
+
+/* ------------------------------------------------------------------ engines */
+
+/**
+ * The layered engine: a flow reads left to right (or top to bottom), ranks
+ * follow the longest path. When `options.lanes` is supplied, every floating
+ * node is placed inside its declared horizontal or vertical swimlane band.
+ */
+export function layoutBoard(nodes, edges, options = {}) {
+  const direction = options.direction ?? 'right'
+  const horizontal = direction === 'right' || direction === 'left'
+  const reversed = direction === 'left' || direction === 'up'
+  const laneSpecs = Array.isArray(options.lanes) ? options.lanes : []
+
+  if (laneSpecs.length > 0) {
+    return layoutLayeredLanes(nodes, edges, laneSpecs, {
+      horizontal,
+      reversed,
+      crossGap: options.gap ?? 18,
+      rankGap: options.rankGap ?? (horizontal ? 56 : 40),
+    })
+  }
+
+  const crossGap = options.gap ?? CROSS_GAP
+  const rankGap = options.rankGap ?? RANK_GAP
+
+  const pinned = nodes.filter((node) => typeof node.x === 'number' && typeof node.y === 'number')
+  const floating = nodes.filter((node) => !pinned.includes(node))
+  const rank = rankFloating(floating, edges)
 
   const ranks = new Map()
   for (const node of floating) {
@@ -118,20 +147,17 @@ export function layoutBoard(nodes, edges, options = {}) {
   }
   const order = [...ranks.keys()].sort((a, b) => a - b)
 
-  const widthOf = (node) => (typeof node.width === 'number' && node.width > 0 ? node.width : 240)
-  const heightOf = (node) => (typeof node.height === 'number' && node.height > 0 ? node.height : 96)
-
   const rankExtent = new Map()
   let crossSize = 0
   for (const at of order) {
     const members = ranks.get(at)
     const extent = horizontal
       ? Math.max(...members.map(widthOf))
-      : members.reduce((sum, node) => sum + heightOf(node), 0) + crossGap * Math.max(0, members.length - 1)
+      : Math.max(...members.map(heightOf))
     rankExtent.set(at, extent)
     const cross = horizontal
       ? members.reduce((sum, node) => sum + heightOf(node), 0) + crossGap * Math.max(0, members.length - 1)
-      : Math.max(...members.map(widthOf))
+      : members.reduce((sum, node) => sum + widthOf(node), 0) + crossGap * Math.max(0, members.length - 1)
     crossSize = Math.max(crossSize, cross)
   }
 
@@ -163,7 +189,7 @@ export function layoutBoard(nodes, edges, options = {}) {
   }
 
   if (reversed) {
-    const totalFlow = flow - rankGap
+    const totalFlow = Math.max(0, flow - rankGap)
     for (const [id, box] of positions) {
       positions.set(id, horizontal
         ? { ...box, x: totalFlow - box.x - box.width }
@@ -180,47 +206,593 @@ export function layoutBoard(nodes, edges, options = {}) {
   return { width, height, positions }
 }
 
+/**
+ * Layered swimlane layout: horizontal rows (`direction="right"|"left"`) or
+ * vertical BPMN columns (`direction="down"|"up"`).
+ */
+function layoutLayeredLanes(nodes, edges, laneSpecs, { horizontal, reversed, crossGap, rankGap }) {
+  const pinned = nodes.filter((node) => typeof node.x === 'number' && typeof node.y === 'number')
+  const floating = nodes.filter((node) => !pinned.includes(node))
+
+  const lanes = laneSpecs.map((spec, index) => ({
+    id: String(spec.id === undefined || spec.id === '' ? 'lane-' + index : spec.id),
+    title: spec.title === undefined ? '' : String(spec.title),
+    subtitle: spec.subtitle === undefined ? '' : String(spec.subtitle),
+    tone: spec.tone,
+    icon: spec.icon,
+  }))
+  const laneIds = new Set(lanes.map((lane) => lane.id))
+  for (const node of floating) {
+    const lid = node.lane !== undefined ? String(node.lane) : lanes[0].id
+    if (!laneIds.has(lid)) {
+      lanes.push({ id: lid, title: lid, subtitle: '', tone: undefined, icon: undefined })
+      laneIds.add(lid)
+    }
+  }
+
+  const rank = rankFloating(floating, edges)
+  const ranks = new Map()
+  for (const node of floating) {
+    const at = rank.get(node.id)
+    if (!ranks.has(at)) ranks.set(at, [])
+    ranks.get(at).push(node)
+  }
+  const order = [...ranks.keys()].sort((a, b) => a - b)
+
+  const lanePad = 18
+  const laneGap = 14
+  const hasSubtitle = lanes.some((lane) => lane.subtitle !== '')
+  const headerSize = horizontal
+    ? Math.max(112, Math.min(168, Math.ceil(Math.max(...lanes.map((l) => Math.max(visualChars(l.title), visualChars(l.subtitle)))) * 7.5) + 28))
+    : (hasSubtitle ? 56 : 42)
+
+  // Per-rank extent along the flow axis.
+  const rankExtent = new Map()
+  for (const at of order) {
+    const members = ranks.get(at)
+    rankExtent.set(at, horizontal
+      ? Math.max(...members.map(widthOf))
+      : Math.max(...members.map(heightOf)))
+  }
+
+  // Group cells by (laneId, rank) so same-rank siblings in one lane never collide.
+  const cellNodes = (laneId, at) => (ranks.get(at) || []).filter((n) => (n.lane !== undefined ? String(n.lane) : lanes[0].id) === laneId)
+
+  const laneInnerCross = new Map()
+  for (const lane of lanes) {
+    let maxCross = horizontal ? 74 : 180
+    for (const at of order) {
+      const members = cellNodes(lane.id, at)
+      if (members.length === 0) continue
+      const span = horizontal
+        ? members.reduce((s, n) => s + heightOf(n), 0) + crossGap * Math.max(0, members.length - 1)
+        : members.reduce((s, n) => s + widthOf(n), 0) + crossGap * Math.max(0, members.length - 1)
+      maxCross = Math.max(maxCross, span)
+    }
+    laneInnerCross.set(lane.id, maxCross)
+  }
+
+  const flowBodySpan = order.length === 0
+    ? 180
+    : order.reduce((sum, at) => sum + rankExtent.get(at), 0) + rankGap * Math.max(0, order.length - 1)
+  const totalFlowSize = headerSize + lanePad * 2 + flowBodySpan
+
+  const placedLanes = []
+  const laneCrossOrigin = new Map()
+  let crossCursor = 0
+  for (const lane of lanes) {
+    const inner = laneInnerCross.get(lane.id)
+    const outer = inner + lanePad * 2
+    laneCrossOrigin.set(lane.id, crossCursor + lanePad)
+    placedLanes.push(horizontal
+      ? { ...lane, x: 0, y: crossCursor, width: totalFlowSize, height: outer, headerSize, orientation: 'horizontal' }
+      : { ...lane, x: crossCursor, y: 0, width: outer, height: totalFlowSize, headerSize, orientation: 'vertical' })
+    crossCursor += outer + laneGap
+  }
+  const totalCrossSize = Math.max(0, crossCursor - laneGap)
+
+  const positions = new Map()
+  let flowCursor = headerSize + lanePad
+  for (const at of order) {
+    const extent = rankExtent.get(at)
+    for (const lane of lanes) {
+      const members = cellNodes(lane.id, at)
+      if (members.length === 0) continue
+      const inner = laneInnerCross.get(lane.id)
+      const origin = laneCrossOrigin.get(lane.id)
+      const total = horizontal
+        ? members.reduce((s, n) => s + heightOf(n), 0) + crossGap * Math.max(0, members.length - 1)
+        : members.reduce((s, n) => s + widthOf(n), 0) + crossGap * Math.max(0, members.length - 1)
+      let c = origin + (inner - total) / 2
+      for (const node of members) {
+        const w = widthOf(node)
+        const h = heightOf(node)
+        if (horizontal) {
+          positions.set(node.id, { x: flowCursor + (extent - w) / 2, y: c, width: w, height: h })
+          c += h + crossGap
+        } else {
+          positions.set(node.id, { x: c, y: flowCursor + (extent - h) / 2, width: w, height: h })
+          c += w + crossGap
+        }
+      }
+    }
+    flowCursor += extent + rankGap
+  }
+
+  if (reversed) {
+    const bodyStart = headerSize + lanePad
+    const bodyEnd = bodyStart + flowBodySpan
+    for (const [id, box] of positions) {
+      positions.set(id, horizontal
+        ? { ...box, x: bodyEnd - (box.x - bodyStart) - box.width }
+        : { ...box, y: bodyEnd - (box.y - bodyStart) - box.height })
+    }
+  }
+
+  for (const node of pinned) {
+    positions.set(node.id, { x: node.x, y: node.y, width: widthOf(node), height: heightOf(node) })
+  }
+
+  let width = horizontal ? totalFlowSize : totalCrossSize
+  let height = horizontal ? totalCrossSize : totalFlowSize
+  for (const box of positions.values()) {
+    width = Math.max(width, box.x + box.width)
+    height = Math.max(height, box.y + box.height)
+  }
+  return { width, height, positions, lanes: placedLanes, mode: 'layered' }
+}
+
+/**
+ * Multi-track time / pipeline swimlane engine (`layout="timeline"`).
+ *
+ * Places every `<node start={...} end={...}>` proportionally along a shared
+ * horizontal axis inside its `<lane>` track, stacking overlapping intervals
+ * into sub-rows so bars never collide.
+ */
+export function layoutTimeline(nodes, edges, options = {}) {
+  const laneSpecs = Array.isArray(options.lanes) ? options.lanes : []
+  const lanes = laneSpecs.map((spec, index) => ({
+    id: String(spec.id === undefined || spec.id === '' ? 'lane-' + index : spec.id),
+    title: spec.title === undefined ? '' : String(spec.title),
+    subtitle: spec.subtitle === undefined ? '' : String(spec.subtitle),
+    tone: spec.tone,
+    icon: spec.icon,
+  }))
+  const laneIds = new Set(lanes.map((lane) => lane.id))
+  for (const node of nodes) {
+    const lid = node.lane !== undefined ? String(node.lane) : (lanes[0] ? lanes[0].id : 'track-0')
+    if (!laneIds.has(lid)) {
+      lanes.push({ id: lid, title: lid === 'track-0' ? 'Timeline' : lid, subtitle: '', tone: undefined, icon: undefined })
+      laneIds.add(lid)
+    }
+  }
+  if (lanes.length === 0) {
+    lanes.push({ id: 'track-0', title: 'Timeline', subtitle: '', tone: undefined, icon: undefined })
+  }
+
+  const rawRegions = Array.isArray(options.regions) ? options.regions.filter(Boolean) : []
+  const rawTicks = Array.isArray(options.ticks) ? options.ticks : []
+
+  // Collect finite numeric data extents from nodes and highlight regions.
+  const values = []
+  for (const node of nodes) {
+    if (typeof node.start === 'number' && Number.isFinite(node.start)) values.push(node.start)
+    if (typeof node.end === 'number' && Number.isFinite(node.end)) values.push(node.end)
+  }
+  for (const region of rawRegions) {
+    if (Number.isFinite(Number(region.start))) values.push(Number(region.start))
+    if (Number.isFinite(Number(region.end))) values.push(Number(region.end))
+  }
+  let dataMin = values.length > 0 ? Math.min(...values) : 0
+  let dataMax = values.length > 0 ? Math.max(...values) : Math.max(1, rawTicks.length - 1, nodes.length)
+
+  // Build axis tick descriptors `{ value, label }` and numeric domain.
+  let domainMin = dataMin
+  let domainMax = dataMax > dataMin ? dataMax : dataMin + 1
+  let tickDefs = []
+
+  if (rawTicks.length >= 2) {
+    const allObjects = rawTicks.every((t) => t !== null && typeof t === 'object' && Number.isFinite(Number(t.value)))
+    if (allObjects) {
+      tickDefs = rawTicks.map((t) => ({ value: Number(t.value), label: String(t.label ?? t.value) }))
+      const tv = tickDefs.map((t) => t.value)
+      domainMin = Math.min(domainMin, ...tv)
+      domainMax = Math.max(domainMax, ...tv)
+    } else {
+      const parsedNums = rawTicks.map((t) => Number(t))
+      const allNumeric = parsedNums.every(Number.isFinite)
+      if (allNumeric) {
+        tickDefs = rawTicks.map((t, i) => ({ value: parsedNums[i], label: String(t) }))
+        domainMin = Math.min(domainMin, ...parsedNums)
+        domainMax = Math.max(domainMax, ...parsedNums)
+      } else if (values.length === 0 || (dataMin >= 0 && dataMax <= rawTicks.length - 1 + 1e-6)) {
+        domainMin = 0
+        domainMax = rawTicks.length - 1
+        tickDefs = rawTicks.map((t, i) => ({ value: i, label: String(t) }))
+      } else {
+        const span = domainMax - domainMin
+        tickDefs = rawTicks.map((t, i) => ({
+          value: domainMin + (i / (rawTicks.length - 1)) * span,
+          label: String(t),
+        }))
+      }
+    }
+  } else {
+    const count = 5
+    const span = domainMax - domainMin
+    for (let i = 0; i <= count; i += 1) {
+      const v = domainMin + (i / count) * span
+      const label = Math.abs(v - Math.round(v)) < 1e-6 ? String(Math.round(v)) : String(Math.round(v * 10) / 10)
+      tickDefs.push({ value: v, label })
+    }
+  }
+  if (domainMax <= domainMin) domainMax = domainMin + 1
+
+  const labelColWidth = Math.max(118, Math.min(176, Math.ceil(Math.max(...lanes.map((l) => Math.max(visualChars(l.title), visualChars(l.subtitle)))) * 7.6) + 28))
+  const plotWidth = Math.min(720, Math.max(540, tickDefs.length * 104))
+  const totalWidth = labelColWidth + plotWidth
+  const plotLeft = labelColWidth + 16
+  const plotRight = totalWidth - 18
+  const innerPlotW = Math.max(120, plotRight - plotLeft)
+  const axisHeight = 28
+  const plotTop = axisHeight + 8
+  const lanePadY = 12
+  const laneGap = 10
+  const rowGap = 8
+
+  const xOf = (val) => plotLeft + ((val - domainMin) / (domainMax - domainMin)) * innerPlotW
+
+  const placedTicks = tickDefs.map((tick) => ({
+    value: tick.value,
+    label: tick.label,
+    x: round(xOf(tick.value)),
+  }))
+
+  const positions = new Map()
+  const placedLanes = []
+  let cursorY = plotTop
+
+  for (const lane of lanes) {
+    const laneNodes = nodes
+      .filter((n) => (n.lane !== undefined ? String(n.lane) : lanes[0].id) === lane.id)
+      .map((n, idx) => {
+        const start = typeof n.start === 'number' && Number.isFinite(n.start) ? n.start : domainMin + idx
+        const fallbackSpan = (domainMax - domainMin) * 0.18
+        const end = typeof n.end === 'number' && Number.isFinite(n.end) && n.end > start ? n.end : start + fallbackSpan
+        return { node: n, start, end }
+      })
+      .sort((a, b) => a.start - b.start || a.end - b.end)
+
+    const hasDetail = laneNodes.some((entry) => entry.node.hasBody === true)
+    const barHeight = hasDetail ? 52 : 38
+
+    // Greedy interval packing so overlapping bars stack into clean sub-rows.
+    const rowEnds = []
+    const assigned = []
+    for (const entry of laneNodes) {
+      let row = rowEnds.findIndex((lastEnd) => lastEnd <= entry.start + 1e-6)
+      if (row === -1) {
+        row = rowEnds.length
+        rowEnds.push(entry.end)
+      } else {
+        rowEnds[row] = entry.end
+      }
+      assigned.push({ ...entry, row })
+    }
+
+    const rowCount = Math.max(1, rowEnds.length)
+    const laneHeight = rowCount * barHeight + Math.max(0, rowCount - 1) * rowGap + lanePadY * 2
+    placedLanes.push({
+      ...lane,
+      x: 0,
+      y: cursorY,
+      width: totalWidth,
+      height: laneHeight,
+      headerSize: labelColWidth,
+      orientation: 'horizontal',
+    })
+
+    for (const item of assigned) {
+      const x1 = xOf(Math.max(domainMin, Math.min(domainMax, item.start)))
+      const x2 = xOf(Math.max(domainMin, Math.min(domainMax, item.end)))
+      const w = Math.max(44, Math.min(plotRight - x1, x2 - x1))
+      const y = cursorY + lanePadY + item.row * (barHeight + rowGap)
+      positions.set(item.node.id, {
+        x: round(x1),
+        y: round(y),
+        width: round(w),
+        height: barHeight,
+        bar: true,
+      })
+    }
+
+    cursorY += laneHeight + laneGap
+  }
+
+  const plotBottom = Math.max(plotTop + 40, cursorY - laneGap)
+  const hasRegionLabel = rawRegions.some((r) => r.label !== undefined && String(r.label) !== '')
+  const placedRegions = rawRegions.map((region, index) => {
+    const rs = Number(region.start)
+    const re = Number(region.end)
+    const s = Number.isFinite(rs) ? Math.max(domainMin, Math.min(domainMax, rs)) : domainMin
+    const e = Number.isFinite(re) ? Math.max(s, Math.min(domainMax, re)) : domainMax
+    const x1 = xOf(s)
+    const x2 = xOf(e)
+    return {
+      key: 'region-' + index,
+      x: round(x1),
+      y: plotTop - 4,
+      width: round(Math.max(8, x2 - x1)),
+      height: round(plotBottom - plotTop + 8),
+      label: region.label === undefined ? '' : String(region.label),
+      tone: region.tone || 'warn',
+    }
+  })
+
+  const totalHeight = plotBottom + (hasRegionLabel ? 28 : 8)
+  return {
+    width: totalWidth,
+    height: totalHeight,
+    positions,
+    lanes: placedLanes,
+    ticks: placedTicks,
+    regions: placedRegions,
+    axisHeight,
+    plotTop,
+    plotBottom,
+    mode: 'timeline',
+  }
+}
+
+/**
+ * Sequence lifeline engine (`layout="sequence"`).
+ *
+ * Each `<lane>` becomes a participant header + vertical dashed lifeline, and
+ * each `<edge>` draws a chronological horizontal message arrow (or right-hand
+ * self-call loop when `from === to`), with automatic activation bars.
+ */
+export function layoutSequence(nodes, edges, options = {}) {
+  const laneSpecs = Array.isArray(options.lanes) ? options.lanes : []
+  const rawActors = laneSpecs.length > 0 ? laneSpecs : nodes
+  const actorsRaw = rawActors.map((spec, index) => ({
+    id: String(spec.id === undefined || spec.id === '' ? 'actor-' + index : spec.id),
+    title: spec.title === undefined ? String(spec.id || ('Actor ' + (index + 1))) : String(spec.title),
+    subtitle: spec.subtitle === undefined ? '' : String(spec.subtitle),
+    tone: spec.tone,
+    icon: spec.icon,
+  }))
+  if (actorsRaw.length === 0) {
+    return { width: 1, height: 1, positions: new Map(), actors: [], lifelines: [], activations: [], messages: [], mode: 'sequence' }
+  }
+
+  const actorIndex = new Map(actorsRaw.map((a, i) => [a.id, i]))
+  const actorWidth = Math.max(132, Math.min(184, Math.ceil(Math.max(...actorsRaw.map((a) => Math.max(visualChars(a.title), visualChars(a.subtitle)))) * 7.6) + 32))
+  const hasSubtitle = actorsRaw.some((a) => a.subtitle !== '')
+  const actorHeight = hasSubtitle ? 54 : 40
+
+  // Size column pitch generously so message labels between adjacent lifelines never collide.
+  let maxAdjLabel = 160
+  for (const edge of edges) {
+    const fi = actorIndex.get(edge.from)
+    const ti = actorIndex.get(edge.to)
+    if (fi === undefined || ti === undefined || fi === ti) continue
+    const spanCols = Math.abs(ti - fi)
+    const lblW = visualChars(edge.label ?? (edge.props && edge.props.label) ?? '') * 6.8 + 44
+    maxAdjLabel = Math.max(maxAdjLabel, lblW / spanCols)
+  }
+  const colPitch = Math.max(actorWidth + 44, Math.min(268, Math.ceil(maxAdjLabel)))
+  const sidePad = 24
+  const topPad = 10
+
+  const actors = actorsRaw.map((actor, i) => {
+    const cx = sidePad + actorWidth / 2 + i * colPitch
+    return {
+      ...actor,
+      cx: round(cx),
+      x: round(cx - actorWidth / 2),
+      y: topPad,
+      width: actorWidth,
+      height: actorHeight,
+    }
+  })
+  const actorById = new Map(actors.map((a) => [a.id, a]))
+
+  const stepGap = 54
+  let cursorY = topPad + actorHeight + 40
+  let maxRight = sidePad * 2 + actorWidth + Math.max(0, actors.length - 1) * colPitch
+
+  const messages = []
+  const activity = new Map() // actorId -> { startY, endY, tone }
+  const recordActivity = (id, y, isIncoming, tone) => {
+    const cur = activity.get(id)
+    if (!cur) {
+      if (isIncoming) activity.set(id, { startY: y - 6, endY: y + 18, tone })
+    } else {
+      cur.endY = Math.max(cur.endY, y + 8)
+    }
+  }
+
+  for (let i = 0; i < edges.length; i += 1) {
+    const edge = edges[i]
+    const fromActor = actorById.get(edge.from)
+    const toActor = actorById.get(edge.to)
+    if (!fromActor || !toActor) continue
+    const label = String(edge.label ?? (edge.props && edge.props.label) ?? '')
+    const dash = edge.dash ?? (edge.props && edge.props.dash) ?? 'solid'
+
+    if (fromActor.id === toActor.id) {
+      const y = cursorY
+      const loopW = 46
+      const loopH = 30
+      const x0 = fromActor.cx + 5
+      const x1 = fromActor.cx + loopW
+      const path = 'M ' + round(x0) + ' ' + round(y)
+        + ' L ' + round(x1 - 8) + ' ' + round(y)
+        + ' Q ' + round(x1) + ' ' + round(y) + ' ' + round(x1) + ' ' + round(y + 8)
+        + ' L ' + round(x1) + ' ' + round(y + loopH - 8)
+        + ' Q ' + round(x1) + ' ' + round(y + loopH) + ' ' + round(x1 - 8) + ' ' + round(y + loopH)
+        + ' L ' + round(x0 + 2) + ' ' + round(y + loopH)
+      const mid = { x: round(x1 + 10), y: round(y + loopH / 2) }
+      maxRight = Math.max(maxRight, x1 + 24 + visualChars(label) * 7.2)
+      recordActivity(fromActor.id, y, true, fromActor.tone)
+      recordActivity(fromActor.id, y + loopH, false, fromActor.tone)
+      messages.push({ index: i, link: edge, path, mid, label, selfCall: true, y })
+      cursorY += stepGap + 14
+    } else {
+      const y = cursorY
+      const goingRight = toActor.cx > fromActor.cx
+      const x1 = fromActor.cx + (goingRight ? 5 : -5)
+      const x2 = toActor.cx + (goingRight ? -6 : 6)
+      const path = 'M ' + round(x1) + ' ' + round(y) + ' L ' + round(x2) + ' ' + round(y)
+      const mid = { x: round((x1 + x2) / 2), y: round(y - 14) }
+      if (dash !== 'dashed') {
+        recordActivity(toActor.id, y, true, toActor.tone)
+      } else {
+        recordActivity(fromActor.id, y, false, fromActor.tone)
+      }
+      messages.push({ index: i, link: edge, path, mid, label, selfCall: false, y })
+      cursorY += stepGap
+    }
+  }
+
+  // Optional note/action `<node>` children inside sequence lanes sit neatly on their lifeline.
+  const positions = new Map()
+  const noteNodes = laneSpecs.length > 0 ? nodes : []
+  if (noteNodes.length > 0) {
+    cursorY += 4
+    for (const node of noteNodes) {
+      const actor = actorById.get(String(node.lane ?? '')) ?? actors[0]
+      const w = Math.min(actorWidth + 24, widthOf(node))
+      const h = heightOf(node)
+      const x = Math.max(8, actor.cx - w / 2)
+      positions.set(node.id, { x: round(x), y: round(cursorY), width: w, height: h })
+      maxRight = Math.max(maxRight, x + w + 12)
+      cursorY += h + 16
+    }
+  }
+
+  const lifelineTop = topPad + actorHeight
+  const lifelineBottom = Math.max(lifelineTop + 48, cursorY - 10)
+  const lifelines = actors.map((actor) => ({
+    id: actor.id,
+    x: actor.cx,
+    y1: lifelineTop,
+    y2: lifelineBottom,
+  }))
+  const activations = []
+  for (const actor of actors) {
+    const span = activity.get(actor.id)
+    if (!span) continue
+    activations.push({
+      id: actor.id,
+      x: round(actor.cx - 5),
+      y: round(span.startY),
+      width: 10,
+      height: round(Math.max(22, span.endY - span.startY)),
+      tone: span.tone || 'brand',
+    })
+  }
+
+  return {
+    width: round(maxRight),
+    height: round(lifelineBottom + 14),
+    positions,
+    actors,
+    lifelines,
+    activations,
+    messages,
+    mode: 'sequence',
+  }
+}
+
 /* ------------------------------------------------------------------ routing */
+
+/** Outward unit vector for each box side, so curves exit and enter cleanly. */
+const PORT_DIR = {
+  r: { x: 1, y: 0 },
+  l: { x: -1, y: 0 },
+  b: { x: 0, y: 1 },
+  t: { x: 0, y: -1 },
+}
 
 /**
  * Route one edge between two boxes.
- * @returns { path, from, to } where path is an SVG path and the points are where
- *   the line meets each box.
+ * @returns { path, from, to, mid } where path is an SVG path, `from`/`to` are
+ *   where the line meets each box, and `mid` is the label anchor on the curve.
  */
 export function routeEdge(fromBox, toBox, options = {}) {
   const curve = options.curve ?? 'bezier'
-  const from = anchorPoint(fromBox, options.fromPort, toBox)
-  const to = anchorPoint(toBox, options.toPort, fromBox)
+  const flowPorts = defaultFlowPorts(fromBox, toBox, options.direction)
+  const from = anchorPoint(fromBox, options.fromPort ?? flowPorts.from, toBox)
+  const to = anchorPoint(toBox, options.toPort ?? flowPorts.to, fromBox)
+  const fromPt = { x: from.x, y: from.y }
+  const toPt = { x: to.x, y: to.y }
 
   if (curve === 'straight') {
-    return { path: 'M ' + round(from.x) + ' ' + round(from.y) + ' L ' + round(to.x) + ' ' + round(to.y), from, to }
+    return {
+      path: 'M ' + round(from.x) + ' ' + round(from.y) + ' L ' + round(to.x) + ' ' + round(to.y),
+      from: fromPt,
+      to: toPt,
+      mid: { x: round((from.x + to.x) / 2), y: round((from.y + to.y) / 2) },
+    }
   }
 
   if (curve === 'orthogonal') {
-    // One elbow: leave horizontally, arrive horizontally. It is the shape a flow
-    // diagram reads most easily, and it never crosses its own boxes.
+    if (from.side === 't' || from.side === 'b') {
+      const midY = (from.y + to.y) / 2
+      return {
+        path: 'M ' + round(from.x) + ' ' + round(from.y)
+          + ' L ' + round(from.x) + ' ' + round(midY)
+          + ' L ' + round(to.x) + ' ' + round(midY)
+          + ' L ' + round(to.x) + ' ' + round(to.y),
+        from: fromPt,
+        to: toPt,
+        mid: { x: round((from.x + to.x) / 2), y: round(midY) },
+      }
+    }
     const midX = (from.x + to.x) / 2
     return {
       path: 'M ' + round(from.x) + ' ' + round(from.y)
         + ' L ' + round(midX) + ' ' + round(from.y)
         + ' L ' + round(midX) + ' ' + round(to.y)
         + ' L ' + round(to.x) + ' ' + round(to.y),
-      from,
-      to,
+      from: fromPt,
+      to: toPt,
+      mid: { x: round(midX), y: round((from.y + to.y) / 2) },
     }
   }
 
-  const handle = Math.max(40, Math.abs(to.x - from.x) * 0.45)
-  const c1 = { x: from.x + (to.x >= from.x ? handle : -handle), y: from.y }
-  const c2 = { x: to.x - (to.x >= from.x ? handle : -handle), y: to.y }
+  const d1 = PORT_DIR[from.side] ?? PORT_DIR.r
+  const d2 = PORT_DIR[to.side] ?? PORT_DIR.l
+  const spanX = Math.abs(to.x - from.x)
+  const spanY = Math.abs(to.y - from.y)
+  const h1 = (from.side === 't' || from.side === 'b') ? Math.max(24, spanY * 0.45) : Math.max(24, spanX * 0.45)
+  const h2 = (to.side === 't' || to.side === 'b') ? Math.max(24, spanY * 0.45) : Math.max(24, spanX * 0.45)
+  const c1 = { x: from.x + d1.x * h1, y: from.y + d1.y * h1 }
+  const c2 = { x: to.x + d2.x * h2, y: to.y + d2.y * h2 }
+  // Exact cubic Bézier midpoint at t = 0.5.
+  const mid = {
+    x: round(0.125 * from.x + 0.375 * c1.x + 0.375 * c2.x + 0.125 * to.x),
+    y: round(0.125 * from.y + 0.375 * c1.y + 0.375 * c2.y + 0.125 * to.y),
+  }
   return {
     path: 'M ' + round(from.x) + ' ' + round(from.y)
       + ' C ' + round(c1.x) + ' ' + round(c1.y)
       + ', ' + round(c2.x) + ' ' + round(c2.y)
       + ', ' + round(to.x) + ' ' + round(to.y),
-    from,
-    to,
+    from: fromPt,
+    to: toPt,
+    mid,
   }
+}
+
+/** Follow the board's flow axis when target lies cleanly downstream, even on wide fan-outs. */
+function defaultFlowPorts(fromBox, toBox, direction) {
+  if (direction === 'down' && toBox.y >= fromBox.y + fromBox.height - 2) return { from: 'b', to: 't' }
+  if (direction === 'up' && fromBox.y >= toBox.y + toBox.height - 2) return { from: 't', to: 'b' }
+  if (direction === 'right' && toBox.x >= fromBox.x + fromBox.width - 2) return { from: 'r', to: 'l' }
+  if (direction === 'left' && fromBox.x >= toBox.x + toBox.width - 2) return { from: 'l', to: 'r' }
+  return { from: undefined, to: undefined }
 }
 
 /** Where an edge meets a box: a named port, or the side facing the other box. */
@@ -231,10 +803,10 @@ function anchorPoint(box, port, other) {
   const oy = other.y + other.height / 2
   const side = port ?? (Math.abs(ox - cx) >= Math.abs(oy - cy) ? (ox >= cx ? 'r' : 'l') : (oy >= cy ? 'b' : 't'))
   switch (side[0]) {
-    case 't': return { x: cx, y: box.y }
-    case 'b': return { x: cx, y: box.y + box.height }
-    case 'l': return { x: box.x, y: cy }
-    default: return { x: box.x + box.width, y: cy }
+    case 't': return { x: cx, y: box.y, side: 't' }
+    case 'b': return { x: cx, y: box.y + box.height, side: 'b' }
+    case 'l': return { x: box.x, y: cy, side: 'l' }
+    default: return { x: box.x + box.width, y: cy, side: 'r' }
   }
 }
 
@@ -243,3 +815,5 @@ function round(value) {
 }
 
 registerLayout('layered', layoutBoard)
+registerLayout('timeline', layoutTimeline)
+registerLayout('sequence', layoutSequence)

@@ -24,6 +24,39 @@ import { element, textNode, exprNode, mathNode } from './nodes.js'
 /** Which character ends a text run inside an element. */
 export const TAG_STOP = new Set(['<', '{'])
 
+/** Tags whose body is verbatim text (newlines, `<` and `{` stay literal). */
+export const RAW_TEXT_TAGS = new Set(['codeblock'])
+
+/**
+ * Locate the closing tag for a raw-text element, e.g. `</codeblock>`.
+ * @returns `{ start, end }` or `null` while the block is still open.
+ */
+export function findRawClose(source, from, tagName) {
+  const prefix = '</' + tagName
+  let cursor = from
+  while (cursor < source.length) {
+    const at = source.indexOf(prefix, cursor)
+    if (at === -1) return null
+    let after = at + prefix.length
+    while (after < source.length && /[ \t\r\n]/.test(source[after])) after += 1
+    if (source[after] === '>') return { start: at, end: after + 1 }
+    cursor = at + prefix.length
+  }
+  return null
+}
+
+/**
+ * Strip only the single wrapper newline immediately after `<codeblock>` and
+ * the single indentation line immediately before `</codeblock>`, preserving
+ * every internal newline and indentation level verbatim.
+ */
+function normalizeRawBlockText(text) {
+  let out = String(text).replace(/\r\n?/g, '\n')
+  out = out.replace(/^[ \t]*\n/, '')
+  out = out.replace(/\n[ \t]*$/, '')
+  return out
+}
+
 /**
  * JSX-like whitespace rules for text inside an element: a run that spans a line
  * break is trimmed at its edges and its inner whitespace collapses to one
@@ -114,6 +147,28 @@ export function parseMarkup(source, diagnostics) {
       top().push(node)
       i = end
       lastGood = i
+      if (!selfClosing && RAW_TEXT_TAGS.has(name)) {
+        const close = findRawClose(source, i, name)
+        const raw = close === null ? source.slice(i) : source.slice(i, close.start)
+        const trimmed = raw.trim()
+        const expr = trimmed.startsWith('{') ? readBalanced(trimmed, 0, '{', '}') : null
+        if (expr !== null && expr.end === trimmed.length) {
+          const inner = expr.text.trim()
+          if (inner !== '') node.children.push(exprNode(inner))
+        } else {
+          const text = normalizeRawBlockText(raw)
+          if (text !== '') node.children.push(textNode(text))
+        }
+        if (close === null) {
+          stack.push(node)
+          i = source.length
+          lastGood = i
+          break
+        }
+        i = close.end
+        lastGood = i
+        continue
+      }
       if (!selfClosing) stack.push(node)
       continue
     }

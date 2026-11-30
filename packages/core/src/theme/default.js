@@ -1,182 +1,190 @@
 /**
- * The one shipped theme: a single-source neumorphic material.
+ * The one shipped theme: a clean, high-clarity editorial surface system
+ * aligned with ChatGPT's light (#ffffff / #f4f5f6 / #e2e5e9) and dark
+ * (#1b1b1d / #222224 / #2d2d30 / #424247) canvases.
  *
- * Design rules behind every value here (reference: zhuanlan.zhihu.com/p/166325419):
- *   1. one light source at the top-left: every sculpted pair puts the dark
- *      offset first and the white highlight second; no opposing directions;
- *   2. low contrast between component and page, with a fine diagonal sheen on
- *      large surfaces so the low-contrast material does not blur into the page;
- *   3. sculpting is reserved for carrying surfaces. Badges, marks, knobs,
- *      step numbers, icons and progress parts read flat: a wash, a same-hue ink
- *      and a 1px ring. No small component consumes --dil-elevation-*;
- *   4. the selected state is the concave one; a button's default is flat and
- *      its inset is press feedback only.
+ * Colour architecture:
+ *   1. Neutral canvases stay pure and glare-free — white cards with crisp 1px
+ *      hairline borders in light mode, neutral graphite in dark mode;
+ *   2. Graphical fills (--dil-accent-*) are separated from text inks
+ *      (--dil-badge-*-ink): fills use bright, harmonious mid-tone chroma so
+ *      charts, progress bars, bit-fields and SVG diagrams look vivid without
+ *      turning muddy or gloomy, while text inks stay darker/brighter for clear
+ *      reading contrast;
+ *   3. Elevation stays crisp and restrained; small controls (buttons, knobs,
+ *      segmented thumbs, pills, diagnostic marks) stay flat.
  *
  * tokens.light keeps the --dsw-* host aliases as outer fallbacks. tokens.dark
  * deliberately does not: a DSH-published light alias must not overwrite the
- * tuned dark board. Both token sets have exactly the same keys.
+ * tuned dark palette. Both token sets have exactly the same keys.
  */
 
 export const version = 1
 
-/** Light material: neutral #E5E5E5 board, reference drop 8/20 and inner 5/12, 80% white highlight. */
+/**
+ * Light material: 100% aligned with ChatGPT (#ffffff page & cards, #f4f5f6
+ * soft tracks, #e2e5e9 1px borders), with one clean neutral soft shadow
+ * strictly on outermost cards.
+ */
 const light = {
-  '--dil-surface-page': 'var(--dsw-alias-bg-base, #E5E5E5)',
-  '--dil-surface-default': 'var(--dsw-alias-bg-layer-1, var(--dsw-alias-card-fill, #E5E5E5))',
-  '--dil-surface-sunken': '#DEDEDE',
-  '--dil-surface-raised': '#EAEAEA',
-  '--dil-surface-overlay': '#EDEDED',
-  '--dil-panel-radius': '20px',
-  '--dil-radius-lg': '20px',
-  '--dil-radius-xl': '22px',
-  '--dil-radius-md': '14px',
-  '--dil-tile-radius': '16px',
-  '--dil-border-subtle': 'var(--dsw-alias-border-l2, rgb(132 138 148 / 42%))',
-  '--dil-border-strong': 'var(--dsw-alias-border-l3, rgb(132 138 148 / 66%))',
-  '--dil-text-primary': 'var(--dsw-alias-label-primary, #1f2430)',
-  '--dil-text-secondary': 'var(--dsw-alias-label-secondary, #4a5060)',
+  '--dil-surface-page': 'var(--dsw-alias-bg-base, #ffffff)',
+  '--dil-surface-default': 'var(--dsw-alias-bg-layer-1, var(--dsw-alias-card-fill, #ffffff))',
+  '--dil-surface-sunken': '#f4f5f6',
+  '--dil-surface-raised': '#ffffff',
+  '--dil-surface-overlay': '#ffffff',
+  '--dil-panel-radius': '15px',
+  '--dil-radius-lg': '14px',
+  '--dil-radius-xl': '15px',
+  '--dil-radius-md': '10px',
+  '--dil-tile-radius': '12px',
+  '--dil-border-subtle': 'var(--dsw-alias-border-l2, #e2e5e9)',
+  '--dil-border-strong': 'var(--dsw-alias-border-l3, #cfd5dc)',
+  '--dil-text-primary': 'var(--dsw-alias-label-primary, #222222)',
+  '--dil-text-secondary': 'var(--dsw-alias-label-secondary, #5a6270)',
   '--dil-text-faint': 'var(--dsw-alias-label-tertiary, #6b7280)',
   '--dil-text-on-status': '#ffffff',
-  /* Sculpted pairs: dark down-right first, white up-left second. */
-  '--dil-elevation-card': '8px 8px 20px rgb(120 120 120 / 25%), -8px -8px 20px rgb(255 255 255 / 80%)',
-  '--dil-elevation-sunken': 'inset 5px 5px 12px rgb(120 120 120 / 30%), inset -5px -5px 12px rgb(255 255 255 / 80%)',
-  '--dil-elevation-raised': '5px 5px 12px rgb(120 120 120 / 25%), -5px -5px 12px rgb(255 255 255 / 80%)',
-  '--dil-elevation-overlay': '10px 10px 24px rgb(120 120 120 / 30%), -10px -10px 24px rgb(255 255 255 / 80%)',
+  /* Outermost card ONLY: one clean neutral soft drop shadow. */
+  '--dil-elevation-card': '0 2px 10px rgb(15 23 42 / 6%), 0 1px 2px rgb(15 23 42 / 4%)',
+  '--dil-elevation-sunken': 'inset 0 0 0 1px #e2e5e9, 0 0 0 0 rgb(0 0 0 / 0%)',
+  '--dil-elevation-raised': '0 1px 2px rgb(16 24 40 / 4%), 0 0 0 1px #e2e5e9',
+  '--dil-elevation-overlay': '0 6px 20px rgb(16 24 40 / 10%), 0 0 0 1px #d8dde3',
   /* Flat rings for nested surfaces and small controls. */
-  '--dil-ring': 'inset 0 0 0 1px rgb(160 160 160 / 35%)',
-  '--dil-knob-shadow': '0 1px 2px rgb(31 36 48 / 18%)',
-  '--dil-segmented-thumb-shadow': '0 1px 2px rgb(31 36 48 / 14%)',
-  '--dil-edge-sheen': 'rgb(255 255 255 / 55%)',
-  '--dil-focus-ring': 'var(--dsw-focus-ring-color, #1f2430)',
-  /* Five semantic washes: low-saturation same-hue, not the old uniform grey. */
-  '--dil-badge-success-ink': '#245b45',
-  '--dil-badge-warning-ink': '#7a4a08',
-  '--dil-badge-danger-ink': '#8b3029',
-  '--dil-badge-info-ink': '#1c5468',
-  '--dil-badge-brand-ink': '#2857a8',
-  '--dil-badge-success-wash': '#e3f0e7',
-  '--dil-badge-warning-wash': '#f8eed4',
-  '--dil-badge-danger-wash': '#f7e4e1',
-  '--dil-badge-info-wash': '#e3eff4',
-  '--dil-badge-brand-wash': '#e6ebf8',
-  /* The 16px diagnostic mark: low-saturation danger wash, same-hue ink, 1px ring. */
-  '--dil-diag-bg': '#f7e4e1',
-  '--dil-diag-ink': '#8b3029',
-  '--dil-diag-shadow': 'inset 0 0 0 1px rgb(139 48 41 / 26%)',
+  '--dil-ring': 'inset 0 0 0 1px #e2e5e9',
+  '--dil-knob-shadow': '0 1px 2px rgb(16 24 40 / 16%)',
+  '--dil-segmented-thumb-shadow': '0 1px 2px rgb(16 24 40 / 10%)',
+  '--dil-edge-sheen': 'none',
+  '--dil-focus-ring': 'var(--dsw-focus-ring-color, #6499d4)',
+  /* Bright, harmonious mid-tone graphical fills (charts, bars, SVG, swatches). */
+  '--dil-accent-brand': '#6499d4',
+  '--dil-accent-success': '#76a947',
+  '--dil-accent-warning': '#d8a24e',
+  '--dil-accent-danger': '#d97777',
+  '--dil-accent-info': '#58a3b8',
+  '--dil-chart-1': '#6499d4',
+  '--dil-chart-2': '#76a947',
+  '--dil-chart-3': '#d8a24e',
+  '--dil-chart-4': '#d97777',
+  '--dil-chart-5': '#8e7cc3',
+  '--dil-chart-6': '#58a3b8',
+  /* Five semantic text inks & clean pastel washes. */
+  '--dil-badge-success-ink': '#397545',
+  '--dil-badge-warning-ink': '#9a681c',
+  '--dil-badge-danger-ink': '#b04444',
+  '--dil-badge-info-ink': '#2d7288',
+  '--dil-badge-brand-ink': '#3870b2',
+  '--dil-badge-success-wash': '#eef6e9',
+  '--dil-badge-warning-wash': '#fcf4e3',
+  '--dil-badge-danger-wash': '#fcedec',
+  '--dil-badge-info-wash': '#eaf5f8',
+  '--dil-badge-brand-wash': '#edf4fb',
+  /* The 16px diagnostic mark: clean danger wash, same-hue ink, 1px ring. */
+  '--dil-diag-bg': '#fcedec',
+  '--dil-diag-ink': '#b04444',
+  '--dil-diag-shadow': 'inset 0 0 0 1px rgb(176 68 68 / 26%)',
   '--dil-diag-radius': '999px',
   '--dil-diag-mark-size': '10px',
   '--dil-diag-blur': 'none',
-  /* The diagnostic panel is a large surface, so it keeps the sculpted pair. */
-  '--dil-diag-panel-bg': '#E5E5E5',
-  '--dil-diag-panel-ink': '#1f2430',
+  /* The diagnostic panel keeps the overlay elevation. */
+  '--dil-diag-panel-bg': '#ffffff',
+  '--dil-diag-panel-ink': '#222222',
   '--dil-diag-panel-shadow': 'var(--dil-elevation-overlay)',
-  '--dil-diag-panel-radius': '18px',
-  '--dil-diag-title-ink': '#4a5060',
-  '--dil-diag-note-ink': '#4a5060',
-  '--dil-diag-rule': 'rgb(132 138 148 / 42%)',
+  '--dil-diag-panel-radius': '12px',
+  '--dil-diag-title-ink': '#5a6270',
+  '--dil-diag-note-ink': '#5a6270',
+  '--dil-diag-rule': '#e2e5e9',
   '--dil-segmented-track': 'var(--dil-surface-sunken)',
-  '--dil-callout-wash': 'transparent',
+  '--dil-callout-wash': '#fafbfc',
 }
 
-/** Dark board derived from the same material logic, with no host alias. */
+/** Dark material: ChatGPT neutral graphite (#1b1b1d / #222224 / #2d2d30), with one clean neutral edge shadow on outermost cards. */
 const dark = {
-  '--dil-surface-page': '#252a34',
-  '--dil-surface-default': '#2b3242',
-  '--dil-surface-sunken': '#222734',
-  '--dil-surface-raised': '#30384a',
-  '--dil-surface-overlay': '#353e52',
-  '--dil-panel-radius': '20px',
-  '--dil-radius-lg': '20px',
-  '--dil-radius-xl': '22px',
-  '--dil-radius-md': '14px',
-  '--dil-tile-radius': '16px',
-  '--dil-border-subtle': 'rgb(150 162 186 / 38%)',
-  '--dil-border-strong': 'rgb(150 162 186 / 64%)',
-  '--dil-text-primary': '#e7ebf2',
-  '--dil-text-secondary': 'rgb(231 235 242 / 68%)',
-  '--dil-text-faint': 'rgb(231 235 242 / 48%)',
-  '--dil-text-on-status': '#14161b',
-  '--dil-elevation-card': '8px 8px 20px rgb(0 0 0 / 52%), -8px -8px 20px rgb(255 255 255 / 13%)',
-  '--dil-elevation-sunken': 'inset 4px 4px 10px rgb(0 0 0 / 55%), inset -4px -4px 10px rgb(255 255 255 / 13%)',
-  '--dil-elevation-raised': '4px 4px 10px rgb(0 0 0 / 42%), -4px -4px 10px rgb(255 255 255 / 13%)',
-  '--dil-elevation-overlay': '9px 9px 22px rgb(0 0 0 / 55%), -9px -9px 22px rgb(255 255 255 / 13%)',
-  '--dil-ring': 'inset 0 0 0 1px rgb(150 162 186 / 38%)',
-  '--dil-knob-shadow': '0 1px 2px rgb(0 0 0 / 45%)',
-  '--dil-segmented-thumb-shadow': '0 1px 2px rgb(0 0 0 / 40%)',
-  '--dil-edge-sheen': 'rgb(255 255 255 / 6%)',
-  '--dil-focus-ring': '#e7ebf2',
-  '--dil-badge-success-ink': '#8fd3b2',
-  '--dil-badge-warning-ink': '#e6c27c',
-  '--dil-badge-danger-ink': '#f0a39b',
-  '--dil-badge-info-ink': '#8fcbdd',
-  '--dil-badge-brand-ink': '#9fbaff',
-  '--dil-badge-success-wash': 'rgb(80 180 130 / 16%)',
-  '--dil-badge-warning-wash': 'rgb(220 170 80 / 16%)',
-  '--dil-badge-danger-wash': 'rgb(230 110 100 / 18%)',
-  '--dil-badge-info-wash': 'rgb(110 190 210 / 16%)',
-  '--dil-badge-brand-wash': 'rgb(126 168 255 / 16%)',
-  '--dil-diag-bg': 'rgb(159 58 51 / 26%)',
-  '--dil-diag-ink': '#f0a39b',
-  '--dil-diag-shadow': 'inset 0 0 0 1px rgb(240 163 155 / 22%)',
+  '--dil-surface-page': '#1b1b1d',
+  '--dil-surface-default': '#222224',
+  '--dil-surface-sunken': '#2d2d30',
+  '--dil-surface-raised': '#242529',
+  '--dil-surface-overlay': '#2d2d31',
+  '--dil-panel-radius': '15px',
+  '--dil-radius-lg': '14px',
+  '--dil-radius-xl': '15px',
+  '--dil-radius-md': '10px',
+  '--dil-tile-radius': '12px',
+  '--dil-border-subtle': '#424247',
+  '--dil-border-strong': '#56565d',
+  '--dil-text-primary': '#eeeeee',
+  '--dil-text-secondary': '#b4b5ba',
+  '--dil-text-faint': '#a6a7ab',
+  '--dil-text-on-status': '#ffffff',
+  '--dil-elevation-card': '0 4px 14px rgb(0 0 0 / 34%), 0 1px 2px rgb(0 0 0 / 24%)',
+  '--dil-elevation-sunken': 'inset 0 0 0 1px #424247, 0 0 0 0 rgb(0 0 0 / 0%)',
+  '--dil-elevation-raised': '0 1px 2px rgb(0 0 0 / 22%), 0 0 0 1px #424247',
+  '--dil-elevation-overlay': '0 8px 24px rgb(0 0 0 / 48%), 0 0 0 1px #525259',
+  '--dil-ring': 'inset 0 0 0 1px #424247',
+  '--dil-knob-shadow': '0 1px 2px rgb(0 0 0 / 40%)',
+  '--dil-segmented-thumb-shadow': '0 1px 2px rgb(0 0 0 / 32%)',
+  '--dil-edge-sheen': 'none',
+  '--dil-focus-ring': '#74a8e2',
+  /* Bright, crisp dark-mode fills matched to the same hue family. */
+  '--dil-accent-brand': '#6fa4de',
+  '--dil-accent-success': '#82b655',
+  '--dil-accent-warning': '#e0ae5a',
+  '--dil-accent-danger': '#e08282',
+  '--dil-accent-info': '#6bb4c9',
+  '--dil-chart-1': '#6fa4de',
+  '--dil-chart-2': '#82b655',
+  '--dil-chart-3': '#e0ae5a',
+  '--dil-chart-4': '#e08282',
+  '--dil-chart-5': '#a290d4',
+  '--dil-chart-6': '#6bb4c9',
+  /* High-legibility dark-mode text inks & translucent washes. */
+  '--dil-badge-success-ink': '#9acc86',
+  '--dil-badge-warning-ink': '#ebbf76',
+  '--dil-badge-danger-ink': '#ef9797',
+  '--dil-badge-info-ink': '#86cce0',
+  '--dil-badge-brand-ink': '#8dbcf0',
+  '--dil-badge-success-wash': 'rgb(130 182 85 / 16%)',
+  '--dil-badge-warning-wash': 'rgb(224 174 90 / 16%)',
+  '--dil-badge-danger-wash': 'rgb(224 130 130 / 18%)',
+  '--dil-badge-info-wash': 'rgb(107 180 201 / 16%)',
+  '--dil-badge-brand-wash': 'rgb(111 164 222 / 16%)',
+  '--dil-diag-bg': 'rgb(224 130 130 / 20%)',
+  '--dil-diag-ink': '#ef9797',
+  '--dil-diag-shadow': 'inset 0 0 0 1px rgb(239 151 151 / 24%)',
   '--dil-diag-radius': '999px',
   '--dil-diag-mark-size': '10px',
   '--dil-diag-blur': 'none',
-  '--dil-diag-panel-bg': '#2b3242',
-  '--dil-diag-panel-ink': '#e7ebf2',
+  '--dil-diag-panel-bg': '#28282b',
+  '--dil-diag-panel-ink': '#eeeeee',
   '--dil-diag-panel-shadow': 'var(--dil-elevation-overlay)',
-  '--dil-diag-panel-radius': '18px',
-  '--dil-diag-title-ink': 'rgb(231 235 242 / 68%)',
-  '--dil-diag-note-ink': 'rgb(231 235 242 / 68%)',
-  '--dil-diag-rule': 'rgb(150 162 186 / 38%)',
+  '--dil-diag-panel-radius': '12px',
+  '--dil-diag-title-ink': '#b4b5ba',
+  '--dil-diag-note-ink': '#b4b5ba',
+  '--dil-diag-rule': '#424247',
   '--dil-segmented-track': 'var(--dil-surface-sunken)',
-  '--dil-callout-wash': 'transparent',
+  '--dil-callout-wash': '#262629',
 }
 
 /**
- * Motion and finishing rules, migrated from styles/lively.css so that removing
- * the four style sheets does not remove the animation. The static state is one
- * light/shadow pair; interaction only changes transform, opacity or one shadow.
- * prefers-reduced-motion removes all of it.
+ * Motion and finishing rules. Interaction only changes transform, opacity or
+ * border contrast; prefers-reduced-motion removes all of it.
  */
 export const rules = `
-/* A diagonal sheen follows the same top-left source; it is a gradient on the
- * large surfaces only, not an extra box-shadow, so the pair stays a pair. */
-.dil-el .dil-card,
-.dil-el .dil-callout,
-.dil-el .dil-node,
-.dil-el .dil-diag-panel {
-  background-image: linear-gradient(150deg, var(--dil-edge-sheen), transparent 42%);
-}
-
-/* Nested large components do not cast a second sculpted shadow. */
+/* Nested cards stay flat 1px hairlines without stacking neumorphic shadows. */
 .dil-el .dil-card .dil-card,
 .dil-el .dil-node .dil-card,
 .dil-el .dil-surface-layer-2 .dil-card {
   background-image: none;
-  box-shadow: var(--dil-ring);
+  box-shadow: none;
 }
 
-/* Entry, hover lift and state transitions (from lively.css). */
-@keyframes dil-enter {
-  from { opacity: 0; transform: translateY(6px) scale(0.995); }
-  to { opacity: 1; transform: none; }
+/* Interactive transitions: cards stay completely steady on mount and state
+ * updates (no float-up / fade-in re-entry flash). Only deliberate hover/press
+ * micro-feedback transitions. */
+.dil-el .dil-node {
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out;
 }
 
-.dil-el .dil-card {
-  animation: dil-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.dil-el .dil-card .dil-card { animation-delay: 60ms; }
-
-.dil-el .dil-card,
-.dil-el .dil-callout,
-.dil-el .dil-node,
-.dil-el .dil-stat {
-  transition: transform 160ms ease-out, opacity 160ms ease-out, box-shadow 160ms ease-out;
-}
-
-.dil-el .dil-card:hover,
 .dil-el .dil-node:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   box-shadow: var(--dil-elevation-overlay);
 }
 
@@ -186,9 +194,7 @@ export const rules = `
   outline-offset: 2px;
 }
 
-/* Buttons are small controls: no sculpted pair at rest, on hover or on press.
- * Lift is transform only; the pressed state is a flat 1px inset ring, so the
- * feedback still reads as concave without borrowing a large-surface material. */
+/* Buttons stay flat: subtle hover and 1px inset ring on press. */
 .dil-el .dil-button {
   transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
@@ -201,14 +207,8 @@ export const rules = `
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dil-el .dil-card,
-  .dil-el .dil-card .dil-card { animation: none; }
-  .dil-el .dil-card,
-  .dil-el .dil-callout,
   .dil-el .dil-node,
-  .dil-el .dil-stat,
   .dil-el .dil-button { transition: none; }
-  .dil-el .dil-card:hover,
   .dil-el .dil-node:hover,
   .dil-el .dil-button:not(:disabled):hover { transform: none; }
 }

@@ -58,39 +58,38 @@ test('five badge washes stay low-saturation and distinct', () => {
   assert.equal(new Set(Object.values(theme.tokens.dark).filter((v) => v === '#e9ecf2')).size, 0)
 })
 
-test('large surfaces use one light/shadow pair from the top-left', () => {
+test('large surfaces use bounded crisp elevation and light/dark canvas tokens', () => {
   const pairs = ['--dil-elevation-card', '--dil-elevation-sunken', '--dil-elevation-raised', '--dil-elevation-overlay']
   for (const scheme of ['light', 'dark']) {
     for (const key of pairs) {
       const value = theme.tokens[scheme][key]
       assert.equal(value.split(',').length, 2, key + ' must be one pair')
-      assert.match(value, /^(inset )?\d+px \d+px/, key + ' offset direction')
       assert.match(value, /rgb\(/)
       const lengths = [...value.matchAll(/(-?\d+)px/g)].map((m) => Math.abs(Number(m[1])))
       assert.ok(Math.max(...lengths) <= 24, key + ' still carries a wider-than-reference shadow in ' + scheme)
     }
+    for (const accent of ['brand', 'success', 'warning', 'danger', 'info']) {
+      assert.ok(theme.tokens[scheme]['--dil-accent-' + accent], 'missing --dil-accent-' + accent + ' in ' + scheme)
+    }
   }
-  assert.equal(theme.tokens.light['--dil-elevation-card'],
-    '8px 8px 20px rgb(120 120 120 / 25%), -8px -8px 20px rgb(255 255 255 / 80%)')
-  assert.equal(theme.tokens.light['--dil-elevation-sunken'],
-    'inset 5px 5px 12px rgb(120 120 120 / 30%), inset -5px -5px 12px rgb(255 255 255 / 80%)')
-  assert.equal(theme.tokens.light['--dil-elevation-raised'],
-    '5px 5px 12px rgb(120 120 120 / 25%), -5px -5px 12px rgb(255 255 255 / 80%)')
-  assert.equal(theme.tokens.light['--dil-elevation-overlay'],
-    '10px 10px 24px rgb(120 120 120 / 30%), -10px -10px 24px rgb(255 255 255 / 80%)')
-  assert.equal(theme.tokens.light['--dil-surface-page'], 'var(--dsw-alias-bg-base, #E5E5E5)')
+  assert.equal(theme.tokens.light['--dil-surface-page'], 'var(--dsw-alias-bg-base, #ffffff)')
   assert.equal(theme.tokens.light['--dil-surface-default'],
-    'var(--dsw-alias-bg-layer-1, var(--dsw-alias-card-fill, #E5E5E5))')
+    'var(--dsw-alias-bg-layer-1, var(--dsw-alias-card-fill, #ffffff))')
+  assert.equal(theme.tokens.dark['--dil-surface-page'], '#1b1b1d')
+  assert.equal(theme.tokens.dark['--dil-surface-default'], '#222224')
+  /* Outermost card keeps a clean neutral soft drop shadow on both schemes. */
+  assert.match(theme.tokens.light['--dil-elevation-card'], /^0 \d+px \d+px rgb\(/)
+  assert.match(theme.tokens.dark['--dil-elevation-card'], /^0 \d+px \d+px rgb\(/)
 })
 
-test('motion survives with a reduced-motion exit', () => {
+test('cards have no re-entry flash animation and motion keeps a reduced-motion exit', () => {
   const rules = theme.rules
-  assert.match(rules, /@keyframes dil-enter/)
-  assert.match(rules, /animation: dil-enter 340ms/)
+  assert.doesNotMatch(rules, /dil-enter/)
+  assert.doesNotMatch(rules, /\.dil-card\s*\{[^}]*animation:/)
   assert.match(rules, /translateY\(-1px\)/)
   assert.match(rules, /transition: transform/)
   assert.match(rules, /@media \(prefers-reduced-motion: reduce\)/)
-  assert.match(rules, /animation: none/)
+  assert.match(rules, /transition: none/)
 })
 
 test('dead selectors are not used as an implementation basis', () => {

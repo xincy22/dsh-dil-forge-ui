@@ -53,11 +53,11 @@ check('four dark selectors are verbatim', DARK_SELECTORS.length === 4
 check('generated CSS is self-contained', !/@import|url\(|@font-face/.test(body))
 check('no style-switch attribute selector in CSS', !/data-dil-style=/.test(body))
 
-// Motion is part of the theme rules, not a deleted style sheet.
-check('entry animation survives', /@keyframes dil-enter/.test(theme.rules) && /animation: dil-enter/.test(theme.rules))
+// Cards stay steady across interactive re-renders; small controls keep reduced-motion exits.
+check('cards have no re-entry animation', !/dil-enter/.test(theme.rules) && !/\.dil-card\s*\{[^}]*animation:/.test(theme.rules))
 check('hover lift and transitions survive', /translateY\(-1px\)/.test(theme.rules) && /transition: transform/.test(theme.rules))
 check('reduced-motion degrades', /@media \(prefers-reduced-motion: reduce\)/.test(theme.rules)
-  && /animation: none/.test(theme.rules) && /\.dil-button \{ transition: none; \}/.test(theme.rules))
+  && /\.dil-button \{ transition: none; \}/.test(theme.rules))
 const buttonBlocks = [...body.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /\.dil-button/.test(m[1]))
 check('button rules use the rendered class', buttonBlocks.length >= 4 && !/\.dil-btn\b/.test(theme.rules),
   'blocks=' + buttonBlocks.length)
@@ -83,8 +83,12 @@ const wide = elevKeys.flatMap((key) => ['light', 'dark'].map((scheme) => {
   return Math.max(...lengths) > 24 ? scheme + '/' + key : null
 })).filter(Boolean)
 check('elevation geometry matches the reference envelope', wide.length === 0
-  && /^8px 8px 20px rgb\(120 120 120 \/ 25%\), -8px -8px 20px rgb\(255 255 255 \/ 80%\)$/.test(theme.tokens.light['--dil-elevation-card']),
-  wide.join(',') || '8/20 + 5/12, 80% highlight')
+  && theme.tokens.light['--dil-surface-page'].includes('#ffffff')
+  && theme.tokens.dark['--dil-surface-page'] === '#1b1b1d'
+  && /^0 \d+px \d+px rgb\(/.test(theme.tokens.light['--dil-elevation-card'])
+  && /^0 \d+px \d+px rgb\(/.test(theme.tokens.dark['--dil-elevation-card'])
+  && ['brand', 'success', 'warning', 'danger', 'info'].every((k) => Boolean(theme.tokens.light['--dil-accent-' + k])),
+  wide.join(',') || 'ChatGPT-aligned light/dark canvas + clean neutral card edge shadow + 5 graphical accents')
 
 check('five badge washes stay distinct and non-grey', new Set(washes).size === 5 && !washes.includes('#e9ecf2'), washes.join(' '))
 check('dead selectors are unused', !theme.rules.includes('.dil-tile') && !theme.rules.includes('.dil-kv-row'))

@@ -6,9 +6,9 @@
  *
  * @module dil-core/render/draw/misc
  */
-import { cx, gap, fillClass } from '../../theme/index.js'
+import { cx, gap, fillClass, badgeToneClass } from '../../theme/index.js'
 import { el, step, str } from '../dom.js'
-import { register } from '../registry.js'
+import { register, lookup } from '../registry.js'
 import { textOf, safeJson } from '../handlers.js'
 
 const CODE_KEYWORDS = new Set([
@@ -17,26 +17,44 @@ const CODE_KEYWORDS = new Set([
   'try', 'catch', 'finally', 'throw', 'async', 'await', 'typeof', 'instanceof',
   'in', 'of', 'switch', 'case', 'break', 'continue', 'yield', 'lambda', 'pass',
   'true', 'false', 'null', 'undefined', 'True', 'False', 'None',
+  'using', 'namespace', 'template', 'typename', 'struct', 'enum', 'union',
+  'static', 'inline', 'extern', 'auto', 'constexpr', 'volatile', 'sizeof',
+  'operator', 'public', 'private', 'protected', 'virtual', 'override', 'final',
+  'nullptr', 'fn', 'pub', 'mut', 'impl', 'trait', 'match', 'loop', 'go',
+  'defer', 'chan', 'select', 'func', 'package', 'interface', 'type',
+  '__global__', '__device__', '__host__', '__shared__', '__forceinline__',
 ])
 
 const CODE_TYPES = new Set([
   'string', 'number', 'boolean', 'void', 'any', 'unknown', 'never', 'object',
-  'int', 'float', 'str', 'bool', 'bytes', 'list', 'dict', 'tuple',
+  'int', 'float', 'double', 'half', 'nv_bfloat16', 'bfloat16', 'char', 'short',
+  'long', 'unsigned', 'signed', 'size_t', 'int8_t', 'int16_t', 'int32_t',
+  'int64_t', 'uint8_t', 'uint16_t', 'uint32_t', 'uint64_t', 'dim3', 'float4',
+  'half2', 'str', 'bool', 'bytes', 'list', 'dict', 'tuple',
 ])
 
-/* Comments first, then quoted strings (left alone), then bare words. The
- * regex keeps every character of the source, including newlines. */
-const CODE_TOKEN = /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b([A-Za-z_$][\w$]*)\b/g
+const HASH_COMMENT_LANGS = new Set(['py', 'python', 'sh', 'bash', 'zsh', 'shell', 'yaml', 'yml', 'toml', 'rb', 'ruby', 'r', 'perl', 'makefile'])
+
+/* Comments first, then preprocessor directives (e.g. #include / #pragma),
+ * then quoted strings (left alone), then bare words. The regex keeps every
+ * character of the source, including newlines. */
+const CODE_TOKEN = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(#[ \t]*[A-Za-z_]\w*)|(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b([A-Za-z_$][\w$]*)\b/g
 
 /** Colour the three token classes DIL owns; everything else stays plain text. */
-function highlighted(source, ctx) {
+function highlighted(source, ctx, language) {
+  const hashComment = HASH_COMMENT_LANGS.has(String(language === undefined ? '' : language).toLowerCase())
   const out = []
   let cursor = 0
   for (const match of source.matchAll(CODE_TOKEN)) {
     const text = match[0]
     if (match.index > cursor) out.push(source.slice(cursor, match.index))
-    const [, comment, , word] = match
-    if (comment !== undefined) {
+    const [, slashComment, directive, hashRest, , word] = match
+    if (slashComment !== undefined) {
+      out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-comment') }, text))
+    } else if (directive !== undefined) {
+      if (hashComment) out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-comment') }, text))
+      else out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-keyword') }, text))
+    } else if (hashRest !== undefined) {
       out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-comment') }, text))
     } else if (word !== undefined && CODE_KEYWORDS.has(word)) {
       out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-keyword') }, text))
@@ -52,39 +70,115 @@ function highlighted(source, ctx) {
 }
 
 register({
-  timeline: (node, props, ctx) => el(ctx, 'div', {
-    className: cx(
-      'dil-el', 'dil-timeline', 'dil-gap-3',
-      props.compact === true ? 'dil-timeline-compact' : undefined,
-      props.numbered === true ? 'dil-timeline-numbered' : undefined,
-      props.connector === true ? 'dil-timeline-connector' : undefined,
-    ),
-    style: { gap: props.compact === true ? 6 : 10 },
-  }, (props.items === undefined ? [] : props.items).map((item, index) => el(ctx, 'div', {
-    key: 'tl' + index,
-    className: cx('dil-el', 'dil-timeline-item'),
-  }, [
-    props.numbered === true
-      ? el(ctx, 'span', { className: cx('dil-el', 'dil-timeline-number') }, String(index + 1))
-      : el(ctx, 'span', {
-        className: cx('dil-el', 'dil-timeline-dot', item !== null && item !== undefined && item.tone !== undefined ? fillClass(item.tone) : undefined),
-      }, []),
-    el(ctx, 'div', { className: cx('dil-el', 'dil-timeline-body') }, [
-      el(ctx, 'span', { className: cx('dil-el', 'dil-timeline-head') }, [
-        el(ctx, 'strong', {
-          className: cx('dil-el', 'dil-timeline-title'),
-        }, str(item === null || item === undefined ? '' : item.title)),
-        item === null || item === undefined || item.time === undefined
-          ? null : el(ctx, 'span', {
-            className: cx('dil-el', 'dil-timeline-time'),
-          }, str(item.time)),
-      ]),
-      item === null || item === undefined || item.body === undefined
-        ? null : el(ctx, 'span', {
+  timeline: (node, props, ctx) => {
+    const numbered = props.numbered !== false
+    const connector = props.connector !== false
+    const stackedHead = props.timePosition !== 'inline'
+    const childStages = Array.isArray(node.children)
+      ? node.children.filter((c) => c !== null && c !== undefined && typeof c === 'object')
+      : []
+    const useChildren = (props.items === undefined || !Array.isArray(props.items) || props.items.length === 0) && childStages.length > 0
+
+    const renderStage = (index, meta, bodyNode) => {
+      const timeText = meta.time !== undefined ? str(meta.time) : (meta.date !== undefined ? str(meta.date) : '')
+      const titleText = meta.title !== undefined ? str(meta.title) : ''
+      const badgeEl = meta.badge === undefined ? null : el(ctx, 'span', {
+        className: cx('dil-el', 'dil-pill', 'dil-pill-sm', badgeToneClass(meta.badgeTone || meta.tone || 'success')),
+      }, str(meta.badge))
+      const headRow = titleText === '' && badgeEl === null && (stackedHead || timeText === '')
+        ? null
+        : el(ctx, 'span', { className: cx('dil-el', 'dil-timeline-head') }, stackedHead ? [
+          titleText === '' ? null : el(ctx, 'strong', { className: cx('dil-el', 'dil-timeline-title') }, titleText),
+          badgeEl,
+        ] : [
+          titleText === '' ? null : el(ctx, 'strong', { className: cx('dil-el', 'dil-timeline-title') }, titleText),
+          timeText === '' ? null : el(ctx, 'span', { className: cx('dil-el', 'dil-timeline-time') }, timeText),
+          badgeEl,
+        ])
+      return el(ctx, 'div', {
+        key: 'tl' + index,
+        className: cx('dil-el', 'dil-timeline-item'),
+      }, [
+        numbered
+          ? el(ctx, 'span', { className: cx('dil-el', 'dil-timeline-number') }, String(index + 1))
+          : el(ctx, 'span', {
+            className: cx('dil-el', 'dil-timeline-dot', meta.tone !== undefined ? fillClass(meta.tone) : undefined),
+          }, []),
+        el(ctx, 'div', { className: cx('dil-el', 'dil-timeline-body') }, [
+          stackedHead && timeText !== ''
+            ? el(ctx, 'span', { className: cx('dil-el', 'dil-timeline-time') }, timeText)
+            : null,
+          headRow,
+          bodyNode,
+        ]),
+      ])
+    }
+
+    const INLINE_STAGE_TYPES = new Set(['#text', 'bold', 'italic', 'code', 'link', 'kbd', 'badge', 'pill', 'icon'])
+    const isInlineChild = (n) => {
+      if (n === null || n === undefined) return false
+      if (typeof n !== 'object') return true
+      if (INLINE_STAGE_TYPES.has(n.type)) return true
+      if (n.type === 'math') return !(n.props && (n.props.display === true || n.props.inline === false))
+      return false
+    }
+    const renderStageChildren = (rawChildren, stageIndex) => {
+      const list = Array.isArray(rawChildren) ? rawChildren : []
+      const blocks = []
+      let inlineBuf = []
+      const flushInline = () => {
+        if (inlineBuf.length === 0) return
+        const hasVisible = inlineBuf.some((n) => !(typeof n === 'object' && n.type === '#text' && String(n.text || '').trim() === ''))
+        if (hasVisible) {
+          blocks.push(el(ctx, 'div', {
+            key: 'tl-inline-' + stageIndex + '-' + blocks.length,
+            className: cx('dil-el', 'dil-timeline-note'),
+          }, inlineBuf.map((n) => lookup()(n, ctx))))
+        }
+        inlineBuf = []
+      }
+      for (const c of list) {
+        if (c === null || c === undefined) continue
+        if (isInlineChild(c)) {
+          inlineBuf.push(c)
+        } else {
+          flushInline()
+          blocks.push(lookup()(c, ctx))
+        }
+      }
+      flushInline()
+      return blocks
+    }
+
+    const stages = useChildren
+      ? childStages.map((child, index) => {
+        if (child.type === 'item') {
+          const p = child.props || {}
+          const content = renderStageChildren(child.children, index)
+          const bodyNode = content.length === 0
+            ? (p.description === undefined ? null : el(ctx, 'span', { className: cx('dil-el', 'dil-timeline-note') }, str(p.description)))
+            : el(ctx, 'div', { className: cx('dil-el', 'dil-timeline-content') }, content)
+          return renderStage(index, p, bodyNode)
+        }
+        return renderStage(index, {}, el(ctx, 'div', { className: cx('dil-el', 'dil-timeline-content') }, lookup()(child, ctx)))
+      })
+      : (props.items === undefined ? [] : props.items).map((item, index) => {
+        const entry = item === null || item === undefined ? {} : item
+        const bodyNode = entry.body === undefined ? null : el(ctx, 'span', {
           className: cx('dil-el', 'dil-timeline-note'),
-        }, str(item.body)),
-    ]),
-  ]))),
+        }, str(entry.body))
+        return renderStage(index, entry, bodyNode)
+      })
+
+    return el(ctx, 'div', {
+      className: cx(
+        'dil-el', 'dil-timeline',
+        props.compact === true ? 'dil-timeline-compact' : undefined,
+        numbered ? 'dil-timeline-numbered' : undefined,
+        connector ? 'dil-timeline-connector' : undefined,
+      ),
+    }, stages)
+  },
 
   steps: (node, props, ctx) => el(ctx, 'ol', {
     className: cx('dil-el', 'dil-steps'),
@@ -109,7 +203,7 @@ register({
   })),
 
   codeblock: (node, props, ctx) => {
-    const source = textOf(node)
+    const source = props.code !== undefined ? str(props.code) : textOf(node)
     const copy = props.copy === true
       ? (typeof props.onCopy === 'function'
           ? () => props.onCopy(source)
@@ -120,6 +214,7 @@ register({
             }
           })
       : undefined
+    const hasHead = props.filename !== undefined || copy !== undefined
     return el(ctx, 'figure', {
       className: cx(
         'dil-el', 'dil-codeblock',
@@ -127,16 +222,16 @@ register({
         props.highlight === true ? 'dil-codeblock-dense' : undefined,
       ),
     }, [
-      el(ctx, 'div', { className: cx('dil-el', 'dil-codeblock-head') }, [
-        props.filename === undefined ? null : el(ctx, 'figcaption', {
+      hasHead ? el(ctx, 'div', { className: cx('dil-el', 'dil-codeblock-head') }, [
+        props.filename === undefined ? el(ctx, 'span', undefined, '') : el(ctx, 'figcaption', {
           className: cx('dil-el', 'dil-codeblock-filename'),
         }, str(props.filename)),
         copy === undefined ? null : el(ctx, 'button', {
           type: 'button', className: cx('dil-el', 'dil-codeblock-copy'), onClick: copy,
-        }, '复制'),
-      ]),
+        }, '▢ 复制'),
+      ]) : null,
       el(ctx, 'pre', undefined, el(ctx, 'code', undefined,
-        props.highlight === true ? highlighted(source, ctx) : source)),
+        props.highlight === true ? highlighted(source, ctx, props.language) : source)),
     ])
   },
 
@@ -150,23 +245,34 @@ register({
   ]),
 
   /* Native disclosure gives focus and close behaviour without a script; CSS
-   * positions the panel. The optional source link is inert until clicked. */
-  popover: (node, props, ctx) => el(ctx, 'details', {
-    className: cx('dil-el', 'dil-popover', props.tone === undefined ? undefined : fillClass(props.tone)),
-  }, [
-    el(ctx, 'summary', { className: cx('dil-el', 'dil-popover-trigger') }, str(props.label, '说明')),
-    el(ctx, 'div', { className: cx('dil-el', 'dil-popover-panel') }, [
-      props.title === undefined ? null : el(ctx, 'strong', {
-        className: cx('dil-el', 'dil-popover-title'),
-      }, str(props.title)),
-      props.body === undefined ? null : el(ctx, 'span', {
-        className: cx('dil-el', 'dil-popover-body'),
-      }, str(props.body)),
-      props.href === undefined ? null : el(ctx, 'a', {
-        className: cx('dil-el', 'dil-popover-link'),
-        href: str(props.href), target: '_blank', rel: 'noopener noreferrer',
-      }, '来源'),
-    ]),
-  ]),
+   * positions the panel. Never paint a full-width tone fill onto <details>. */
+  popover: (node, props, ctx) => {
+    const iconMode = props.variant === 'icon'
+    const alignEnd = props.align === 'end'
+    return el(ctx, 'details', {
+      className: cx('dil-el', 'dil-popover', alignEnd ? 'dil-popover-end' : undefined),
+    }, [
+      el(ctx, 'summary', {
+        className: cx(
+          'dil-el', 'dil-popover-trigger',
+          iconMode ? 'dil-popover-icon' : undefined,
+          !iconMode && props.tone !== undefined ? badgeToneClass(props.tone) : undefined,
+        ),
+        'aria-label': iconMode ? str(props.title || props.label, '说明') : undefined,
+      }, iconMode ? str(props.label, 'i') : str(props.label, '说明')),
+      el(ctx, 'div', { className: cx('dil-el', 'dil-popover-panel') }, [
+        props.title === undefined ? null : el(ctx, 'strong', {
+          className: cx('dil-el', 'dil-popover-title'),
+        }, str(props.title)),
+        props.body === undefined ? null : el(ctx, 'span', {
+          className: cx('dil-el', 'dil-popover-body'),
+        }, str(props.body)),
+        props.href === undefined ? null : el(ctx, 'a', {
+          className: cx('dil-el', 'dil-popover-link'),
+          href: str(props.href), target: '_blank', rel: 'noopener noreferrer',
+        }, '来源'),
+      ]),
+    ])
+  },
 
 })

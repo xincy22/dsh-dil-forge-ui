@@ -40,9 +40,18 @@ register({
         className: cx('dil-el', 'dil-range'),
         style: { '--dil-range-progress': progress + '%' },
       }, []),
-    props.marks === true ? el(ctx, 'span', {
-      className: cx('dil-el', 'dil-slider-marks'),
-    }, [str(props.min), str(props.max)]) : null,
+      Array.isArray(props.marks)
+        ? el(ctx, 'span', {
+          className: cx('dil-el', 'dil-slider-marks'),
+        }, props.marks.map((mark, index) => el(ctx, 'span', { key: 'mk' + index }, str(mark))))
+        : props.marks === true
+          ? el(ctx, 'span', {
+            className: cx('dil-el', 'dil-slider-marks'),
+          }, [
+            el(ctx, 'span', { key: 'mk0' }, str(props.min)),
+            el(ctx, 'span', { key: 'mk1' }, str(props.max)),
+          ])
+          : null,
     ])
   },
 
@@ -79,13 +88,27 @@ register({
     ]),
   ]),
 
-  radio: (node, props, ctx) => el(ctx, 'div', {
-    className: cx('dil-el', 'dil-choice-group'),
-  }, optionRows(props, ctx)),
+  radio: (node, props, ctx) => {
+    const group = el(ctx, 'div', {
+      className: cx('dil-el', 'dil-choice-group', props.direction === 'row' ? 'dil-choice-row' : undefined),
+    }, optionRows(props, ctx))
+    if (props.label === undefined) return group
+    return el(ctx, 'div', { className: cx('dil-el', 'dil-field') }, [
+      el(ctx, 'span', { className: cx('dil-el', 'dil-field-label') }, str(props.label)),
+      group,
+    ])
+  },
 
-  'radio-group': (node, props, ctx) => el(ctx, 'div', {
-    className: cx('dil-el', 'dil-choice-group', props.direction === 'row' ? 'dil-choice-row' : undefined),
-  }, optionRows(props, ctx)),
+  'radio-group': (node, props, ctx) => {
+    const group = el(ctx, 'div', {
+      className: cx('dil-el', 'dil-choice-group', props.direction === 'row' ? 'dil-choice-row' : undefined),
+    }, optionRows(props, ctx))
+    if (props.label === undefined) return group
+    return el(ctx, 'div', { className: cx('dil-el', 'dil-field') }, [
+      el(ctx, 'span', { className: cx('dil-el', 'dil-field-label') }, str(props.label)),
+      group,
+    ])
+  },
 
   segmented: (node, props, ctx) => segmentedRow(props, ctx),
   'segmented-control': (node, props, ctx) => segmentedRow(props, ctx),
@@ -107,19 +130,26 @@ register({
     ]),
   ]),
 
-  input: (node, props, ctx) => el(ctx, 'label', {
-    className: cx('dil-el', 'dil-field'),
-  }, [
-    props.label === undefined ? null : el(ctx, 'span', {
-      className: cx('dil-el', 'dil-field-label'),
-    }, str(props.label)),
-    el(ctx, 'input', {
-      type: 'text', value: props.value === undefined ? '' : props.value,
-      placeholder: props.placeholder, disabled: props.disabled === true,
-      onChange: changeOf(props.onChange, (event) => event.target.value),
-      className: cx('dil-el', 'dil-input'),
-    }, []),
-  ]),
+  input: (node, props, ctx) => {
+    const inputType = props.type === 'number' ? 'number' : 'text'
+    return el(ctx, 'label', {
+      className: cx('dil-el', 'dil-field'),
+    }, [
+      props.label === undefined ? null : el(ctx, 'span', {
+        className: cx('dil-el', 'dil-field-label'),
+      }, str(props.label)),
+      el(ctx, 'input', {
+        type: inputType,
+        min: inputType === 'number' ? props.min : undefined,
+        max: inputType === 'number' ? props.max : undefined,
+        step: inputType === 'number' ? props.step : undefined,
+        value: props.value === undefined ? '' : props.value,
+        placeholder: props.placeholder, disabled: props.disabled === true,
+        onChange: changeOf(props.onChange, (event) => (inputType === 'number' ? Number(event.target.value) : event.target.value)),
+        className: cx('dil-el', 'dil-input'),
+      }, []),
+    ])
+  },
 
   textarea: (node, props, ctx) => el(ctx, 'label', {
     className: cx('dil-el', 'dil-field'),
@@ -196,7 +226,10 @@ register({
 
   button: (node, props, ctx) => el(ctx, 'button', {
     type: props.submit === true ? 'submit' : 'button',
-    className: cx('dil-el', 'dil-button', 'dil-button-' + buttonVariant(props.variant)),
+    className: cx(
+      'dil-el', 'dil-button', 'dil-button-' + buttonVariant(props.variant),
+      props.block === true || props.fullWidth === true ? 'dil-button-block' : undefined,
+    ),
     onClick: props.disabled === true || typeof props.onClick !== 'function'
       ? undefined : () => props.onClick(props.action),
   }, str(props.label)),

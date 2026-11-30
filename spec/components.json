@@ -92,7 +92,7 @@
     },
     {
       "name": "row",
-      "doc": "Horizontal stack of items.",
+      "doc": "Compact horizontal bar for headers, badges, and inline controls; use `grid` for equal columns or `columns` for 2-pane splits.",
       "children": "any",
       "composite": false,
       "props": [
@@ -323,6 +323,27 @@
           "name": "margin",
           "type": "inset",
           "description": "Outer margin."
+        },
+        {
+          "name": "align",
+          "type": "enum",
+          "description": "Cross-axis alignment.",
+          "values": [
+            "start",
+            "center",
+            "end",
+            "stretch",
+            "baseline"
+          ]
+        },
+        {
+          "name": "variant",
+          "type": "enum",
+          "description": "Surface elevation style.",
+          "values": [
+            "elevated",
+            "flat"
+          ]
         }
       ]
     },
@@ -403,6 +424,15 @@
           "name": "onChange",
           "type": "fn",
           "description": "Handler called with the next value."
+        },
+        {
+          "name": "variant",
+          "type": "enum",
+          "description": "Tab bar style.",
+          "values": [
+            "underline",
+            "segmented"
+          ]
         }
       ]
     },
@@ -444,7 +474,7 @@
     },
     {
       "name": "columns",
-      "doc": "Two side-by-side panes with independent widths.",
+      "doc": "Two asymmetric side-by-side panes that automatically stack on narrow containers.",
       "children": "any",
       "composite": false,
       "props": [
@@ -764,7 +794,7 @@
     },
     {
       "name": "list",
-      "doc": "Bulleted or numbered list of `item` children.",
+      "doc": "Checklist of `item` children (`variant=\"checklist\"`). Use native Markdown for ordinary bullet/numbered lists and `<kv layout=\"row\" divided>` for icon-led divided rows.",
       "children": "any",
       "composite": false,
       "props": [
@@ -777,12 +807,23 @@
           "name": "gap",
           "type": "inset",
           "description": "Space between children: a step, a px token, or {x,y}/{top,right,bottom,left}."
+        },
+        {
+          "name": "variant",
+          "type": "enum",
+          "description": "List presentation style.",
+          "values": [
+            "default",
+            "plain",
+            "divided",
+            "checklist"
+          ]
         }
       ]
     },
     {
       "name": "item",
-      "doc": "One list entry.",
+      "doc": "One entry inside `list`, or one rich Markdown/DIL stage inside `timeline`.",
       "children": "any",
       "composite": false,
       "props": [
@@ -790,6 +831,69 @@
           "name": "marker",
           "type": "str",
           "description": "Custom bullet text."
+        },
+        {
+          "name": "icon",
+          "type": "str",
+          "description": "Leading icon name or glyph."
+        },
+        {
+          "name": "checked",
+          "type": "bool",
+          "description": "Draw a completion checkmark."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "description",
+          "type": "str",
+          "description": "Secondary caption line."
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "time",
+          "type": "str",
+          "description": "Timestamp or era label when used inside `timeline`."
+        },
+        {
+          "name": "date",
+          "type": "str",
+          "description": "Alias of `time` when used inside `timeline`."
+        },
+        {
+          "name": "badge",
+          "type": "str",
+          "description": "Optional status pill beside the stage title inside `timeline`."
+        },
+        {
+          "name": "badgeTone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
         }
       ]
     },
@@ -875,8 +979,8 @@
         },
         {
           "name": "marks",
-          "type": "bool",
-          "description": "Show min/max labels."
+          "type": "any",
+          "description": "Show min/max labels (true) or an array of tick labels."
         }
       ]
     },
@@ -977,6 +1081,20 @@
           "name": "name",
           "type": "str",
           "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
+        },
+        {
+          "name": "direction",
+          "type": "enum",
+          "description": "Layout direction.",
+          "values": [
+            "row",
+            "col"
+          ]
         }
       ]
     },
@@ -1006,6 +1124,11 @@
           "name": "name",
           "type": "str",
           "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": "Visible label."
         },
         {
           "name": "direction",
@@ -1044,6 +1167,16 @@
           "name": "name",
           "type": "str",
           "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "fullWidth",
+          "type": "bool",
+          "description": "Stretch across the container width with equal columns."
+        },
+        {
+          "name": "block",
+          "type": "bool",
+          "description": "Alias of `fullWidth`."
         }
       ]
     },
@@ -1073,6 +1206,16 @@
           "name": "name",
           "type": "str",
           "description": "Field name. Named controls are collected into the answer this card sends back."
+        },
+        {
+          "name": "fullWidth",
+          "type": "bool",
+          "description": "Stretch across the container width with equal columns."
+        },
+        {
+          "name": "block",
+          "type": "bool",
+          "description": "Alias of `fullWidth`."
         }
       ]
     },
@@ -1117,13 +1260,13 @@
     },
     {
       "name": "input",
-      "doc": "Single-line text field.",
+      "doc": "Single-line text or numeric field.",
       "children": "none",
       "composite": false,
       "props": [
         {
           "name": "value",
-          "type": "str",
+          "type": "any",
           "description": "Current value; bind to state for control."
         },
         {
@@ -1150,6 +1293,30 @@
           "name": "disabled",
           "type": "bool",
           "description": "Render inactive and ignore interaction."
+        },
+        {
+          "name": "type",
+          "type": "enum",
+          "description": "Input kind.",
+          "values": [
+            "text",
+            "number"
+          ]
+        },
+        {
+          "name": "min",
+          "type": "num",
+          "description": "Minimum numeric value."
+        },
+        {
+          "name": "max",
+          "type": "num",
+          "description": "Maximum numeric value."
+        },
+        {
+          "name": "step",
+          "type": "any",
+          "description": "Numeric increment or \"any\"."
         }
       ]
     },
@@ -1389,6 +1556,16 @@
           "name": "action",
           "type": "str",
           "description": "Opaque payload handed to `onClick` when clicked."
+        },
+        {
+          "name": "block",
+          "type": "bool",
+          "description": "Stretch to full container width."
+        },
+        {
+          "name": "fullWidth",
+          "type": "bool",
+          "description": "Alias of `block`."
         }
       ]
     },
@@ -1500,14 +1677,14 @@
     },
     {
       "name": "kv",
-      "doc": "Definition list of label/value pairs.",
+      "doc": "Definition list of label/value pairs or icon-led layer rows.",
       "children": "none",
       "composite": false,
       "props": [
         {
           "name": "items",
           "type": "array",
-          "description": "Array of {label, value, tone?}.",
+          "description": "Array of {label, value?, description?, tone?, icon?, swatch?, href?}. Use `value` for short metrics/facts and `description` for sentence-length explanations.",
           "item": "any"
         },
         {
@@ -1516,12 +1693,26 @@
           "description": "Layout columns.",
           "min": 1,
           "max": 3
+        },
+        {
+          "name": "layout",
+          "type": "enum",
+          "description": "Stack key above value, or lay key and value on one horizontal row.",
+          "values": [
+            "stack",
+            "row"
+          ]
+        },
+        {
+          "name": "divided",
+          "type": "bool",
+          "description": "Draw hairline dividers between rows."
         }
       ]
     },
     {
       "name": "stat",
-      "doc": "One headline number with a label and an optional delta.",
+      "doc": "One headline number with a label and an optional delta. Frameless by default so metrics blend with prose or sit cleanly inside a card.",
       "children": "none",
       "composite": false,
       "props": [
@@ -1583,12 +1774,21 @@
             "md",
             "lg"
           ]
+        },
+        {
+          "name": "variant",
+          "type": "enum",
+          "description": "Frameless inline metric (default) or boxed tile.",
+          "values": [
+            "plain",
+            "card"
+          ]
         }
       ]
     },
     {
       "name": "progress",
-      "doc": "Progress or quota bar.",
+      "doc": "Progress, quota, or proportional multi-segment bar.",
       "children": "none",
       "composite": false,
       "props": [
@@ -1625,6 +1825,37 @@
           "name": "showValue",
           "type": "bool",
           "description": "Print the percentage."
+        },
+        {
+          "name": "valueLabel",
+          "type": "str",
+          "description": "Explicit readout shown on the right, e.g. \"14/14\" or \"32 bits\"."
+        },
+        {
+          "name": "meta",
+          "type": "str",
+          "description": "Secondary label on the right of the header row, e.g. a year range."
+        },
+        {
+          "name": "description",
+          "type": "str",
+          "description": "Explanatory caption underneath the bar."
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "description": "Bar track height.",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ]
+        },
+        {
+          "name": "segments",
+          "type": "array",
+          "description": "Proportional coloured segments: [{value, label?, tone?}].",
+          "item": "any"
         }
       ]
     },
@@ -1667,7 +1898,7 @@
     },
     {
       "name": "pill",
-      "doc": "Neutral chip, for tags and metadata.",
+      "doc": "Neutral chip or colour-swatch legend item.",
       "children": "any",
       "composite": false,
       "props": [
@@ -1692,6 +1923,15 @@
           "values": [
             "sm",
             "md"
+          ]
+        },
+        {
+          "name": "variant",
+          "type": "enum",
+          "description": "Rounded chip (default) or flat colour-swatch legend entry.",
+          "values": [
+            "pill",
+            "swatch"
           ]
         }
       ]
@@ -1902,7 +2142,7 @@
         {
           "name": "labels",
           "type": "bool",
-          "description": "Label pie and donut slices."
+          "description": "Show value labels on bars, line points, or pie slices."
         },
         {
           "name": "min",
@@ -1913,6 +2153,66 @@
           "name": "max",
           "type": "num",
           "description": "Upper bound of the value axis."
+        },
+        {
+          "name": "yLog",
+          "type": "bool",
+          "description": "Use a base-10 logarithmic Y axis for wide exponential ranges."
+        },
+        {
+          "name": "xType",
+          "type": "enum",
+          "description": "Treat X values as discrete categories or a continuous numeric scale.",
+          "values": [
+            "category",
+            "numeric"
+          ]
+        },
+        {
+          "name": "xMin",
+          "type": "num",
+          "description": "Lower bound of a numeric X axis."
+        },
+        {
+          "name": "xMax",
+          "type": "num",
+          "description": "Upper bound of a numeric X axis."
+        },
+        {
+          "name": "unit",
+          "type": "str",
+          "description": "Unit caption above the value axis."
+        },
+        {
+          "name": "xLabel",
+          "type": "str",
+          "description": "Title below the X axis."
+        },
+        {
+          "name": "yLabel",
+          "type": "str",
+          "description": "Title above the Y axis."
+        },
+        {
+          "name": "annotations",
+          "type": "array",
+          "description": "Overlays: {type:\"region\",x1,x2,tone?} | {type:\"line\",x?,y?,tone?,dashed?,label?} | {type:\"point\",x,y,tone?,dropLine?,label?}.",
+          "item": "any"
+        },
+        {
+          "name": "centerLabel",
+          "type": "str",
+          "description": "Primary label centred inside a donut chart."
+        },
+        {
+          "name": "centerSub",
+          "type": "str",
+          "description": "Secondary unit line centred inside a donut chart."
+        },
+        {
+          "name": "frame",
+          "type": "bool",
+          "description": "Draw an explicit box frame around the plot. Defaults to false (frameless)."
         },
         {
           "name": "valueFormat",
@@ -1973,14 +2273,14 @@
     },
     {
       "name": "timeline",
-      "doc": "Vertical event timeline from `items`.",
-      "children": "none",
+      "doc": "Numbered vertical stage rail where each entry can be a rich Markdown + nested-DIL `<item time=\"...\" title=\"...\" badge=\"...\">...</item>` region, or concise `items` data.",
+      "children": "any",
       "composite": false,
       "props": [
         {
           "name": "items",
           "type": "array",
-          "description": "Array of {title, time?, body?, tone?}.",
+          "description": "Optional concise array of {title, time?, date?, body?, tone?, badge?, badgeTone?}; prefer rich `<item>` children when stages contain Markdown, formulas, or nested components.",
           "item": "any"
         },
         {
@@ -1991,18 +2291,27 @@
         {
           "name": "numbered",
           "type": "bool",
-          "description": "Draw numbered circles instead of dots."
+          "description": "Draw quiet stage numbers down the left rail. Defaults to true."
         },
         {
           "name": "connector",
           "type": "bool",
-          "description": "Draw a left rail that stops at the final item."
+          "description": "Draw the continuous vertical rail that stops at the final stage. Defaults to true."
+        },
+        {
+          "name": "timePosition",
+          "type": "enum",
+          "description": "Place the time stamp above (default) or beside the title.",
+          "values": [
+            "top",
+            "inline"
+          ]
         }
       ]
     },
     {
       "name": "steps",
-      "doc": "Numbered steps with a completion state.",
+      "doc": "Compact numbered completion tracker with `current`/`done` state; use `timeline` for rich chronological or multi-stage explanations.",
       "children": "none",
       "composite": false,
       "props": [
@@ -2025,6 +2334,11 @@
       "children": "any",
       "composite": false,
       "props": [
+        {
+          "name": "code",
+          "type": "str",
+          "description": "Optional source text alternative to children."
+        },
         {
           "name": "language",
           "type": "str",
@@ -2077,7 +2391,7 @@
     },
     {
       "name": "statRow",
-      "doc": "Composite: a row of stat tiles from `items` ({label, value, unit?, delta?, trend?, tone?}).",
+      "doc": "Composite: a row of frameless or boxed stat items from `items` ({label, value, unit?, delta?, trend?, tone?}).",
       "children": "none",
       "composite": true,
       "props": [
@@ -2093,6 +2407,15 @@
           "description": "Tiles per row.",
           "min": 1,
           "max": 4
+        },
+        {
+          "name": "variant",
+          "type": "enum",
+          "description": "Frameless inline stats (default) or boxed stat tiles.",
+          "values": [
+            "plain",
+            "card"
+          ]
         }
       ]
     },
@@ -2207,14 +2530,14 @@
     },
     {
       "name": "board",
-      "doc": "A canvas of free-floating panels. Children are `node` and `edge`; everything else is placed as a bare panel. Positions come from the layout pass unless a child sets `x`/`y`.",
+      "doc": "A canvas of DIL panels, swimlanes, timeline tracks, or sequence lifelines joined by edges, with optional line-only `<svg>` skeleton backdrop. Children are `lane`, `node`, `edge`, and optional backdrop `svg`. Set `layout=\"layered\"` (default flow & horizontal/vertical swimlanes), `layout=\"timeline\"` (multi-track time/pipeline bars), or `layout=\"sequence\"` (participant lifelines & message arrows).",
       "children": "any",
       "composite": false,
       "props": [
         {
           "name": "direction",
           "type": "enum",
-          "description": "Flow direction the layout follows.",
+          "description": "Flow direction for layered layout and swimlane orientation.",
           "values": [
             "right",
             "down",
@@ -2225,7 +2548,7 @@
         {
           "name": "layout",
           "type": "str",
-          "description": "Layout engine name. Omitted, the host default (layered) is used; an unknown name falls back to it."
+          "description": "Layout engine: \"layered\" (default flow & swimlanes), \"timeline\" (multi-track time/pipeline bars), or \"sequence\" (participant lifelines & messages)."
         },
         {
           "name": "spacing",
@@ -2293,12 +2616,66 @@
           "description": "Fixed board height in px.",
           "min": 120,
           "max": 1200
+        },
+        {
+          "name": "ticks",
+          "type": "array",
+          "description": "Axis tick labels for layout=\"timeline\" (e.g. [\"t0\",\"t1\",\"t2\",\"t3\"]).",
+          "item": "any"
+        },
+        {
+          "name": "regions",
+          "type": "array",
+          "description": "Highlight bands for layout=\"timeline\": [{start, end, label?, tone?}].",
+          "item": "any"
+        }
+      ]
+    },
+    {
+      "name": "lane",
+      "doc": "A swimlane band (for layered/timeline boards) or participant lifeline (for sequence boards). Holds `node` children.",
+      "children": "any",
+      "composite": false,
+      "props": [
+        {
+          "name": "id",
+          "type": "str",
+          "description": "Stable lane or participant id (edges reference this id in layout=\"sequence\")."
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "description": "Heading shown in the lane header strip or participant box."
+        },
+        {
+          "name": "subtitle",
+          "type": "str",
+          "description": "Optional secondary caption under the lane title."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "icon",
+          "type": "str",
+          "description": "Optional icon name beside the title."
         }
       ]
     },
     {
       "name": "node",
-      "doc": "One panel on a board. Its children are ordinary DIL, so a node can hold a title, a list, a mini chart — anything the catalog draws. Joined by `edge` through the id this node is bound to.",
+      "doc": "One panel on a board (or one interval bar inside a `<lane>` when `layout=\"timeline\"`). Children are ordinary DIL. Joined by `edge` through `id`.",
       "children": "any",
       "composite": false,
       "props": [
@@ -2325,6 +2702,21 @@
             "error",
             "info"
           ]
+        },
+        {
+          "name": "lane",
+          "type": "str",
+          "description": "Optional lane id when declared outside `<lane>`."
+        },
+        {
+          "name": "start",
+          "type": "num",
+          "description": "Start coordinate along the time axis in layout=\"timeline\"."
+        },
+        {
+          "name": "end",
+          "type": "num",
+          "description": "End coordinate along the time axis in layout=\"timeline\"."
         },
         {
           "name": "x",
@@ -2501,8 +2893,8 @@
     },
     {
       "name": "carousel",
-      "doc": "Horizontal scroll-snap strip of content tiles; no external media.",
-      "children": "none",
+      "doc": "Horizontal scroll-snap strip of content tiles or child cards.",
+      "children": "any",
       "composite": false,
       "props": [
         {
@@ -2520,6 +2912,13 @@
           "name": "label",
           "type": "str",
           "description": "Visible label."
+        },
+        {
+          "name": "itemWidth",
+          "type": "num",
+          "description": "Fixed slide width in px.",
+          "min": 120,
+          "max": 480
         }
       ]
     },
@@ -2543,6 +2942,21 @@
           "name": "height",
           "type": "num",
           "description": "Rendered height in px."
+        },
+        {
+          "name": "maxWidth",
+          "type": "num",
+          "description": "Responsive maximum width in px."
+        },
+        {
+          "name": "align",
+          "type": "enum",
+          "description": "Horizontal alignment.",
+          "values": [
+            "start",
+            "center",
+            "end"
+          ]
         },
         {
           "name": "ariaLabel",
@@ -2583,7 +2997,23 @@
         },
         {
           "name": "fill",
-          "type": "bool"
+          "type": "any",
+          "description": "Boolean or semantic paint name."
+        },
+        {
+          "name": "stroke",
+          "type": "any",
+          "description": "Boolean, \"none\", or semantic paint name."
+        },
+        {
+          "name": "fillOpacity",
+          "type": "num",
+          "description": "Fill opacity 0-1."
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "num",
+          "description": "Stroke opacity 0-1."
         },
         {
           "name": "strokeWidth",
@@ -2650,7 +3080,23 @@
         },
         {
           "name": "fill",
-          "type": "bool"
+          "type": "any",
+          "description": "Boolean or semantic paint name."
+        },
+        {
+          "name": "stroke",
+          "type": "any",
+          "description": "Boolean, \"none\", or semantic paint name."
+        },
+        {
+          "name": "fillOpacity",
+          "type": "num",
+          "description": "Fill opacity 0-1."
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "num",
+          "description": "Stroke opacity 0-1."
         },
         {
           "name": "strokeWidth",
@@ -2661,6 +3107,16 @@
           "name": "opacity",
           "type": "num",
           "description": "Shape opacity."
+        },
+        {
+          "name": "dash",
+          "type": "enum",
+          "description": "Stroke pattern.",
+          "values": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
         }
       ]
     },
@@ -2698,7 +3154,23 @@
         },
         {
           "name": "fill",
-          "type": "bool"
+          "type": "any",
+          "description": "Boolean or semantic paint name."
+        },
+        {
+          "name": "stroke",
+          "type": "any",
+          "description": "Boolean, \"none\", or semantic paint name."
+        },
+        {
+          "name": "fillOpacity",
+          "type": "num",
+          "description": "Fill opacity 0-1."
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "num",
+          "description": "Stroke opacity 0-1."
         },
         {
           "name": "strokeWidth",
@@ -2709,6 +3181,16 @@
           "name": "opacity",
           "type": "num",
           "description": "Shape opacity."
+        },
+        {
+          "name": "dash",
+          "type": "enum",
+          "description": "Stroke pattern.",
+          "values": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
         }
       ]
     },
@@ -2749,6 +3231,16 @@
           ]
         },
         {
+          "name": "stroke",
+          "type": "any",
+          "description": "Boolean, \"none\", or semantic paint name."
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "num",
+          "description": "Stroke opacity 0-1."
+        },
+        {
           "name": "strokeWidth",
           "type": "num",
           "description": "Stroke width."
@@ -2767,6 +3259,140 @@
           "name": "opacity",
           "type": "num",
           "description": "Shape opacity."
+        }
+      ]
+    },
+    {
+      "name": "polygon",
+      "doc": "SVG polygon primitive.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "points",
+          "type": "str",
+          "description": "Space-separated x,y vertex pairs."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "fill",
+          "type": "any",
+          "description": "Boolean or semantic paint name."
+        },
+        {
+          "name": "stroke",
+          "type": "any",
+          "description": "Boolean, \"none\", or semantic paint name."
+        },
+        {
+          "name": "fillOpacity",
+          "type": "num",
+          "description": "Fill opacity 0-1."
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "num",
+          "description": "Stroke opacity 0-1."
+        },
+        {
+          "name": "strokeWidth",
+          "type": "num",
+          "description": "Stroke width."
+        },
+        {
+          "name": "opacity",
+          "type": "num",
+          "description": "Shape opacity."
+        },
+        {
+          "name": "dash",
+          "type": "enum",
+          "description": "Stroke pattern.",
+          "values": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "polyline",
+      "doc": "SVG polyline primitive.",
+      "children": "none",
+      "composite": false,
+      "props": [
+        {
+          "name": "points",
+          "type": "str",
+          "description": "Space-separated x,y vertex pairs."
+        },
+        {
+          "name": "tone",
+          "type": "enum",
+          "description": "Semantic colour role.",
+          "values": [
+            "neutral",
+            "muted",
+            "brand",
+            "success",
+            "warn",
+            "error",
+            "info"
+          ]
+        },
+        {
+          "name": "fill",
+          "type": "any",
+          "description": "Boolean or semantic paint name."
+        },
+        {
+          "name": "stroke",
+          "type": "any",
+          "description": "Boolean, \"none\", or semantic paint name."
+        },
+        {
+          "name": "fillOpacity",
+          "type": "num",
+          "description": "Fill opacity 0-1."
+        },
+        {
+          "name": "strokeOpacity",
+          "type": "num",
+          "description": "Stroke opacity 0-1."
+        },
+        {
+          "name": "strokeWidth",
+          "type": "num",
+          "description": "Stroke width."
+        },
+        {
+          "name": "opacity",
+          "type": "num",
+          "description": "Shape opacity."
+        },
+        {
+          "name": "dash",
+          "type": "enum",
+          "description": "Stroke pattern.",
+          "values": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
         }
       ]
     },
@@ -2791,15 +3417,13 @@
         },
         {
           "name": "size",
-          "type": "token",
-          "description": "Type scale.",
-          "scale": "size",
-          "valueType": "string"
+          "type": "any",
+          "description": "Type scale token or px number."
         },
         {
           "name": "tone",
           "type": "enum",
-          "description": "Semantic colour role.",
+          "description": "Text colour role.",
           "values": [
             "neutral",
             "muted",
@@ -2807,8 +3431,21 @@
             "success",
             "warn",
             "error",
-            "info"
+            "info",
+            "on-status"
           ]
+        },
+        {
+          "name": "weight",
+          "type": "token",
+          "description": "Font weight.",
+          "scale": "weight",
+          "valueType": "string"
+        },
+        {
+          "name": "opacity",
+          "type": "num",
+          "description": "Text opacity 0-1."
         },
         {
           "name": "anchor",
@@ -2860,6 +3497,24 @@
             "warn",
             "error",
             "info"
+          ]
+        },
+        {
+          "name": "variant",
+          "type": "enum",
+          "description": "Trigger presentation: compact pill or circular info icon.",
+          "values": [
+            "pill",
+            "icon"
+          ]
+        },
+        {
+          "name": "align",
+          "type": "enum",
+          "description": "Panel alignment relative to the trigger.",
+          "values": [
+            "start",
+            "end"
           ]
         }
       ]

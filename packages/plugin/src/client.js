@@ -26,10 +26,12 @@
  * back to `children` so a DIL bug degrades to the code block rather than to an
  * empty row.
  */
+import katex from 'katex'
 import { compileDil } from 'dil-core'
 import { latestSource } from './repair/chain.js'
 import { RUNNER_SOURCE } from './generated/runner-source.js'
 import { createSandbox } from './sandbox.js'
+import { enhanceDilRoot, fitBoardsIn } from './enhance.js'
 import { decodeBatch, renderBatch } from 'dil-core/render'
 import { themeCss } from 'dil-core/theme'
 
@@ -152,7 +154,10 @@ window.__ModuleLoader__.load({
      * last element tree painted from it.
      */
     function createState(onUpdate, sandbox = createSandbox) {
-      const state = { nodes: new Map(), code: null, compiled: null, element: null, error: null, channel: null }
+      const state = {
+        nodes: new Map(), code: null, pendingCode: undefined, compiled: null,
+        element: null, error: null, channel: null, timer: null, lastLoadAt: 0,
+      }
 
       /**
        * The resolver the decoder is handed.
@@ -202,6 +207,108 @@ window.__ModuleLoader__.load({
       return state
     }
 
+    /* Detect once whether the host page already loaded KaTeX CSS (DSH's chat
+     * shell ships it for prose math). When present, emit `htmlAndMathml` so
+     * cards match prose math typography; when absent, fall back to native
+     * `mathml` so Chromium/Electron still renders crisp formulas without
+     * doubled unstyled text or external font URLs. */
+    let katexCssPresent = null
+
+    function hasKatexCss() {
+      if (katexCssPresent === true) return true
+      if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return false
+      try {
+        const probe = document.createElement('span')
+        probe.className = 'katex-mathml'
+        probe.style.visibility = 'hidden'
+        document.body.appendChild(probe)
+        const pos = typeof getComputedStyle === 'function' ? getComputedStyle(probe).position : ''
+        probe.remove()
+        if (pos === 'absolute') katexCssPresent = true
+        return pos === 'absolute'
+      } catch {
+        return false
+      }
+    }
+
+    function renderMathHtml(tex, display) {
+      if (tex === '') return null
+      const output = hasKatexCss() ? 'htmlAndMathml' : 'mathml'
+      try {
+        return katex.renderToString(tex, {
+          displayMode: display,
+          throwOnError: false,
+          trust: false,
+          output,
+        })
+      } catch {
+        return null
+      }
+    }
+
+    function collectMathText(children) {
+      if (children === null || children === undefined || typeof children === 'boolean') return ''
+      if (typeof children === 'string' || typeof children === 'number') return String(children)
+      if (Array.isArray(children)) return children.map(collectMathText).join('')
+      if (typeof children === 'object' && children.props) return collectMathText(children.props.children)
+      return ''
+    }
+
+    /**
+     * Replace `.dil-math` / `.dil-inline-math` spans with KaTeX-rendered HTML
+     * (or MathML) in real browser environments. In headless unit tests without
+     * `document`, leave the raw TeX spans untouched so source-level assertions
+     * continue to observe the TeX string directly.
+     */
+    function typesetMath(node) {
+      if (typeof document === 'undefined') return node
+      if (Array.isArray(node)) {
+        let changed = false
+        const out = node.map((item) => {
+          const next = typesetMath(item)
+          if (next !== item) changed = true
+          return next
+        })
+        return changed ? out : node
+      }
+      if (node === null || node === undefined || typeof node !== 'object') return node
+      const props = node.props
+      if (props && typeof props.className === 'string') {
+        const isInline = props.className.includes('dil-inline-math')
+        const isBlock = !isInline && props.className.includes('dil-math')
+        if (isBlock || isInline) {
+          const tex = collectMathText(props.children !== undefined ? props.children : node.children)
+          const html = renderMathHtml(tex, isBlock)
+          if (html !== null) {
+            return React.createElement('span', {
+              key: node.key,
+              className: props.className + ' dil-math-rendered',
+              style: props.style,
+              'data-dil-tex': tex,
+              dangerouslySetInnerHTML: { __html: html },
+            })
+          }
+          return node
+        }
+      }
+      if (props !== undefined && props.children !== undefined) {
+        const nextKids = typesetMath(props.children)
+        if (nextKids === props.children) return node
+        if (typeof React.cloneElement === 'function') {
+          return Array.isArray(nextKids)
+            ? React.cloneElement(node, null, ...nextKids)
+            : React.cloneElement(node, null, nextKids)
+        }
+        return { ...node, props: { ...props, children: nextKids } }
+      }
+      if (Array.isArray(node.children)) {
+        const nextKids = typesetMath(node.children)
+        if (nextKids === node.children) return node
+        return { ...node, children: nextKids }
+      }
+      return node
+    }
+
     /**
      * Paint the node map as it stands.
      *
@@ -218,13 +325,17 @@ window.__ModuleLoader__.load({
      */
     function paint(state) {
       const compiled = state.compiled
-      return renderBatch({ ops: [], strings: [] }, {
+      const element = renderBatch({ ops: [], strings: [] }, {
         h: React.createElement,
         nodes: state.nodes,
         diagnostics: compiled === null || compiled === undefined ? undefined : compiled.diagnostics,
         source: state.code === null || state.code === undefined ? undefined : String(state.code),
       }).element
+      return typesetMath(element)
     }
+
+    const STREAM_THROTTLE_MS = 90
+    const HAS_EFFECTS = typeof React.useEffect === 'function'
 
     /**
      * Send the program for one source text to the runner.
@@ -237,6 +348,7 @@ window.__ModuleLoader__.load({
       const compiled = compileCached(source)
       state.code = source
       state.compiled = compiled
+      state.lastLoadAt = Date.now()
       if (state.channel === null) return
       state.channel.post({
         t: 'program',
@@ -253,6 +365,12 @@ window.__ModuleLoader__.load({
      * `children` is the default code block. Reading `props.code` would be
      * permanently undefined, which looks exactly like an empty fence.
      *
+     * In a real React environment (`React.useEffect` present), Worker creation,
+     * streaming-throttled program reloads, board auto-scaling and Worker
+     * disposal all run inside effects so unmounting a fence terminates its
+     * Worker and revokes its Blob URL with zero leaks. Headless synchronous
+     * test stubs without `useEffect` keep the synchronous fallback path.
+     *
      * The root element sets no margin: the fence's own block box already spaces
      * it among adjacent blocks, and a margin here would double it.
      * @param {object} props - `{ owner, children }`.
@@ -262,24 +380,83 @@ window.__ModuleLoader__.load({
       // the fence fields at the top level.
       const owner = props === undefined || props === null ? undefined : (props.owner === undefined ? props : props.owner)
       const original = owner === undefined || owner.code === undefined ? '' : String(owner.code)
+      const streaming = Boolean(owner && owner.streaming === true)
       /* The newest repair record wins; with none, this is the model's own text. */
       const code = latestSource(original, recordsOf(owner, original))
+      const rootRef = React.useRef === undefined ? { current: null } : React.useRef(null)
       const stateRef = React.useRef === undefined ? { current: null } : React.useRef(null)
+      const mountedRef = React.useRef === undefined ? { current: true } : React.useRef(false)
       const setVersion = React.useState === undefined ? null : React.useState(0)[1]
-      const requestRender = () => { if (typeof setVersion === 'function') setVersion((value) => value + 1) }
+      const requestRender = () => {
+        if (mountedRef.current !== true) return
+        if (typeof setVersion === 'function') setVersion((value) => value + 1)
+      }
 
-      if (stateRef.current === null) stateRef.current = createState(requestRender)
-      const state = stateRef.current
+      if (HAS_EFFECTS) {
+        React.useEffect(() => {
+          mountedRef.current = true
+          if (stateRef.current === null) stateRef.current = createState(requestRender)
+          return () => {
+            mountedRef.current = false
+            const current = stateRef.current
+            if (current !== null) {
+              if (current.timer !== null) {
+                clearTimeout(current.timer)
+                current.timer = null
+              }
+              if (current.channel !== null) {
+                current.channel.dispose()
+                current.channel = null
+              }
+              stateRef.current = null
+            }
+          }
+        }, [])
 
-      if (state.code !== code) load(state, code)
+        React.useEffect(() => {
+          if (stateRef.current === null) stateRef.current = createState(requestRender)
+          const state = stateRef.current
+          state.pendingCode = code
+          if (state.code === code) return
+          if (state.timer !== null) {
+            clearTimeout(state.timer)
+            state.timer = null
+          }
+          const elapsed = Date.now() - state.lastLoadAt
+          if (!streaming || state.lastLoadAt === 0 || elapsed >= STREAM_THROTTLE_MS) {
+            load(state, code)
+          } else {
+            const wait = Math.max(1, STREAM_THROTTLE_MS - elapsed)
+            state.timer = setTimeout(() => {
+              state.timer = null
+              if (mountedRef.current === true && stateRef.current === state && state.pendingCode !== state.code) {
+                load(state, state.pendingCode)
+              }
+            }, wait)
+          }
+        }, [code, streaming])
+      } else {
+        if (stateRef.current === null) stateRef.current = createState(requestRender)
+        if (stateRef.current.code !== code) load(stateRef.current, code)
+      }
 
       const fallback = props === undefined || props.children === undefined ? null : props.children
-      const element = state.element
+      const element = stateRef.current === null ? null : stateRef.current.element
+
+      if (HAS_EFFECTS) {
+        React.useEffect(() => {
+          const root = rootRef.current
+          if (root === null || root === undefined) return undefined
+          return enhanceDilRoot(root)
+        }, [element])
+      }
+
       if (element === null || (typeof element.length === 'number' && element.length === 0)) return fallback
 
       return React.createElement('div', {
         // `dil-el` is the token anchor; `data-dil-style` is a fixed
         // compatibility attribute, not a style switch.
+        ref: HAS_EFFECTS ? rootRef : undefined,
         className: `dil-el dil-fence dil-style-${STYLE}`,
         'data-dil-style': STYLE,
         style: { display: 'block', minWidth: 0, margin: 0 },
@@ -356,7 +533,7 @@ window.__ModuleLoader__.load({
       /* Exposed for the tests that need the exact timing of the first batch: the
        * factory lets one deliver a batch synchronously, from inside the boot.
        * Production code reaches this function through `FenceLayer` alone. */
-      createState, SLOT, KEY, CONFIG_GLOBAL,
+      createState, typesetMath, fitBoardsIn, SLOT, KEY, CONFIG_GLOBAL,
     }
   },
 })

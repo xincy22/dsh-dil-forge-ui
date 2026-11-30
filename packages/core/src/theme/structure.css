@@ -55,38 +55,44 @@
   --dil-shadow-sm-color: rgb(16 24 40 / 5%);
   --dil-focus-base: #14161b;
 
-  /* Status: the only saturated colours on the page. */
-  --dil-brand: #2f6feb;
-  --dil-brand-soft: rgb(47 111 235 / 9%);
-  --dil-success: #0f7b52;
-  --dil-success-soft: #e9f6ef;
-  --dil-warning: #8a5300;
-  --dil-warning-soft: #fdf0d6;
-  --dil-danger: #c1322c;
-  --dil-danger-soft: #fdeeec;
-  --dil-info: #1f6f8b;
-  --dil-info-soft: #e8f3f6;
+  /* Status: balanced mid-tone graphical accents + readable text inks. */
+  --dil-accent-brand: #6499d4;
+  --dil-accent-success: #76a947;
+  --dil-accent-warning: #d8a24e;
+  --dil-accent-danger: #d97777;
+  --dil-accent-info: #58a3b8;
+
+  --dil-brand: #6499d4;
+  --dil-brand-soft: rgb(100 153 212 / 12%);
+  --dil-success: #397545;
+  --dil-success-soft: #eef6e9;
+  --dil-warning: #9a681c;
+  --dil-warning-soft: #fcf4e3;
+  --dil-danger: #b04444;
+  --dil-danger-soft: #fcedec;
+  --dil-info: #2d7288;
+  --dil-info-soft: #eaf5f8;
 
   /* Badge inks and default washes; styles can override the ink or wash. */
   --dil-badge-neutral-soft: rgb(20 22 27 / 6%);
-  --dil-badge-success: var(--dil-badge-success-ink, #1f6b4f);
+  --dil-badge-success: var(--dil-badge-success-ink, #397545);
   --dil-badge-success-soft: var(--dil-success-soft);
-  --dil-badge-warning: var(--dil-badge-warning-ink, #8a5300);
+  --dil-badge-warning: var(--dil-badge-warning-ink, #9a681c);
   --dil-badge-warning-soft: var(--dil-warning-soft);
-  --dil-badge-danger: var(--dil-badge-danger-ink, #9f3a33);
+  --dil-badge-danger: var(--dil-badge-danger-ink, #b04444);
   --dil-badge-danger-soft: var(--dil-danger-soft);
-  --dil-badge-info: var(--dil-badge-info-ink, #21647c);
+  --dil-badge-info: var(--dil-badge-info-ink, #2d7288);
   --dil-badge-info-soft: var(--dil-info-soft);
-  --dil-badge-brand: var(--dil-badge-brand-ink, var(--dil-brand));
+  --dil-badge-brand: var(--dil-badge-brand-ink, #3870b2);
   --dil-badge-brand-soft: var(--dil-brand-soft);
 
-  /* Charts: six series colours, calm at full fill and readable at 2px stroke. */
-  --dil-chart-1: #2f6feb;
-  --dil-chart-2: #0f8a68;
-  --dil-chart-3: #7c56d8;
-  --dil-chart-4: #d98319;
-  --dil-chart-5: #cf5b80;
-  --dil-chart-6: #3b8f9c;
+  /* Charts: six harmonious series colours, crisp in both light and dark. */
+  --dil-chart-1: #6499d4;
+  --dil-chart-2: #76a947;
+  --dil-chart-3: #d8a24e;
+  --dil-chart-4: #d97777;
+  --dil-chart-5: #8e7cc3;
+  --dil-chart-6: #58a3b8;
 
   /* Text on a saturated fill, and the pressed shade of each status colour. */
   --dil-on-status: #ffffff;
@@ -170,9 +176,9 @@
   --dil-tile-radius: var(--dil-radius-md);
   --dil-tile-shadow: var(--dil-elevation-raised);
   --dil-track: var(--dil-surface-sunken);
-  --dil-track-fill: var(--dil-badge-brand);
-  --dil-thumb-border: var(--dil-canvas);
-  --dil-thumb: var(--dil-text-primary);
+  --dil-track-fill: var(--dil-accent-success);
+  --dil-thumb-border: var(--dil-surface-default);
+  --dil-thumb: var(--dil-accent-success);
   --dil-thumb-shadow: 0 1px 3px rgb(0 0 0 / 18%);
   --dil-badge-success-wash: var(--dil-badge-success-soft);
   --dil-badge-warning-wash: var(--dil-badge-warning-soft);
@@ -231,35 +237,41 @@ body[data-dil-scheme="dark"] .dil-el {
   --dil-shadow-sm-color: rgb(0 0 0 / 30%);
   --dil-focus-base: #eceef2;
 
-  --dil-brand: #7ea8ff;
-  --dil-brand-soft: rgb(126 168 255 / 14%);
-  --dil-success: #5bcf9c;
-  --dil-success-soft: #14291f;
-  --dil-warning: #f0b84f;
-  --dil-warning-soft: #30250f;
-  --dil-danger: #ff8b82;
-  --dil-danger-soft: #3a1b19;
-  --dil-info: #7cc8de;
-  --dil-info-soft: #16282e;
+  --dil-accent-brand: #6fa4de;
+  --dil-accent-success: #82b655;
+  --dil-accent-warning: #e0ae5a;
+  --dil-accent-danger: #e08282;
+  --dil-accent-info: #6bb4c9;
+
+  --dil-brand: #6fa4de;
+  --dil-brand-soft: rgb(111 164 222 / 16%);
+  --dil-success: #82b655;
+  --dil-success-soft: #1b2a19;
+  --dil-warning: #e0ae5a;
+  --dil-warning-soft: #302614;
+  --dil-danger: #e08282;
+  --dil-danger-soft: #361d1d;
+  --dil-info: #6bb4c9;
+  --dil-info-soft: #182a30;
 
   /* Use the scheme’s lighter inks against dark surfaces. */
   --dil-badge-neutral-soft: rgb(236 238 242 / 8%);
-  --dil-badge-brand: var(--dil-brand);
-  --dil-badge-success: #8fd3b2;
-  --dil-badge-success-soft: rgb(80 180 130 / 16%);
-  --dil-badge-warning: #e6c27c;
-  --dil-badge-warning-soft: rgb(220 170 80 / 16%);
-  --dil-badge-danger: #f0a39b;
-  --dil-badge-danger-soft: rgb(230 110 100 / 16%);
-  --dil-badge-info: #8fcbdd;
-  --dil-badge-info-soft: rgb(110 190 210 / 16%);
+  --dil-badge-brand: var(--dil-badge-brand-ink, #8dbcf0);
+  --dil-badge-success: var(--dil-badge-success-ink, #9acc86);
+  --dil-badge-success-soft: rgb(130 182 85 / 16%);
+  --dil-badge-warning: var(--dil-badge-warning-ink, #ebbf76);
+  --dil-badge-warning-soft: rgb(224 174 90 / 16%);
+  --dil-badge-danger: var(--dil-badge-danger-ink, #ef9797);
+  --dil-badge-danger-soft: rgb(224 130 130 / 18%);
+  --dil-badge-info: var(--dil-badge-info-ink, #86cce0);
+  --dil-badge-info-soft: rgb(107 180 201 / 16%);
 
-  --dil-chart-1: #6da2ff;
-  --dil-chart-2: #47c99b;
-  --dil-chart-3: #a689f5;
-  --dil-chart-4: #e9a64f;
-  --dil-chart-5: #ea8aa6;
-  --dil-chart-6: #63b9c6;
+  --dil-chart-1: #6fa4de;
+  --dil-chart-2: #82b655;
+  --dil-chart-3: #e0ae5a;
+  --dil-chart-4: #e08282;
+  --dil-chart-5: #a290d4;
+  --dil-chart-6: #6bb4c9;
 
   --dil-surface-page: var(--dil-page-base);
   --dil-surface-default: var(--dil-canvas-base);
@@ -287,7 +299,7 @@ body[data-dil-scheme="dark"] .dil-el {
   box-sizing: border-box;
   font-family: var(--dil-font);
   color: var(--dil-ink);
-  line-height: 1.5;
+  line-height: 1.62;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -385,8 +397,11 @@ body[data-dil-scheme="dark"] .dil-el {
 }
 
 .dil-divider-label {
-  flex: none;
-  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 75%;
+  text-align: center;
+  overflow-wrap: break-word;
 }
 
 /* `variant="rule"` draws one hairline instead of the labelled pair. */
@@ -410,31 +425,100 @@ hr.dil-divider {
 .dil-tabs-bar {
   display: flex;
   gap: 2px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
   border-bottom: 1px solid var(--dil-border);
 }
 
+.dil-tabs-bar::-webkit-scrollbar { display: none; }
+
 .dil-tab-item {
-  padding: 7px 10px 8px;
+  flex: 0 0 auto;
+  padding: 7px 12px 8px;
+  border: 0;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
+  background: transparent;
   color: var(--dil-muted);
+  font-family: inherit;
   font-size: var(--dil-size-md);
   line-height: 1.4;
-  transition: color 140ms ease-in-out, border-color 140ms ease-in-out;
+  cursor: pointer;
+  transition: color 140ms ease-in-out, border-color 140ms ease-in-out, background 140ms ease-in-out;
   white-space: nowrap;
-  overflow-wrap: anywhere;
+}
+
+.dil-tab-item:hover { color: var(--dil-ink); }
+
+.dil-tab-item:focus-visible {
+  outline: 2px solid var(--dil-focus);
+  outline-offset: 2px;
 }
 
 .dil-tab-active {
   color: var(--dil-ink);
   border-bottom-color: var(--dil-ink);
-  font-weight: var(--dil-weight-medium);
+  font-weight: var(--dil-weight-semibold);
+}
+
+.dil-tabs-segmented > .dil-tabs-bar {
+  display: flex;
+  width: 100%;
+  padding: 3px;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 0;
+  border-radius: var(--dil-radius-md);
+  background: var(--dil-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--dil-border-subtle);
+}
+
+.dil-tabs-segmented > .dil-tabs-bar::-webkit-scrollbar { display: none; }
+
+.dil-tabs-segmented > .dil-tabs-bar > .dil-tab-item {
+  flex: 1 0 auto;
+  margin-bottom: 0;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--dil-radius-md) - 3px);
+  font-size: var(--dil-size-sm);
+  text-align: center;
+}
+
+.dil-tabs-segmented > .dil-tabs-bar > .dil-tab-active {
+  background: var(--dil-surface-raised);
+  border-color: var(--dil-border-subtle);
+  color: var(--dil-ink);
+  box-shadow: var(--dil-segmented-thumb-shadow, 0 1px 2px rgb(31 36 48 / 14%));
+}
+
+.dil-tabs-bar[data-overflow-right="true"],
+.dil-segmented[data-overflow-right="true"] {
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+}
+
+.dil-tabs-bar[data-overflow-left="true"],
+.dil-segmented[data-overflow-left="true"] {
+  mask-image: linear-gradient(to right, transparent 0%, #000 26px, #000 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 26px, #000 100%);
+}
+
+.dil-tabs-bar[data-overflow-left="true"][data-overflow-right="true"],
+.dil-segmented[data-overflow-left="true"][data-overflow-right="true"] {
+  mask-image: linear-gradient(to right, transparent 0%, #000 26px, #000 calc(100% - 26px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 26px, #000 calc(100% - 26px), transparent 100%);
 }
 
 .dil-tabs-body {
   display: flex;
   flex-direction: column;
-  padding: var(--dil-space-inner) 0 0;
+  gap: var(--dil-space-inner);
+  padding: var(--dil-space-group) 0 0;
   min-width: 0;
 }
 
@@ -510,7 +594,7 @@ hr.dil-divider {
 .dil-text {
   margin: 0;
   color: var(--dil-ink);
-  line-height: 1.62;
+  line-height: 1.72;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -518,7 +602,7 @@ hr.dil-divider {
 .dil-caption {
   margin: 0;
   color: var(--dil-muted);
-  line-height: 1.55;
+  line-height: 1.65;
   overflow-wrap: anywhere;
 }
 
@@ -578,12 +662,11 @@ hr.dil-divider {
   flex-direction: column;
   gap: var(--dil-space-inner);
   margin: 0;
-  padding: var(--dil-space-group) var(--dil-space-group-lg);
-  border-left: 3px solid var(--dil-border-strong);
-  border-radius: 0 var(--dil-radius-lg) var(--dil-radius-lg) 0;
-  background: var(--dil-surface);
+  padding: 2px 0 2px 17px;
+  border-left: 3px solid var(--dil-border-subtle);
+  background: transparent;
   color: var(--dil-ink);
-  line-height: 1.62;
+  line-height: 1.68;
 }
 
 .dil-quote-cite {
@@ -598,10 +681,11 @@ hr.dil-divider {
   min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: var(--dil-space-tight) 0;
+  padding: 6px 0;
+  text-align: center;
   color: var(--dil-ink);
   font-family: var(--dil-mono);
-  font-size: var(--dil-size-md);
+  font-size: var(--dil-size-lg);
 }
 
 .dil-inline-math {
@@ -610,6 +694,15 @@ hr.dil-divider {
   font-family: var(--dil-mono);
   font-size: var(--dil-size-md);
   color: var(--dil-ink);
+}
+
+.dil-math-rendered {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", serif;
+}
+
+.dil-math-rendered math {
+  font-family: inherit;
+  font-size: 1.06em;
 }
 
 /* ---------------------------------------------------------------- lists */
@@ -621,7 +714,7 @@ hr.dil-divider {
   padding-left: 1.35em;
   color: var(--dil-ink);
   font-size: var(--dil-size-md);
-  line-height: 1.62;
+  line-height: 1.7;
 }
 
 .dil-list li::marker { color: var(--dil-muted); }
@@ -640,33 +733,122 @@ hr.dil-divider {
 }
 
 .dil-item-bare {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   list-style: none;
   margin-left: -1.35em;
   padding-left: 0;
 }
 
+.dil-list-plain,
+.dil-list-divided,
+.dil-list-checklist {
+  padding-left: 0;
+  list-style: none;
+}
+
+.dil-list-plain > .dil-item-bare,
+.dil-list-divided > .dil-item-bare,
+.dil-list-checklist > .dil-item-bare {
+  margin-left: 0;
+}
+
+.dil-list-divided > .dil-item {
+  padding: 10px 0;
+}
+
+.dil-list-divided > .dil-item + .dil-item {
+  border-top: 1px solid var(--dil-border-subtle);
+}
+
+.dil-list-checklist {
+  gap: 9px;
+}
+
+.dil-item-check,
+.dil-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-top: 2px;
+}
+
+.dil-item-check {
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  border-radius: 4px;
+  background: var(--dil-accent-success);
+  color: var(--dil-text-on-status);
+}
+
+.dil-item-check > svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.5;
+}
+
+.dil-item-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--dil-surface-raised);
+  box-shadow: var(--dil-ring);
+  font-size: var(--dil-size-sm);
+  font-weight: var(--dil-weight-bold);
+}
+
+.dil-item-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dil-item-desc {
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+  line-height: 1.5;
+}
+
 /* ---------------------------------------------------------------- surfaces */
 
-/* A card is a white surface with a hairline ring and a wide, faint drop. No
- * heavy border: the ring is the edge and the shadow is the depth. */
+/* Outermost cards stay aligned with ChatGPT's crisp 1px surface while keeping
+ * one subtle neutral soft drop shadow strictly on the outermost card edge.
+ * Nested cards and flat cards drop the shadow to sit crisp flat inside. */
 .dil-card {
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
+  border: 1px solid var(--dil-border-subtle);
   box-shadow: var(--dil-shadow);
   border-radius: var(--dil-radius-xl);
   background: var(--dil-surface-default);
+  background-image: var(--dil-edge-sheen, none);
   color: var(--dil-ink);
   font-size: var(--dil-size-md);
-  line-height: 1.6;
+  line-height: 1.7;
 }
 
-/* A nested card keeps the ring but drops the drop: two stacked shadows inside
- * one panel read as a smudge, not as depth. */
+/* A nested card drops the outer shadow and steps down to a quiet inset surface
+ * so accidental card-inside-card composition never creates double shadows. */
 .dil-card .dil-card {
-  box-shadow: var(--dil-ring);
+  border: 1px solid var(--dil-border-subtle);
+  background: var(--dil-surface-sunken);
+  background-image: none;
+  box-shadow: none;
   border-radius: var(--dil-radius-lg);
+}
+
+.dil-card-flat {
+  border: 1px solid var(--dil-border-subtle);
+  box-shadow: none;
+  background: var(--dil-surface-raised);
+  background-image: none;
 }
 
 /* A fence's own card is the block's frame: it carries the edge and the depth
@@ -674,16 +856,17 @@ hr.dil-divider {
  * as a card inside a card. Scoped to the fence's direct child on purpose; every
  * card further in keeps the rules above. */
 .dil-fence > .dil-el.dil-card {
-  padding: var(--dil-space-section);
+  padding: 18px 20px;
   border-radius: var(--dil-radius-xl);
   background: var(--dil-surface-default);
-  background-image: none;
+  background-image: var(--dil-edge-sheen, none);
   box-shadow: var(--dil-elevation-card);
 }
 
 .dil-card .dil-badge,
 .dil-card .dil-pill {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .dil-card-title {
@@ -731,10 +914,10 @@ hr.dil-divider {
   padding: var(--dil-space-group) var(--dil-space-group-lg) var(--dil-space-group) calc(var(--dil-space-group-lg) + 2px);
   border-radius: var(--dil-panel-radius, var(--dil-radius-lg));
   background: var(--dil-surface);
-  box-shadow: var(--dil-elevation-card);
+  box-shadow: var(--dil-ring);
   color: var(--dil-ink);
   font-size: var(--dil-size-md);
-  line-height: 1.6;
+  line-height: 1.7;
 }
 
 .dil-callout::before {
@@ -786,52 +969,53 @@ hr.dil-divider {
 .dil-surface-layer-3 { background: var(--dil-surface-overlay); }
 .dil-surface-overlay { background: var(--dil-surface-overlay); }
 
-/* Tone text colours. */
-.dil-tone-neutral { color: var(--dil-ink); }
-.dil-tone-muted { color: var(--dil-muted); }
-.dil-tone-brand { color: var(--dil-badge-brand); }
-.dil-tone-success { color: var(--dil-badge-success); }
-.dil-tone-warn { color: var(--dil-badge-warning); }
-.dil-tone-error { color: var(--dil-badge-danger); }
-.dil-tone-info { color: var(--dil-badge-info); }
+/* Tone text colours. Qualified with .dil-el so explicit tones win over
+ * component default inks (e.g. .dil-stat-number, .dil-progress-value). */
+.dil-el.dil-tone-neutral { color: var(--dil-ink); }
+.dil-el.dil-tone-muted { color: var(--dil-muted); }
+.dil-el.dil-tone-brand { color: var(--dil-badge-brand); }
+.dil-el.dil-tone-success { color: var(--dil-badge-success); }
+.dil-el.dil-tone-warn { color: var(--dil-badge-warning); }
+.dil-el.dil-tone-error { color: var(--dil-badge-danger); }
+.dil-el.dil-tone-info { color: var(--dil-badge-info); }
 
-/* Tone fills: progress bars, step chips, timeline dots. */
+/* Tone fills: progress bars, bit segments, swatches, timeline dots. */
 .dil-fill-neutral { background: var(--dil-ink); }
 .dil-fill-muted { background: var(--dil-faint); }
-.dil-fill-brand { background: var(--dil-brand); }
-.dil-fill-success { background: var(--dil-badge-success); }
-.dil-fill-warn { background: var(--dil-badge-warning); }
-.dil-fill-error { background: var(--dil-badge-danger); }
-.dil-fill-info { background: var(--dil-badge-info); }
+.dil-fill-brand { background: var(--dil-accent-brand); }
+.dil-fill-success { background: var(--dil-accent-success); }
+.dil-fill-warn { background: var(--dil-accent-warning); }
+.dil-fill-error { background: var(--dil-accent-danger); }
+.dil-fill-info { background: var(--dil-accent-info); }
 
 /* Tone rules: the 3px leading edge of a callout or a toned card. */
 .dil-edge-neutral { --dil-edge-color: var(--dil-ink); }
 .dil-edge-muted { --dil-edge-color: var(--dil-faint); }
-.dil-edge-brand { --dil-edge-color: var(--dil-badge-brand); }
-.dil-edge-success { --dil-edge-color: var(--dil-badge-success); }
-.dil-edge-warn { --dil-edge-color: var(--dil-badge-warning); }
-.dil-edge-error { --dil-edge-color: var(--dil-badge-danger); }
-.dil-edge-info { --dil-edge-color: var(--dil-badge-info); }
+.dil-edge-brand { --dil-edge-color: var(--dil-accent-brand); }
+.dil-edge-success { --dil-edge-color: var(--dil-accent-success); }
+.dil-edge-warn { --dil-edge-color: var(--dil-accent-warning); }
+.dil-edge-error { --dil-edge-color: var(--dil-accent-danger); }
+.dil-edge-info { --dil-edge-color: var(--dil-accent-info); }
 
 /* Area fills under a sparkline: the same tone at a wash, so a line still reads
  * as the foreground and the fill never competes with it. */
 .dil-area-fill { stroke: none; opacity: 0.16; }
 .dil-area-neutral { fill: var(--dil-ink); }
 .dil-area-muted { fill: var(--dil-faint); }
-.dil-area-brand { fill: var(--dil-brand); }
-.dil-area-success { fill: var(--dil-badge-success); }
-.dil-area-warn { fill: var(--dil-badge-warning); }
-.dil-area-error { fill: var(--dil-badge-danger); }
-.dil-area-info { fill: var(--dil-badge-info); }
+.dil-area-brand { fill: var(--dil-accent-brand); }
+.dil-area-success { fill: var(--dil-accent-success); }
+.dil-area-warn { fill: var(--dil-accent-warning); }
+.dil-area-error { fill: var(--dil-accent-danger); }
+.dil-area-info { fill: var(--dil-accent-info); }
 
 /* Tone strokes: SVG lines and sparklines. */
 .dil-stroke-neutral { stroke: var(--dil-ink); }
 .dil-stroke-muted { stroke: var(--dil-faint); }
-.dil-stroke-brand { stroke: var(--dil-brand); }
-.dil-stroke-success { stroke: var(--dil-badge-success); }
-.dil-stroke-warn { stroke: var(--dil-badge-warning); }
-.dil-stroke-error { stroke: var(--dil-badge-danger); }
-.dil-stroke-info { stroke: var(--dil-badge-info); }
+.dil-stroke-brand { stroke: var(--dil-accent-brand); }
+.dil-stroke-success { stroke: var(--dil-accent-success); }
+.dil-stroke-warn { stroke: var(--dil-accent-warning); }
+.dil-stroke-error { stroke: var(--dil-accent-danger); }
+.dil-stroke-info { stroke: var(--dil-accent-info); }
 
 /* ---------------------------------------------------------------- space */
 
@@ -986,7 +1170,8 @@ hr.dil-divider {
   line-height: 1.45;
   font-weight: var(--dil-weight-medium);
   white-space: nowrap;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dil-badge-dot {
@@ -1035,35 +1220,92 @@ hr.dil-divider {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  padding: 1px var(--dil-space-inner);
+  max-width: 100%;
+  padding: 2px var(--dil-space-inner);
   border-radius: var(--dil-radius-full);
-  background: var(--dil-surface);
+  background: var(--dil-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--dil-border-subtle);
   color: var(--dil-muted);
   font-size: var(--dil-size-sm);
-  line-height: 1.5;
+  font-weight: var(--dil-weight-medium);
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dil-pill.dil-badge-tone-brand { background: var(--dil-badge-brand-wash); color: var(--dil-badge-brand); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dil-badge-brand) 22%, transparent); }
+.dil-pill.dil-badge-tone-success { background: var(--dil-badge-success-wash); color: var(--dil-badge-success); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dil-badge-success) 22%, transparent); }
+.dil-pill.dil-badge-tone-warn { background: var(--dil-badge-warning-wash); color: var(--dil-badge-warning); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dil-badge-warning) 24%, transparent); }
+.dil-pill.dil-badge-tone-error { background: var(--dil-badge-danger-wash); color: var(--dil-badge-danger); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dil-badge-danger) 24%, transparent); }
+.dil-pill.dil-badge-tone-info { background: var(--dil-badge-info-wash); color: var(--dil-badge-info); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dil-badge-info) 22%, transparent); }
+
+/* The only new pill shape: 11px for compact metadata. */
+.dil-pill-sm { font-size: var(--dil-size-xs); padding: 1px 8px; }
+
+/* Swatch legend item: 11x11 rounded colour square + muted label, no pill box. */
+.dil-pill-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+  font-weight: var(--dil-weight-regular);
+  line-height: 1.45;
   white-space: nowrap;
 }
 
-/* The only new pill shape: 11px for compact metadata. */
-.dil-pill-sm { font-size: var(--dil-size-xs); }
+.dil-pill-swatch-box {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
 
 /* ---------------------------------------------------------------- data */
 
-/* A KPI tile: label, big tabular value, a trend word, an optional help line. */
-/* A KPI tile is a small panel, not a coloured rectangle: it carries the card's
- * ring grammar through `--dil-tile-*`, so a style switch reaches it too. */
+/* A KPI metric: frameless by default so numbers blend seamlessly with prose or
+ * sit cleanly inside a card without nested borders. Opt into a boxed tile via
+ * variant="card" (.dil-stat-card). */
 .dil-stat {
   display: flex;
   flex-direction: column;
-  gap: var(--dil-space-tight);
+  gap: 2px;
   min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--dil-size-sm);
+  line-height: 1.45;
+  color: var(--dil-muted);
+}
+
+.dil-stat-plain {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dil-stat-card {
+  gap: var(--dil-space-tight);
   padding: var(--dil-space-group) var(--dil-space-group-lg);
   border-radius: var(--dil-tile-radius, var(--dil-radius-md));
   background: var(--dil-tile-bg, var(--dil-surface));
   box-shadow: var(--dil-tile-shadow, var(--dil-ring));
-  font-size: var(--dil-size-sm);
-  line-height: 1.45;
-  color: var(--dil-muted);
+}
+
+/* When a card already provides the tile frame, drop the inner duplicate box. */
+.dil-card > .dil-stat {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .dil-stat-label {
@@ -1077,7 +1319,7 @@ hr.dil-divider {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
 }
 
@@ -1098,6 +1340,22 @@ hr.dil-divider {
   color: var(--dil-muted);
   font-size: var(--dil-size-sm);
   line-height: 1.45;
+}
+
+.dil-stat-unit-md {
+  font-size: var(--dil-size-px21);
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+  font-weight: var(--dil-weight-semibold);
+  color: var(--dil-ink);
+}
+
+.dil-stat-unit-lg {
+  font-size: var(--dil-size-px29);
+  line-height: 1.3;
+  letter-spacing: -0.9px;
+  font-weight: var(--dil-weight-semibold);
+  color: var(--dil-ink);
 }
 
 .dil-stat-delta {
@@ -1138,6 +1396,9 @@ hr.dil-divider {
 }
 
 .dil-kv-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--dil-muted);
   font-size: var(--dil-size-sm);
   line-height: 1.45;
@@ -1147,15 +1408,115 @@ hr.dil-divider {
   margin: 0;
   color: var(--dil-ink);
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-/* Progress: a 6px track with a tone fill; the width stays inline (it is data). */
+.dil-kv-horizontal {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.dil-kv-horizontal > .dil-kv-item {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--dil-space-group);
+  padding: 6px 0;
+}
+
+.dil-kv-horizontal > .dil-kv-item > .dil-kv-key {
+  flex: 0 0 auto;
+  max-width: 45%;
+  min-width: 0;
+  color: var(--dil-ink);
+  font-size: var(--dil-size-md);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.dil-kv-horizontal > .dil-kv-item > .dil-kv-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-weight: var(--dil-weight-semibold);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.dil-kv-divided > .dil-kv-item {
+  padding: 10px 0;
+}
+
+.dil-kv-divided > .dil-kv-item + .dil-kv-item {
+  border-top: 1px solid var(--dil-border-subtle);
+}
+
+.dil-kv-layer {
+  justify-content: flex-start !important;
+  align-items: flex-start;
+}
+
+.dil-kv-layer > .dil-kv-value {
+  max-width: 42%;
+  margin-left: auto;
+}
+
+.dil-kv-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+  color: var(--dil-text-secondary);
+}
+
+.dil-kv-icon-svg { display: block; }
+
+.dil-kv-swatch {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+.dil-kv-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dil-kv-title {
+  color: var(--dil-ink);
+  font-size: var(--dil-size-md);
+  font-weight: var(--dil-weight-semibold);
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+
+.dil-kv-desc {
+  margin: 0;
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+}
+
+/* Progress: an 8px track with a tone fill and airy ChatGPT vertical rhythm. */
 .dil-progress {
   display: flex;
   flex-direction: column;
-  gap: var(--dil-space-tight);
+  gap: 6px;
   min-width: 0;
+}
+
+.dil-progress + .dil-progress {
+  margin-top: 4px;
 }
 
 .dil-progress-head {
@@ -1165,24 +1526,42 @@ hr.dil-divider {
   gap: var(--dil-space-group);
   color: var(--dil-muted);
   font-size: var(--dil-size-sm);
-  line-height: 1.45;
+  line-height: 1.65;
 }
 
 .dil-progress-head > span { min-width: 0; overflow-wrap: anywhere; }
 
+.dil-progress-label {
+  color: var(--dil-ink);
+  font-size: 15px;
+  line-height: 1.65;
+  font-weight: var(--dil-weight-semibold);
+}
+
+.dil-progress-meta {
+  flex: none;
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+  font-weight: var(--dil-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
 .dil-progress-value {
   flex: none;
   color: var(--dil-ink);
-  font-weight: var(--dil-weight-medium);
+  font-weight: var(--dil-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
 .dil-progress-track {
-  height: 6px;
+  height: 8px;
   overflow: hidden;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-surface-strong);
+  background: var(--dil-surface-sunken);
 }
+
+.dil-progress-sm > .dil-progress-track { height: 5px; }
+.dil-progress-lg > .dil-progress-track { height: 12px; }
 
 .dil-progress-bar {
   height: 100%;
@@ -1190,40 +1569,114 @@ hr.dil-divider {
   transition: width 160ms ease-out;
 }
 
-/* A framed table: rounded corners, a surface header row, quiet row rules. */
+.dil-progress-segments {
+  display: flex;
+  gap: 2px;
+  height: 24px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.dil-progress-lg > .dil-progress-segments {
+  height: 26px;
+  gap: 3px;
+}
+
+.dil-progress-segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 5px;
+  padding: 0 3px;
+  border-radius: 4px;
+  color: var(--dil-text-on-status);
+  font-size: 11px;
+  font-weight: var(--dil-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.dil-progress-segment.dil-fill-neutral,
+.dil-progress-legend-swatch.dil-fill-neutral {
+  background: color-mix(in srgb, var(--dil-ink) 70%, var(--dil-surface-default));
+}
+
+.dil-progress-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-top: 2px;
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+  line-height: 1.5;
+}
+
+.dil-progress-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.dil-progress-legend-swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.dil-progress-legend-val {
+  color: var(--dil-ink);
+  font-weight: var(--dil-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.dil-progress-desc {
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+  line-height: 1.62;
+}
+
+/* A clean table: crisp header underline, quiet row rules, no murky inner frame. */
 .dil-table-wrap {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  max-width: 100%;
   min-width: 0;
   overflow-x: auto;
-  box-shadow: var(--dil-elevation-sunken, none);
+  overscroll-behavior-x: contain;
 }
 
 .dil-table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--dil-size-md);
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--dil-ink);
   font-variant-numeric: tabular-nums;
 }
 
 .dil-table th {
-  padding: var(--dil-space-inner) var(--dil-space-group);
-  border-bottom: 1px solid var(--dil-border-strong);
+  padding: 11px 8px;
+  border-bottom: 1px solid var(--dil-border-subtle);
   text-align: start;
   font-size: var(--dil-size-sm);
   font-weight: var(--dil-weight-semibold);
-  color: var(--dil-muted);
+  color: var(--dil-ink);
   white-space: nowrap;
 }
 
 .dil-table td {
-  padding: var(--dil-space-inner) var(--dil-space-group);
+  padding: 11px 8px;
   border-bottom: 1px solid var(--dil-border);
   text-align: start;
   vertical-align: top;
+  overflow-wrap: break-word;
 }
 
 .dil-table tr:last-child td { border-bottom: 0; }
@@ -1232,12 +1685,14 @@ hr.dil-divider {
 .dil-table-size-13px,
 .dil-table-size-13px th { font-size: 13px; }
 .dil-table-nowrap td { white-space: nowrap; }
-.dil-num { text-align: end; font-variant-numeric: tabular-nums; }
+.dil-num,
+.dil-table th.dil-num,
+.dil-table td.dil-num { text-align: end; font-variant-numeric: tabular-nums; }
 
 .dil-table-compact th,
 .dil-table-compact td { padding: var(--dil-space-tight) var(--dil-space-inner); }
 
-.dil-table-striped tr:nth-child(even) td { background: var(--dil-surface); }
+.dil-table-striped tr:nth-child(even) td { background: color-mix(in srgb, var(--dil-surface-sunken) 55%, transparent); }
 
 .dil-table-caption {
   color: var(--dil-muted);
@@ -1260,18 +1715,47 @@ hr.dil-divider {
 .dil-chart-frame {
   position: relative;
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: stretch;
   min-width: 0;
-  padding: var(--dil-space-inner) var(--dil-space-tight);
+  padding: 4px 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dil-chart-frame-plain {
+  padding: 4px 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dil-chart-frame-boxed {
+  padding: var(--dil-space-inner) var(--dil-space-inner);
   border-radius: var(--dil-tile-radius);
-  background: linear-gradient(to bottom, var(--dil-surface), transparent);
-  box-shadow: var(--dil-elevation-sunken, none);
+  background: var(--dil-surface-raised);
+  box-shadow: var(--dil-ring);
+}
+
+.dil-chart-radial {
+  align-items: center;
+}
+
+.dil-chart-frame-radial {
+  align-items: center;
+  justify-content: center;
 }
 
 .dil-chart-frame > svg {
   display: block;
   width: 100%;
+  height: auto;
   overflow: visible;
+}
+
+.dil-chart-svg-radial {
+  max-width: 100%;
 }
 
 .dil-chart-empty {
@@ -1289,7 +1773,92 @@ hr.dil-divider {
   line-height: 1.5;
 }
 
-.dil-chart-legend > span { display: inline-flex; align-items: center; gap: var(--dil-space-tight); }
+.dil-chart-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+
+.dil-chart-swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.dil-chart-gridline {
+  stroke: var(--dil-border-strong);
+  stroke-opacity: 0.32;
+  stroke-dasharray: 2 3;
+  stroke-width: 1;
+}
+
+.dil-chart-axis-line {
+  stroke: var(--dil-border-strong);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+}
+
+.dil-chart-refline {
+  stroke-opacity: 0.72;
+}
+
+.dil-chart-region {
+  opacity: 0.09;
+}
+
+.dil-chart-unit {
+  fill: var(--dil-text-secondary);
+  font-family: var(--dil-font);
+  font-size: 11px;
+}
+
+.dil-chart-tick {
+  fill: var(--dil-text-faint);
+  font-family: var(--dil-font);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dil-chart-cat {
+  fill: var(--dil-text-primary);
+  font-family: var(--dil-font);
+  font-size: 11.5px;
+}
+
+.dil-chart-axis-title {
+  fill: var(--dil-text-secondary);
+  font-family: var(--dil-font);
+  font-size: 11.5px;
+}
+
+.dil-chart-value-label {
+  fill: var(--dil-text-primary);
+  font-family: var(--dil-font);
+  font-size: 11px;
+  font-weight: var(--dil-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.dil-chart-marker {
+  stroke: var(--dil-surface-default);
+}
+
+.dil-chart-ring-track {
+  stroke: var(--dil-border-subtle);
+  stroke-opacity: 0.55;
+}
+
+.dil-chart-center-value {
+  fill: var(--dil-text-primary);
+  font-family: var(--dil-font);
+  font-size: 22px;
+  font-weight: var(--dil-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.dil-chart-center-sub {
+  fill: var(--dil-text-faint);
+  font-family: var(--dil-font);
+  font-size: 12px;
+}
 
 .dil-sparkline {
   display: block;
@@ -1380,12 +1949,17 @@ hr.dil-divider {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 18px;
-  height: 18px;
   font-size: var(--dil-size-md);
   line-height: 1;
-  color: var(--dil-muted);
+  color: var(--dil-text-secondary);
 }
+
+.dil-icon-svg { display: block; flex: none; }
+
+.dil-ratio-1x1 { aspect-ratio: 1 / 1; object-fit: cover; }
+.dil-ratio-4x3 { aspect-ratio: 4 / 3; object-fit: cover; }
+.dil-ratio-16x9 { aspect-ratio: 16 / 9; object-fit: cover; }
+.dil-ratio-3x2 { aspect-ratio: 3 / 2; object-fit: cover; }
 
 /* ---------------------------------------------------------------- code */
 
@@ -1398,9 +1972,10 @@ hr.dil-divider {
 }
 
 .dil-codeblock-filename {
-  color: var(--dil-muted);
-  font-family: var(--dil-mono);
-  font-size: var(--dil-size-xs);
+  color: var(--dil-ink);
+  font-family: var(--dil-font);
+  font-size: var(--dil-size-md);
+  font-weight: var(--dil-weight-semibold);
   line-height: 1.5;
 }
 
@@ -1408,9 +1983,10 @@ hr.dil-divider {
   margin: 0;
   padding: var(--dil-space-group) var(--dil-space-group-lg);
   overflow-x: auto;
-  border-radius: var(--dil-tile-radius);
-  background: var(--dil-surface);
-  box-shadow: var(--dil-elevation-sunken, inset 0 0 0 1px var(--dil-border));
+  white-space: pre;
+  border: 1px solid var(--dil-border-subtle);
+  border-radius: var(--dil-radius-md);
+  background: var(--dil-surface-sunken);
   font-family: var(--dil-mono);
   font-size: var(--dil-size-sm);
   line-height: 1.62;
@@ -1429,7 +2005,7 @@ hr.dil-divider {
   tab-size: 4;
 }
 .dil-code-keyword { color: var(--dil-badge-brand); }
-.dil-code-type { color: var(--dil-badge-info); }
+.dil-code-type { color: var(--dil-badge-warning); }
 .dil-code-comment { color: var(--dil-faint); }
 
 .dil-json {
@@ -1528,20 +2104,20 @@ hr.dil-divider {
 }
 
 .dil-field-label {
-  color: var(--dil-muted);
-  font-size: var(--dil-size-sm);
+  color: var(--dil-ink);
+  font-size: var(--dil-size-px13);
   line-height: 1.45;
-  font-weight: var(--dil-weight-medium);
+  font-weight: var(--dil-weight-semibold);
 }
 
-/* Range: a 20px pill track with a 16px thumb, inside a 32px hit area. */
+/* Range: a 6px pill track with an 18px thumb, inside a 28px hit area. */
 .dil-slider {
   display: flex;
   flex-direction: column;
   gap: var(--dil-space-tight);
   min-width: 0;
-  font-size: var(--dil-size-sm);
-  color: var(--dil-muted);
+  font-size: var(--dil-size-px13);
+  color: var(--dil-ink);
 }
 
 .dil-slider-head {
@@ -1549,11 +2125,16 @@ hr.dil-divider {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--dil-space-inner);
-  font-size: var(--dil-size-sm);
+  font-size: var(--dil-size-px13);
   line-height: 1.45;
 }
 
-.dil-slider-head > span { min-width: 0; overflow-wrap: anywhere; }
+.dil-slider-head > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--dil-ink);
+  font-weight: var(--dil-weight-semibold);
+}
 
 .dil-slider-value {
   color: var(--dil-ink);
@@ -1618,8 +2199,8 @@ hr.dil-divider {
   box-shadow: var(--dil-thumb-shadow);
 }
 
-.dil-range:hover::-webkit-slider-thumb { background: var(--dil-ink-hover); }
-.dil-range:hover::-moz-range-thumb { background: var(--dil-ink-hover); }
+.dil-range:hover::-webkit-slider-thumb { background: var(--dil-thumb); }
+.dil-range:hover::-moz-range-thumb { background: var(--dil-thumb); }
 
 .dil-range:focus-visible {
   outline: 2px solid var(--dil-focus);
@@ -1663,7 +2244,7 @@ hr.dil-divider {
 
 .dil-switch-track:not(:disabled):hover { background: var(--dil-pressed); }
 
-.dil-switch-track[aria-checked="true"] { background: var(--dil-badge-brand); }
+.dil-switch-track[aria-checked="true"] { background: var(--dil-accent-success); }
 
 .dil-switch-track[aria-checked="true"]:not(:disabled):hover {
   background: var(--dil-brand-pressed);
@@ -1704,7 +2285,7 @@ hr.dil-divider {
   width: 16px;
   height: 16px;
   margin: 3px 0 0;
-  accent-color: var(--dil-ink);
+  accent-color: var(--dil-accent-success);
   cursor: pointer;
 }
 
@@ -1753,7 +2334,7 @@ hr.dil-divider {
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--dil-ink);
+  accent-color: var(--dil-accent-success);
   cursor: pointer;
 }
 
@@ -1762,37 +2343,46 @@ hr.dil-divider {
 /* The renderer names the raw input of each control so a host can target it
  * without matching every input on the page. */
 .dil-check-input,
-.dil-choice-input { accent-color: var(--dil-ink); }
+.dil-choice-input { accent-color: var(--dil-accent-success); }
 
 /* Segmented: a surface track with a canvas thumb on the selected option. */
 .dil-segmented {
   display: inline-flex;
   align-self: flex-start;
-  gap: 2px;
+  gap: 3px;
   max-width: 100%;
-  padding: 2px;
+  min-width: 0;
+  padding: 3px;
   overflow-x: auto;
-  border-radius: var(--dil-radius-full);
-  background: var(--dil-surface);
+  overscroll-behavior-x: contain;
+  border-radius: var(--dil-radius-md);
+  background: var(--dil-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--dil-border-subtle);
   font-size: var(--dil-size-sm);
   scrollbar-width: none;
+}
+
+.dil-segmented-full {
+  display: flex;
+  width: 100%;
+  align-self: stretch;
 }
 
 .dil-segmented::-webkit-scrollbar { display: none; }
 
 .dil-segmented > button {
   flex: 1 0 auto;
-  padding: var(--dil-space-tight) var(--dil-space-group);
-  border: 0;
-  border-radius: var(--dil-radius-full);
+  padding: 6px var(--dil-space-group);
+  border: 1px solid transparent;
+  border-radius: calc(var(--dil-radius-md) - 3px);
   background: transparent;
   color: var(--dil-muted);
   font-family: inherit;
   font-size: var(--dil-size-sm);
-  line-height: 1.5;
+  line-height: 1.45;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 160ms ease-out, color 160ms ease-out;
+  transition: background 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
 }
 
 .dil-segmented > button:hover { color: var(--dil-ink); }
@@ -1802,13 +2392,16 @@ hr.dil-divider {
   outline-offset: 1px;
 }
 
+.dil-segmented > button.dil-segmented-active,
 .dil-segmented-active {
-  background: var(--dil-canvas);
+  background: var(--dil-surface-raised);
+  border-color: var(--dil-border-subtle);
   color: var(--dil-ink);
   font-weight: var(--dil-weight-semibold);
   box-shadow: var(--dil-segmented-thumb-shadow, 0 1px 2px rgb(31 36 48 / 14%));
 }
 
+.dil-segmented > button.dil-segmented-active:hover,
 .dil-segmented-active:hover { color: var(--dil-ink); }
 
 /* Stepper: two round buttons around a tabular readout. */
@@ -1933,8 +2526,17 @@ hr.dil-divider {
   outline-offset: 2px;
 }
 
-/* Secondary is the base look; naming it keeps the emitted class defined. */
-.dil-button-secondary { background: var(--dil-surface); color: var(--dil-ink); }
+/* Secondary is the base look; a subtle ring keeps it legible on every card surface. */
+.dil-button-secondary {
+  background: var(--dil-surface-raised);
+  border-color: var(--dil-border-strong);
+  color: var(--dil-ink);
+}
+
+.dil-button-block {
+  width: 100%;
+  align-self: stretch;
+}
 
 .dil-button-primary {
   background: var(--dil-ink);
@@ -2061,12 +2663,14 @@ hr.dil-divider {
 .dil-timeline {
   display: flex;
   flex-direction: column;
+  gap: 0;
   min-width: 0;
 }
 
 .dil-timeline-item {
   display: flex;
-  gap: var(--dil-space-inner);
+  align-items: stretch;
+  gap: var(--dil-space-group);
   min-width: 0;
 }
 
@@ -2074,64 +2678,70 @@ hr.dil-divider {
   flex: none;
   width: 8px;
   height: 8px;
-  margin-top: 7px;
+  margin-top: 8px;
   border-radius: 50%;
   background: var(--dil-brand);
 }
 
 .dil-timeline-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 5px;
   min-width: 0;
-  padding-bottom: var(--dil-space-group-lg);
+  padding-bottom: 24px;
 }
 
 .dil-timeline-item:last-child .dil-timeline-body { padding-bottom: 0; }
 
-/* Numbered rail: a 25px circle on each item and a 1px line that stops at the
- * last item instead of running past it. Neither appears without the props. */
+/* ChatGPT-style numbered rail: clean unboxed stage numbers + continuous 1px
+ * hairline rail that stops cleanly at the final stage, letting each stage carry
+ * full Markdown prose, formulas, and nested DIL components. */
 .dil-timeline-numbered .dil-timeline-number {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 25px;
-  height: 25px;
-  border-radius: 50%;
-  background: var(--dil-surface-strong);
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   color: var(--dil-ink);
-  font-size: var(--dil-size-xs);
-  font-weight: var(--dil-weight-semibold);
+  font-size: var(--dil-size-px13);
+  font-weight: var(--dil-weight-medium);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.dil-timeline-numbered .dil-timeline-item { gap: 10px; }
+.dil-timeline-numbered .dil-timeline-item { gap: 14px; }
 .dil-timeline-connector .dil-timeline-item { position: relative; }
 .dil-timeline-connector .dil-timeline-item:not(:last-child)::before {
   content: "";
   position: absolute;
-  top: 15px;
-  bottom: 0;
+  top: 20px;
+  bottom: 4px;
   left: 3px;
   width: 1px;
-  background: var(--dil-border);
+  background: var(--dil-border-subtle);
 }
 .dil-timeline-numbered.dil-timeline-connector .dil-timeline-item:not(:last-child)::before {
-  top: 25px;
-  left: 12px;
+  top: 28px;
+  bottom: 4px;
+  left: 11px;
 }
 
 .dil-timeline-head {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--dil-space-inner);
   min-width: 0;
 }
 
 .dil-timeline-title {
   color: var(--dil-ink);
-  font-size: var(--dil-size-md);
+  font-size: 15px;
   line-height: 1.5;
   font-weight: var(--dil-weight-semibold);
   overflow-wrap: anywhere;
@@ -2140,15 +2750,30 @@ hr.dil-divider {
 .dil-timeline-time {
   flex: none;
   color: var(--dil-muted);
-  font-size: var(--dil-size-sm);
+  font-size: var(--dil-size-px13);
+  line-height: 1.6;
   font-variant-numeric: tabular-nums;
 }
 
 .dil-timeline-note {
-  color: var(--dil-muted);
-  font-size: var(--dil-size-sm);
-  line-height: 1.5;
+  color: var(--dil-ink);
+  font-size: var(--dil-size-md);
+  line-height: 1.72;
   overflow-wrap: anywhere;
+}
+
+.dil-timeline-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dil-space-inner);
+  min-width: 0;
+  color: var(--dil-ink);
+  font-size: var(--dil-size-md);
+  line-height: 1.72;
+}
+
+.dil-timeline-content > .dil-text {
+  margin: 0;
 }
 
 .dil-steps {
@@ -2255,12 +2880,36 @@ hr.dil-divider {
   }
 }
 
-/* Narrow containers: the tables stop shrinking and scroll instead. */
+/* Narrow viewports (standalone pages) and narrow chat panes (container queries):
+ * multi-column grids, kv grids, and two-pane columns reflow automatically based
+ * on the actual fence width rather than waiting for the whole desktop window to
+ * shrink below 640px. */
 @media (max-width: 640px) {
   .dil-card { border-radius: var(--dil-radius-lg); }
   .dil-size-2xl { font-size: 24px; }
   .dil-size-3xl { font-size: 30px; }
-  .dil-grid-4, .dil-grid-5, .dil-grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dil-grid-3, .dil-grid-4, .dil-grid-5, .dil-grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dil-kv-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dil-columns { flex-direction: column; }
+  .dil-columns-col { flex: none !important; width: 100%; }
+}
+
+@container (max-width: 560px) {
+  .dil-grid-3, .dil-grid-4, .dil-grid-5, .dil-grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dil-kv-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dil-gallery-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (max-width: 480px) {
+  .dil-columns { flex-direction: column; }
+  .dil-columns-col { flex: none !important; width: 100%; }
+  .dil-row { flex-wrap: wrap; row-gap: var(--dil-space-inner); }
+  .dil-gallery-3, .dil-gallery-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (max-width: 320px) {
+  .dil-grid-2, .dil-grid-3, .dil-grid-4, .dil-grid-5, .dil-grid-6 { grid-template-columns: minmax(0, 1fr); }
+  .dil-kv-cols-2, .dil-kv-cols-3 { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ------------------------------------------------------------ completeness */
@@ -2313,7 +2962,22 @@ hr.dil-divider {
 .dil-board-canvas {
   position: relative;
   min-width: 0;
+  margin-inline: auto;
   transform-origin: top left;
+}
+
+.dil-board-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dil-board-backdrop-item,
+.dil-board-backdrop-item > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .dil-board-edges {
@@ -2324,7 +2988,7 @@ hr.dil-divider {
 }
 
 .dil-edge-line {
-  stroke: var(--dil-edge-stroke, var(--dil-border-strong));
+  stroke: var(--dil-edge-stroke, var(--dil-text-faint));
   stroke-width: 1.5;
   fill: none;
   vector-effect: non-scaling-stroke;
@@ -2354,6 +3018,7 @@ hr.dil-divider {
  * surface role as the card it sits on. */
 .dil-node {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--dil-space-inner);
   min-width: 0;
@@ -2434,6 +3099,253 @@ hr.dil-divider {
 
 .dil-node-overflow::before { content: "⋯"; }
 
+/* Swimlanes, timeline tracks, sequence lifelines & edge midpoint labels. */
+.dil-board-lanes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dil-lane {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--dil-border-subtle);
+  border-radius: var(--dil-radius-lg);
+  background: color-mix(in srgb, var(--dil-surface-sunken) 78%, transparent);
+  overflow: hidden;
+}
+
+.dil-lane-toned {
+  background: color-mix(in srgb, var(--dil-edge-color, var(--dil-accent-brand)) 7%, transparent);
+  border-color: color-mix(in srgb, var(--dil-edge-color, var(--dil-accent-brand)) 28%, var(--dil-border-subtle));
+}
+
+.dil-lane-horizontal {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.dil-lane-vertical {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.dil-lane-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: none;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.dil-lane-horizontal > .dil-lane-head {
+  border-right: 1px solid var(--dil-border-subtle);
+}
+
+.dil-lane-vertical > .dil-lane-head {
+  border-bottom: 1px solid var(--dil-border-subtle);
+}
+
+.dil-lane-toned.dil-lane-horizontal > .dil-lane-head {
+  border-right-color: color-mix(in srgb, var(--dil-edge-color, var(--dil-accent-brand)) 25%, var(--dil-border-subtle));
+}
+
+.dil-lane-toned.dil-lane-vertical > .dil-lane-head {
+  border-bottom-color: color-mix(in srgb, var(--dil-edge-color, var(--dil-accent-brand)) 25%, var(--dil-border-subtle));
+}
+
+.dil-lane-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+  color: var(--dil-ink);
+  font-size: var(--dil-size-px13);
+  font-weight: var(--dil-weight-semibold);
+  line-height: 1.35;
+}
+
+.dil-lane-toned .dil-lane-title {
+  color: var(--dil-edge-color, var(--dil-ink));
+}
+
+.dil-lane-icon {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  line-height: 1;
+}
+
+.dil-lane-sub {
+  max-width: 100%;
+  color: var(--dil-muted);
+  font-size: var(--dil-size-xs);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dil-board-axis {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dil-board-tick {
+  position: absolute;
+  transform: translateX(-50%);
+  color: var(--dil-muted);
+  font-size: var(--dil-size-xs);
+  font-weight: var(--dil-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dil-board-gridline {
+  stroke: var(--dil-border-subtle);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.dil-board-region {
+  position: absolute;
+  border-radius: var(--dil-radius-sm);
+  background: color-mix(in srgb, var(--dil-edge-color, var(--dil-accent-warning)) 10%, transparent);
+  pointer-events: none;
+}
+
+.dil-board-region-label {
+  position: absolute;
+  left: 50%;
+  bottom: -22px;
+  transform: translateX(-50%);
+  color: var(--dil-edge-color, var(--dil-warning));
+  font-size: var(--dil-size-xs);
+  font-weight: var(--dil-weight-semibold);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.dil-board-bar {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--dil-edge-color, var(--dil-accent-brand)) 48%, var(--dil-border-subtle));
+  border-left: 3px solid var(--dil-edge-color, var(--dil-accent-brand));
+  border-radius: var(--dil-radius-sm);
+  background: color-mix(in srgb, var(--dil-edge-color, var(--dil-accent-brand)) 16%, var(--dil-surface-raised));
+  color: var(--dil-ink);
+  overflow: hidden;
+}
+
+.dil-board-bar-title {
+  font-size: var(--dil-size-sm);
+  font-weight: var(--dil-weight-semibold);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dil-board-bar-body {
+  font-size: var(--dil-size-xs);
+  color: var(--dil-muted);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dil-seq-actor {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 12px;
+  border: 1px solid var(--dil-border-subtle);
+  border-radius: var(--dil-radius-md);
+  background: var(--dil-surface-raised);
+  box-shadow: var(--dil-elevation-raised);
+  text-align: center;
+}
+
+.dil-seq-actor-toned {
+  background: color-mix(in srgb, var(--dil-edge-color, var(--dil-accent-brand)) 11%, var(--dil-surface-raised));
+  border-color: color-mix(in srgb, var(--dil-edge-color, var(--dil-accent-brand)) 42%, var(--dil-border-subtle));
+}
+
+.dil-seq-actor-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dil-ink);
+  font-size: var(--dil-size-px13);
+  font-weight: var(--dil-weight-semibold);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.dil-seq-actor-toned .dil-seq-actor-title {
+  color: var(--dil-edge-color, var(--dil-ink));
+}
+
+.dil-seq-actor-sub {
+  color: var(--dil-muted);
+  font-size: var(--dil-size-xs);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.dil-seq-lifeline {
+  stroke: var(--dil-border-strong);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 4;
+}
+
+.dil-seq-activation {
+  position: absolute;
+  border: 1px solid color-mix(in srgb, var(--dil-edge-color, var(--dil-accent-brand)) 62%, var(--dil-border-subtle));
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--dil-edge-color, var(--dil-accent-brand)) 26%, var(--dil-surface-raised));
+  pointer-events: none;
+}
+
+.dil-board-edge-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dil-edge-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 1px 7px;
+  border: 1px solid var(--dil-border-subtle);
+  border-radius: var(--dil-radius-sm);
+  background: var(--dil-surface-default);
+  color: var(--dil-ink);
+  font-size: var(--dil-size-xs);
+  font-weight: var(--dil-weight-medium);
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.dil-edge-label-self {
+  transform: translate(0, -50%);
+}
+
 /* ---------------------------------------------------------- diagnostics */
 
 /* The corner badge for a card's weak problems (spec/repair.md 第 23 行).
@@ -2482,6 +3394,7 @@ body[data-dil-scheme="dark"] .dil-el {
  * and margin inline; position is the one thing it leaves to this sheet. */
 .dil-fence {
   position: relative;
+  container-type: inline-size;
 }
 
 .dil-diag {
@@ -2612,123 +3525,263 @@ body[data-dil-scheme="dark"] .dil-el {
 .dil-chart-svg { display: block; width: 100%; }
 .dil-chart-area { opacity: 0.18; }
 .dil-chart-line { vector-effect: non-scaling-stroke; }
-.dil-chart-bar { opacity: 0.9; }
-.dil-chart-dot, .dil-chart-slice, .dil-chart-arc { opacity: 0.94; }
+.dil-chart-bar { opacity: 0.92; transition: opacity 120ms ease-out; }
+.dil-chart-dot, .dil-chart-slice, .dil-chart-arc { opacity: 0.96; }
+.dil-chart-dot-ring { stroke: var(--dil-surface-default); }
+.dil-chart-hover-layer { pointer-events: none; }
+.dil-chart-crosshair {
+  stroke: var(--dil-border-strong);
+  stroke-opacity: 0.7;
+  stroke-width: 1;
+  pointer-events: none;
+}
+.dil-chart-hover-dot {
+  stroke: var(--dil-surface-default);
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+.dil-chart-tooltip {
+  position: absolute;
+  z-index: 8;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 132px;
+  padding: 9px 12px;
+  border: 1px solid var(--dil-border-subtle);
+  border-radius: var(--dil-radius-md);
+  background: var(--dil-surface-sunken);
+  box-shadow: var(--dil-elevation-overlay);
+  color: var(--dil-ink);
+  font-size: var(--dil-size-sm);
+  line-height: 1.45;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 60ms ease-out, transform 60ms ease-out;
+}
+.dil-chart-tooltip[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+.dil-chart-tooltip-title {
+  font-size: var(--dil-size-px13);
+  font-weight: var(--dil-weight-semibold);
+  color: var(--dil-ink);
+}
+.dil-chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.dil-chart-tooltip-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.dil-chart-tooltip-name {
+  color: var(--dil-muted);
+  font-size: var(--dil-size-sm);
+}
+.dil-chart-tooltip-val {
+  margin-left: auto;
+  padding-left: 6px;
+  color: var(--dil-ink);
+  font-size: var(--dil-size-sm);
+  font-weight: var(--dil-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
 
 /* Vector canvas and primitives. */
-.dil-svg { display: block; max-width: 100%; }
+.dil-svg { display: block; max-width: 100%; height: auto; }
+.dil-svg-responsive { width: 100%; }
+.dil-svg-center { margin-inline: auto; }
+.dil-svg-end { margin-inline-start: auto; }
 .dil-svg-path, .dil-svg-rect, .dil-svg-circle, .dil-svg-line { vector-effect: non-scaling-stroke; }
 .dil-svg-text { font-family: var(--dil-font); }
 
-/* Carousel: a scroll-snap strip. No shadow, no elevation: content stays flat.
- *
- * A strip that scrolls has to say so, and the cue is a thin rail under the row
- * with a thumb that tracks the scroll. The rail is drawn by this sheet rather
- * than by the browser chrome: a native bar is overlay-only on some platforms,
- * so the same block would look different in the app and in a static preview.
- * The thumb rides a scroll-driven animation; where that is unsupported it sits
- * at the start of the rail, which still reads as "this row scrolls". */
+/* Carousel: ChatGPT-style frameless editorial strip with hidden scrollbar,
+ * floating circular prev/next chevron buttons, and smooth mouse drag scroll. */
 .dil-carousel {
   position: relative;
   min-width: 0;
-  padding-bottom: 10px;
-  timeline-scope: --dil-strip;
-}
-.dil-carousel::before,
-.dil-carousel::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  height: 3px;
-  border-radius: var(--dil-radius-full);
-  pointer-events: none;
-}
-.dil-carousel::before {
-  left: 0;
-  right: 0;
-  background: var(--dil-border-subtle);
-}
-.dil-carousel::after {
-  left: 0;
-  width: 28%;
-  background: var(--dil-text-secondary);
-  animation: dil-strip-thumb linear both;
-  animation-timeline: --dil-strip;
-}
-@keyframes dil-strip-thumb {
-  from { transform: translateX(0); }
-  to { transform: translateX(257%); }
 }
 .dil-carousel-track {
   display: flex;
-  gap: var(--dil-space-inner);
+  gap: var(--dil-space-group);
   overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-timeline: --dil-strip x;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+  padding: 2px 0 4px;
+  cursor: grab;
 }
 .dil-carousel-track::-webkit-scrollbar { display: none; }
+.dil-carousel-dragging {
+  cursor: grabbing;
+  user-select: none;
+  scroll-snap-type: none;
+}
+.dil-carousel-nav {
+  position: absolute;
+  top: 38%;
+  transform: translateY(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--dil-border-subtle);
+  border-radius: 50%;
+  background: var(--dil-surface-overlay);
+  color: var(--dil-ink);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 14%);
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 150ms ease-out, background-color 150ms ease-out, transform 150ms ease-out;
+}
+.dil-carousel-nav:hover {
+  background: var(--dil-surface-sunken);
+  transform: translateY(-50%) scale(1.04);
+}
+.dil-carousel-nav:focus-visible {
+  outline: 2px solid var(--dil-focus);
+  outline-offset: 2px;
+}
+.dil-carousel-nav[data-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+.dil-carousel-nav-prev { left: 8px; }
+.dil-carousel-nav-next { right: 8px; }
 .dil-carousel-item {
   display: flex;
-  flex: 0 0 210px;
+  flex: 0 0 206px;
   flex-direction: column;
-  gap: var(--dil-space-tight);
+  gap: var(--dil-space-inner);
   min-width: 0;
-  padding: var(--dil-space-group);
-  border-radius: var(--dil-tile-radius);
-  background: var(--dil-surface);
-  box-shadow: inset 0 0 0 1px var(--dil-border-subtle);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   scroll-snap-align: start;
 }
-.dil-carousel-title { font-size: var(--dil-size-md); font-weight: var(--dil-weight-semibold); color: var(--dil-ink); }
-.dil-carousel-body { font-size: var(--dil-size-sm); color: var(--dil-text-secondary); }
-.dil-carousel-caption { font-size: var(--dil-size-xs); color: var(--dil-text-faint); }
-.dil-carousel-track { transition: scroll-left 160ms ease-out; }
-@media (prefers-reduced-motion: reduce) { .dil-carousel-track { transition: none; } }
+.dil-carousel-slide {
+  display: flex;
+  flex: 0 0 206px;
+  flex-direction: column;
+  gap: var(--dil-space-inner);
+  min-width: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  scroll-snap-align: start;
+}
+.dil-carousel-media {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--dil-border-subtle);
+  border-radius: var(--dil-radius-lg);
+  background: var(--dil-surface-sunken);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dil-carousel-media > img,
+.dil-carousel-media > svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.dil-carousel-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 2px;
+  min-width: 0;
+}
+.dil-carousel-title { font-size: var(--dil-size-md); font-weight: var(--dil-weight-semibold); color: var(--dil-ink); line-height: 1.5; }
+.dil-carousel-body { font-size: var(--dil-size-px13); color: var(--dil-ink); line-height: 1.55; }
+.dil-carousel-caption { font-size: var(--dil-size-sm); color: var(--dil-muted); line-height: 1.55; }
 
 /* Codeblock copy affordance: a flat small button, no sculpted pair. */
 .dil-codeblock-head { display: flex; align-items: center; justify-content: space-between; gap: var(--dil-space-inner); }
 .dil-codeblock-copy {
-  padding: 2px var(--dil-space-inner);
-  border: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--dil-border-subtle);
   border-radius: var(--dil-radius-sm);
-  background: var(--dil-surface);
-  color: var(--dil-text-secondary);
-  font: 600 var(--dil-size-xs)/1.5 var(--dil-font);
+  background: var(--dil-surface-raised);
+  color: var(--dil-text-primary);
+  font: 500 var(--dil-size-xs)/1.4 var(--dil-font);
   cursor: pointer;
   transition: background 150ms ease-out, opacity 150ms ease-out;
 }
 .dil-codeblock-copy:hover { background: var(--dil-surface-overlay); }
 
 /* Popover: native disclosure for focus/close, CSS for placement. */
-.dil-popover { position: relative; display: inline-block; }
+.dil-popover {
+  position: relative;
+  display: inline-flex;
+  align-self: flex-start;
+  width: fit-content;
+}
 .dil-popover-trigger {
-  padding: 2px var(--dil-space-inner);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-surface);
+  background: var(--dil-surface-raised);
+  box-shadow: var(--dil-ring);
   color: var(--dil-text-secondary);
-  font: 600 var(--dil-size-xs)/1.5 var(--dil-font);
+  font: 600 var(--dil-size-xs)/1.4 var(--dil-font);
   cursor: pointer;
   list-style: none;
+  user-select: none;
+}
+.dil-popover-trigger.dil-badge-tone-brand { background: var(--dil-badge-brand-wash); color: var(--dil-badge-brand); }
+.dil-popover-trigger.dil-badge-tone-info { background: var(--dil-badge-info-wash); color: var(--dil-badge-info); }
+.dil-popover-trigger.dil-badge-tone-success { background: var(--dil-badge-success-wash); color: var(--dil-badge-success); }
+.dil-popover-trigger.dil-badge-tone-warn { background: var(--dil-badge-warning-wash); color: var(--dil-badge-warning); }
+.dil-popover-trigger.dil-badge-tone-error { background: var(--dil-badge-danger-wash); color: var(--dil-badge-danger); }
+.dil-popover-icon {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: var(--dil-weight-semibold);
 }
 .dil-popover-trigger::-webkit-details-marker { display: none; }
 .dil-popover:not([open]) .dil-popover-panel { display: none; }
 .dil-popover-panel {
   position: absolute;
-  z-index: 5;
+  z-index: 10;
   top: calc(100% + 6px);
   left: 0;
   display: flex;
   flex-direction: column;
   gap: var(--dil-space-tight);
-  min-width: 200px;
-  max-width: 320px;
-  padding: var(--dil-space-inner) var(--dil-space-group);
+  min-width: 220px;
+  max-width: 300px;
+  padding: var(--dil-space-group);
   border-radius: var(--dil-radius-md);
   background: var(--dil-surface-raised);
   box-shadow: var(--dil-elevation-overlay);
   color: var(--dil-text-primary);
   font-size: var(--dil-size-xs);
+  line-height: 1.55;
+}
+.dil-popover-end > .dil-popover-panel {
+  left: auto;
+  right: 0;
 }
 .dil-popover-title { font-weight: var(--dil-weight-semibold); }
 .dil-popover-body { color: var(--dil-text-secondary); }

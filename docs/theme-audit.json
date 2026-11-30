@@ -1,8 +1,8 @@
 {
-  "date": "2026-11-28",
+  "date": "2026-11-30",
   "theme": "neumorphic",
-  "cssBytes": 85823,
-  "materialKeys": 50,
+  "cssBytes": 110113,
+  "materialKeys": 61,
   "hostFallbacks": 12,
   "darkSelectors": [
     ".dil-el.dil-dark",
@@ -24,12 +24,12 @@
     {
       "name": "key sets agree and equal MATERIAL_KEYS",
       "pass": true,
-      "detail": "light=50 dark=50 material=50"
+      "detail": "light=61 dark=61 material=61"
     },
     {
       "name": "46 legacy material keys are the baseline",
       "pass": true,
-      "detail": "keys=50"
+      "detail": "keys=61"
     },
     {
       "name": "every value is an unresolved string",
@@ -60,7 +60,7 @@
       "pass": true
     },
     {
-      "name": "entry animation survives",
+      "name": "cards have no re-entry animation",
       "pass": true
     },
     {
@@ -74,7 +74,7 @@
     {
       "name": "button rules use the rendered class",
       "pass": true,
-      "detail": "blocks=21"
+      "detail": "blocks=22"
     },
     {
       "name": "buttons keep no sculpted pair",
@@ -106,12 +106,12 @@
     {
       "name": "elevation geometry matches the reference envelope",
       "pass": true,
-      "detail": "8/20 + 5/12, 80% highlight"
+      "detail": "ChatGPT-aligned light/dark canvas + clean neutral card edge shadow + 5 graphical accents"
     },
     {
       "name": "five badge washes stay distinct and non-grey",
       "pass": true,
-      "detail": "#e3f0e7 #f8eed4 #f7e4e1 #e3eff4 #e6ebf8"
+      "detail": "#eef6e9 #fcf4e3 #fcedec #eaf5f8 #edf4fb"
     },
     {
       "name": "dead selectors are unused",

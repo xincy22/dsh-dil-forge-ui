@@ -53,6 +53,8 @@ register({
       props.padding === undefined ? 'dil-pad-4' : pad(props.padding),
       props.gap === undefined ? 'dil-gap-3' : gap(props.gap),
       props.radius === undefined ? 'dil-radius-xl' : radiusClass(props.radius),
+      props.align === undefined ? undefined : alignClass(props.align),
+      props.variant === 'flat' ? 'dil-card-flat' : undefined,
       marginClass(props.margin),
     ),
     style: styleOf(surfaceStyle(props), insetStyle(props.margin, 'margin')),
@@ -104,14 +106,22 @@ register({
   tabs: (node, props, ctx) => {
     const matches = node.children.filter((child) => child.props.id === props.value)
     const active = matches[0] === undefined ? node.children[0] : matches[0]
+    const segmented = props.variant === 'segmented'
     return el(ctx, 'div', {
-      className: cx('dil-el', 'dil-tabs'),
+      className: cx('dil-el', 'dil-tabs', segmented ? 'dil-tabs-segmented' : undefined),
     }, [
-      el(ctx, 'div', { className: cx('dil-el', 'dil-tabs-bar') }, node.children.map((child) => el(ctx, 'span', {
+      el(ctx, 'div', {
+        className: cx('dil-el', 'dil-tabs-bar'),
+        role: 'tablist',
+      }, node.children.map((child) => el(ctx, 'button', {
         key: 'tab' + child.id,
+        type: 'button',
+        role: 'tab',
+        'aria-selected': child === active,
+        onClick: typeof props.onChange === 'function' ? () => props.onChange(child.props.id) : undefined,
         className: cx('dil-el', 'dil-tab-item', child === active ? 'dil-tab-active' : undefined),
       }, str(child.props.label)))),
-      el(ctx, 'div', { className: cx('dil-el', 'dil-tabs-body') },
+      el(ctx, 'div', { className: cx('dil-el', 'dil-tabs-body'), role: 'tabpanel' },
         active === undefined ? [] : kids(active, ctx)),
     ])
   },

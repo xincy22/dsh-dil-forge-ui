@@ -1,9 +1,11 @@
 /**
- * DIL — the catalog as prompt text.
+ * DIL — the catalog as structured prompt text.
  *
- * The model reads the catalog in a system prompt; this module prints it from
- * the same table the compiler validates against, so a documented property and
- * an accepted property are the same property.
+ * The model reads the catalog in a skill/system prompt; this module prints it
+ * directly from the compiler's validation table (`entries.js`) grouped by
+ * architectural role (layout -> data -> controls -> vector/diagrams -> media ->
+ * text/math -> composites -> aliases) so agents compose free-form layouts
+ * reliably instead of guessing from an unstructured list.
  *
  * @module dil-core/catalog/prompt
  */
@@ -12,15 +14,59 @@ import { COMPONENTS } from './entries.js'
 import { scaleNames } from './contracts.js'
 import { SPACE, RADIUS, SIZE, WEIGHT, TONE, BACKGROUND } from './tokens.js'
 
-/** Catalogue groups, in prompt order. */
+/**
+ * Pure compatibility aliases still accepted by the compiler/runtime for old
+ * documents, but omitted from AI prompt text so models never mix duplicates.
+ */
+export const HIDDEN_ALIASES = new Set(['column', 'radio-group', 'segmented-control'])
+
+/** Duplicate prop aliases accepted silently by the compiler, omitted from prompt text. */
+const HIDDEN_PROP_ALIASES = {
+  segmented: new Set(['block']),
+  button: new Set(['fullWidth']),
+  item: new Set(['date']),
+}
+
+/**
+ * Functional taxonomy in composition order.
+ * Each entry is [groupTitle, guidanceLine, componentNames].
+ */
 const GROUPS = [
-  ['Layout', ['box', 'row', 'column', 'grid', 'card', 'divider', 'spacer', 'scroll', 'tabs', 'tab', 'reveal', 'columns']],
-  ['Board', ['board', 'node', 'edge']],
-  ['Text', ['title', 'text', 'bold', 'italic', 'code', 'caption', 'label', 'link', 'kbd', 'quote', 'callout', 'list', 'item']],
-  ['Math', ['math']],
-  ['Controls', ['slider', 'switch', 'checkbox', 'radio', 'radio-group', 'segmented', 'segmented-control', 'select', 'input', 'textarea', 'stepper', 'rating', 'option', 'field', 'button', 'actions', 'form']],
-  ['Data', ['table', 'kv', 'stat', 'progress', 'badge', 'pill', 'avatar', 'image', 'gallery', 'icon', 'chart', 'sparkline', 'timeline', 'steps', 'codeblock', 'json']],
-  ['Composites', ['statRow', 'pricingCard', 'productCard', 'choiceCard']],
+  [
+    '1. Layout & Composition',
+    'Dissolve the prose/UI boundary: put bare `<chart>`, `<timeline>`, `<table>`, `<carousel>`, `<statRow>`, `<grid>`, `<columns>`, `<row>`, or `<box>` directly at the fence root; reserve `<card>` strictly for self-contained interactive widgets, multi-part panels, or explicit card tiles. Non-overlapping layout roles: `<grid>` for equal columns, `<columns>` for asymmetric 2-pane splits (auto-stacks when narrow), `<row>` for compact single-line headers/badges/controls.',
+    ['card', 'box', 'row', 'grid', 'columns', 'tabs', 'tab', 'reveal', 'carousel', 'scroll', 'popover', 'divider', 'spacer'],
+  ],
+  [
+    '2. Data & Visualization',
+    'Headline metrics, pure-SVG charts, proportional progress/bit bars, tables, icon-led `<kv layout="row" divided>` rows, rich numbered `<timeline>` stage rails (use `<steps>` only for `current`/`done` progress wizards), and syntax-highlighted code.',
+    ['stat', 'chart', 'sparkline', 'progress', 'table', 'kv', 'timeline', 'steps', 'badge', 'pill', 'codeblock', 'json'],
+  ],
+  [
+    '3. Interactive Controls',
+    'Bind to `{@body const [v, setV] = DIL.useState(init)}` at top of fence. Prefer `segmented` for 2-5 options, `select` for 6+.',
+    ['segmented', 'radio', 'select', 'checkbox', 'switch', 'rating', 'slider', 'stepper', 'input', 'textarea', 'button', 'actions', 'form', 'option', 'field'],
+  ],
+  [
+    '4. Diagrams, Swimlanes, Timelines & Sequences (prefer `board` over raw `svg`)',
+    'NEVER hand-draw charts, swimlanes, sequence diagrams, timelines, tables, or dense multi-text diagrams in raw `svg`. Use `<board>` + `<lane>` + `<node>` + `<edge>` for ALL 4 swimlane/diagram modes with zero manual coordinates: (a) flow/tree (`<board direction="right|down">`), (b) horizontal/vertical BPMN swimlanes (`<board direction="right|down">` with `<lane>` wrapping `<node>`), (c) multi-track time/pipeline swimlanes (`<board layout="timeline" ticks={[...]} regions={[...]}>` with `<node start={...} end={...}/>` inside `<lane>`), and (d) sequence lifelines (`<board layout="sequence">` with `<lane>` participants + chronological `<edge label="..."/>`). For bespoke organic skeletons, place a minimal line-only `svg` (no text) inside `board` behind pinned `<node x={...} y={...}>` panels.',
+    ['board', 'lane', 'node', 'edge', 'svg', 'rect', 'circle', 'line', 'path', 'polygon', 'polyline', 'svg-text'],
+  ],
+  [
+    '5. Media & Icons',
+    'Built-in 24x24 stroke SVG icons, images with aspect ratio, galleries, and entity avatars.',
+    ['icon', 'image', 'gallery', 'avatar'],
+  ],
+  [
+    '6. In-Card Typography & Math',
+    'For text/formulas INSIDE components only. NEVER wrap ordinary bullet or numbered lists in `<list>` (keep plain lists, headings, prose, and static formulas as native Markdown outside fences). Reserve `<list>` strictly for `variant="checklist"`; use `<kv layout="row" divided>` for icon-led divided rows.',
+    ['title', 'text', 'caption', 'label', 'bold', 'italic', 'code', 'link', 'kbd', 'quote', 'callout', 'list', 'item', 'math'],
+  ],
+  [
+    '7. Ready-Made Composites',
+    'Higher-level templates expanded by the runtime into primitives above.',
+    ['statRow', 'choiceCard', 'pricingCard', 'productCard'],
+  ],
 ]
 
 /** One property, rendered for the prompt. */
@@ -45,16 +91,23 @@ function propText(spec) {
  * @param {'full' | 'compact'} detail - `full` prints every property of every
  *   component; `compact` prints one line per component, for a small context
  *   window.
- * @returns the catalogue, ready to append to a system prompt.
+ * @returns the catalogue, ready to append to a system prompt or skill body.
  */
 export function catalogText(detail = 'full') {
   const out = ['### Catalog', '']
-  for (const [group, names] of GROUPS) {
+  const seen = new Set()
+  const emitGroup = (group, guidance, names) => {
     out.push(`#### ${group}`, '')
+    if (guidance) out.push(`> ${guidance}`, '')
     for (const name of names) {
+      if (HIDDEN_ALIASES.has(name)) continue
       const entry = COMPONENTS[name]
       if (entry === undefined) continue
-      const props = Object.entries(entry.props).map(([key, spec]) => `${key}=${propText(spec)}`)
+      seen.add(name)
+      const skipProps = HIDDEN_PROP_ALIASES[name]
+      const props = Object.entries(entry.props)
+        .filter(([key]) => !skipProps || !skipProps.has(key))
+        .map(([key, spec]) => `${key}=${propText(spec)}`)
       if (detail === 'compact') {
         out.push(`- \`<${name}>\` - ${entry.doc}`)
       } else {
@@ -65,6 +118,9 @@ export function catalogText(detail = 'full') {
     }
     out.push('')
   }
+  for (const [group, guidance, names] of GROUPS) emitGroup(group, guidance, names)
+  const extra = Object.keys(COMPONENTS).filter((name) => !seen.has(name) && !HIDDEN_ALIASES.has(name))
+  if (extra.length > 0) emitGroup('Other', '', extra)
   out.push('### Tokens', '')
   out.push(`- spacing: 0-8 -> ${Object.values(SPACE).join('/')} px`)
   out.push(`- radius: ${Object.keys(RADIUS).join('|')}`)

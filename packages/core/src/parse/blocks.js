@@ -10,7 +10,7 @@
  */
 
 import { readBalanced } from '../scan.js'
-import { parseTag } from './tags.js'
+import { parseTag, RAW_TEXT_TAGS, findRawClose } from './tags.js'
 
 /* ------------------------------------------------------------------ *
  * Block structure
@@ -53,6 +53,12 @@ function markupState(source) {
     }
     const parsed = parseTag(source, i)
     if (parsed === null) { partial = true; break }
+    if (!parsed.selfClosing && RAW_TEXT_TAGS.has(parsed.name)) {
+      const close = findRawClose(source, parsed.end, parsed.name)
+      if (close === null) { depth += 1; break }
+      i = close.end
+      continue
+    }
     if (!parsed.selfClosing) depth += 1
     i = parsed.end
   }

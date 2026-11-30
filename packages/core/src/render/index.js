@@ -50,9 +50,9 @@ import './draw/media.js'
 import './draw/svg.js'
 import './draw/chart.js'
 import './draw/misc.js'
-import { board, pane, edge } from './board/index.js'
+import { board, pane, edge, lane } from './board/index.js'
 
-Object.assign(RENDERERS, { board, node: pane, edge })
+Object.assign(RENDERERS, { board, lane, node: pane, edge })
 
 /** The visible placeholder for a component this host cannot draw. */
 function placeholder(node, ctx, why) {

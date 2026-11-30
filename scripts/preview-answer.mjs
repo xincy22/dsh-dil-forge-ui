@@ -24,30 +24,130 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import katex from 'katex'
 
+import { buildSync } from 'esbuild'
+
 import { compileDil } from '../packages/core/src/emit/index.js'
 import { decodeBatch, renderBatch } from '../packages/core/src/render/index.js'
 import { themeCss } from '../packages/core/src/theme/index.js'
 
 const root = path.resolve(import.meta.dirname, '..')
-const TEMP_DIR = path.join(os.tmpdir(), 'dil-preview-answer')
-fs.mkdirSync(TEMP_DIR, { recursive: true })
-
 const argv = process.argv.slice(2)
 const flagValue = (name, fallback) => {
   const hit = argv.find(item => item.startsWith(name + '='))
   return hit === undefined ? fallback : hit.slice(name.length + 1)
 }
+const hasFlag = (name) => argv.includes(name)
 const positional = argv.filter(item => !item.startsWith('--'))
 const sourceArg = positional[0] === undefined ? 'showcase-nvidia-gpu.md' : positional[0]
 const stemArg = positional[1] === undefined ? path.basename(sourceArg, path.extname(sourceArg)) : positional[1]
 const source = path.isAbsolute(sourceArg) ? sourceArg : path.join(root, 'docs', sourceArg)
-const MAX_HEIGHT = Number(flagValue('--max-height', process.env.PREVIEW_MAX_HEIGHT === undefined ? 12000 : process.env.PREVIEW_MAX_HEIGHT))
+const outDirArg = flagValue('--out-dir', '')
+const TEMP_DIR = outDirArg !== '' ? path.resolve(outDirArg) : path.join(os.tmpdir(), 'dil-preview-answer')
+fs.mkdirSync(TEMP_DIR, { recursive: true })
+const INTERACTIVE = hasFlag('--interactive')
+const HIDE_META = hasFlag('--no-meta')
+const MAX_HEIGHT = Number(flagValue('--max-height', process.env.PREVIEW_MAX_HEIGHT === undefined ? 16000 : process.env.PREVIEW_MAX_HEIGHT))
 const WIDTH = Number(flagValue('--width', process.env.PREVIEW_WIDTH === undefined ? 1400 : process.env.PREVIEW_WIDTH))
 if (!Number.isFinite(MAX_HEIGHT) || MAX_HEIGHT < 320) throw new Error('MAX_HEIGHT must be at least 320')
 if (!Number.isFinite(WIDTH) || WIDTH < 320) throw new Error('WIDTH must be at least 320')
 
 const THEME_CSS = themeCss()
 const katexCss = fs.readFileSync(path.join(root, 'node_modules', 'katex', 'dist', 'katex.min.css'), 'utf8')
+const katexJs = INTERACTIVE ? fs.readFileSync(path.join(root, 'node_modules', 'katex', 'dist', 'katex.min.js'), 'utf8') : ''
+const interactiveBundle = INTERACTIVE ? buildSync({
+  stdin: {
+    contents: `
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import { createDilRuntime } from './packages/core/src/runtime.js'
+      import { buildComposites } from './packages/core/src/composite.js'
+      import { decodeBatch, renderBatch } from './packages/core/src/render/index.js'
+      import { enhanceDilRoot } from './packages/plugin/src/enhance.js'
+
+      const VOID_TAGS = new Set(['input', 'img', 'br', 'hr'])
+
+      function collectText(children) {
+        if (children === null || children === undefined || typeof children === 'boolean') return ''
+        if (typeof children === 'string' || typeof children === 'number') return String(children)
+        if (Array.isArray(children)) return children.map(collectText).join('')
+        if (typeof children === 'object' && children.props) return collectText(children.props.children)
+        return ''
+      }
+
+      function normalizeTree(node) {
+        if (Array.isArray(node)) return node.map(normalizeTree)
+        if (!React.isValidElement(node)) return node
+        if (VOID_TAGS.has(node.type)) {
+          const { children: _drop, ...rest } = node.props || {}
+          return React.createElement(node.type, { ...rest, key: node.key })
+        }
+        const props = node.props || {}
+        const cls = typeof props.className === 'string' ? props.className : ''
+        if (node.type === 'span' && (cls.includes('dil-math') || cls.includes('dil-inline-math')) && window.katex) {
+          const tex = collectText(props.children)
+          const block = !cls.includes('dil-inline-math') && cls.includes('dil-math')
+          try {
+            const html = window.katex.renderToString(tex, { displayMode: block, throwOnError: false, trust: false, output: 'htmlAndMathml' })
+            return React.createElement('span', {
+              key: node.key,
+              className: block ? 'katex-host is-block' : 'katex-host',
+              dangerouslySetInnerHTML: { __html: html },
+            })
+          } catch {}
+        }
+        if (props.children !== undefined) {
+          const nextKids = normalizeTree(props.children)
+          if (nextKids !== props.children) {
+            return Array.isArray(nextKids)
+              ? React.cloneElement(node, null, ...nextKids)
+              : React.cloneElement(node, null, nextKids)
+          }
+        }
+        return node
+      }
+
+      function FenceApp({ prog, host }) {
+        const stateRef = React.useRef(null)
+        const [tick, setTick] = React.useState(0)
+        if (stateRef.current === null) {
+          const rt = createDilRuntime({ catalog: buildComposites })
+          const nodes = new Map()
+          const onHandler = (id) => (...args) => {
+            const res = rt.dispatch({ handler: id, args })
+            if (res && res.ok) {
+              decodeBatch(res, nodes, { onHandler })
+              setTick((v) => v + 1)
+            }
+          }
+          const first = rt.loadProgram({ code: prog.code, constants: prog.constants })
+          if (first && first.ok) decodeBatch(first, nodes, { onHandler })
+          stateRef.current = { rt, nodes }
+        }
+        const painted = renderBatch({ ops: [], strings: [] }, { h: React.createElement, nodes: stateRef.current.nodes }).element
+        React.useEffect(() => enhanceDilRoot(host), [tick, host])
+        return React.createElement(React.Fragment, null, normalizeTree(painted))
+      }
+
+      window.__DIL_HYDRATE__ = function(programs) {
+        const hosts = document.querySelectorAll('.dil-fence[data-fence-index]')
+        for (const host of hosts) {
+          const idx = Number(host.dataset.fenceIndex)
+          const prog = programs[idx]
+          if (!prog) continue
+          const root = createRoot(host)
+          root.render(React.createElement(FenceApp, { prog, host }))
+        }
+      }
+    `,
+    resolveDir: root,
+    loader: 'js',
+  },
+  bundle: true,
+  write: false,
+  format: 'iife',
+  define: { 'process.env.NODE_ENV': '"production"' },
+  minify: true,
+}).outputFiles[0].text : ''
 const generated = fs.readFileSync(path.join(root, 'packages/plugin/src/generated/runner-source.js'), 'utf8')
 const generatedAt = generated.indexOf('export const RUNNER_SOURCE = ')
 if (generatedAt === -1) throw new Error('run npm run build:runner first')
@@ -162,7 +262,16 @@ function renderProse(lines) {
   }
   const flushQuote = () => {
     if (quote === null) return
-    out.push('<blockquote>' + quote.map(line => '<p>' + inline(line) + '</p>').join('') + '</blockquote>')
+    const inner = quote
+      .map((line) => line.trim())
+      .filter((line) => line !== '')
+      .map((line) => {
+        const heading = /^(#{1,3})\s+(.*)$/.exec(line)
+        if (heading !== null) return '<h' + heading[1].length + '>' + inline(heading[2]) + '</h' + heading[1].length + '>'
+        return '<p>' + inline(line) + '</p>'
+      })
+      .join('')
+    out.push('<blockquote>' + inner + '</blockquote>')
     quote = null
   }
   const startList = (tag, item) => {
@@ -190,6 +299,11 @@ function renderProse(lines) {
     }
     if (trimmed === '') {
       flushParagraph(); flushList(); flushQuote()
+      continue
+    }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      flushParagraph(); flushList(); flushQuote()
+      out.push('<hr>')
       continue
     }
     const heading = /^(#{1,3})\s+(.*)$/.exec(trimmed)
@@ -283,8 +397,10 @@ function typeset(node) {
   const kids = React.Children.toArray(node.props.children)
   if (node.type === 'span' && kids.length === 1 && typeof kids[0] === 'string') {
     const raw = kids[0]
-    if (/\\[a-zA-Z(\[]/.test(raw)) {
-      const display = node.props.style !== undefined && node.props.style.display === 'block'
+    const cls = typeof node.props.className === 'string' ? node.props.className : ''
+    const isMathNode = cls.includes('dil-math') || cls.includes('dil-inline-math')
+    if (isMathNode || /\\[a-zA-Z(\[]/.test(raw)) {
+      const display = cls.includes('dil-math') || (node.props.style !== undefined && node.props.style.display === 'block')
       return React.createElement('span', {
         className: display ? 'katex-host is-block' : 'katex-host',
         dangerouslySetInnerHTML: { __html: katexHtml(raw, display) },
@@ -304,38 +420,52 @@ function typeset(node) {
 const answer = fs.readFileSync(source, 'utf8')
 const segments = segmentsOf(answer)
 const stats = { fences: 0, nodes: 0, statements: 0, math: 0, diagnostics: 0 }
+const interactivePrograms = []
 const body = segments.map((segment) => {
   if (segment.kind === 'prose') return '<div class="prose">\n' + renderProse(segment.lines) + '\n</div>'
   const { compiled, painted } = runProgram(segment.code)
+  const fenceIndex = stats.fences
   stats.fences += 1
   stats.nodes += compiled.stats.nodes
   stats.statements += compiled.stats.statements
   stats.math += compiled.stats.math
   stats.diagnostics += compiled.diagnostics.length
-  return '<div class="dil-el dil-fence">\n' + renderToStaticMarkup(React.createElement(React.Fragment, null, painted.map(typeset))) + '\n</div>'
+  if (INTERACTIVE) {
+    interactivePrograms.push({ code: compiled.code, constants: compiled.constants })
+  }
+  return '<div class="dil-el dil-fence" data-fence-index="' + fenceIndex + '">\n' + renderToStaticMarkup(React.createElement(React.Fragment, null, painted.map(typeset))) + '\n</div>'
 }).join('\n')
 if (stats.fences === 0) throw new Error('no ' + TICKS + 'dil fence found in ' + source)
 
+function safeInlineJson(value) {
+  return JSON.stringify(value).replace(/</g, '\\u003c')
+}
+
 function pageFor(variant) {
+  const hydration = INTERACTIVE
+    ? `<script>${katexJs.replace(/<\/script/gi, '<\\/script')}</script>\n<script>${interactiveBundle.replace(/<\/script/gi, '<\\/script')}</script>\n<script>window.__DIL_HYDRATE__(${safeInlineJson(interactivePrograms)});</script>`
+    : ''
   return `<!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><title>DIL answer preview</title>
 <style>
 ${THEME_CSS}
 ${katexCss}
-:root { color-scheme: light; }
+:root { color-scheme: ${variant === 'dark' ? 'dark' : 'light'}; }
 body { margin: 0; background: var(--dil-surface-page); color: var(--dil-text-primary); font-family: var(--dil-font); }
 .shell { width: 100%; max-width: 820px; margin: 0 auto; padding: 34px 24px 80px; }
 @media (max-width: 520px) { .shell { padding: 25px 16px 55px; } }
 .meta { margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--dil-border-subtle); color: var(--dil-text-secondary); font-family: var(--dil-mono); font-size: 12px; }
 .prose { color: var(--dil-text-primary); font-size: 15px; line-height: 1.75; }
-.prose h1 { margin: 8px 0 12px; font-size: 28px; line-height: 1.3; letter-spacing: -0.6px; }
-.prose h2 { margin: 30px 0 12px; font-size: 21px; line-height: 1.4; letter-spacing: -0.3px; }
-.prose h3 { margin: 24px 0 10px; font-size: 17px; line-height: 1.5; }
-.prose p { margin: 10px 0; }
+.prose h1 { margin: 8px 0 8px; font-size: 29px; line-height: 1.3; letter-spacing: -0.7px; }
+.prose h2 { margin: 34px 0 14px; font-size: 21px; line-height: 1.4; letter-spacing: -0.35px; }
+.prose h3 { margin: 26px 0 12px; font-size: 17px; line-height: 1.5; }
+.prose p { margin: 11px 0; }
+.prose hr { border: 0; border-top: 1px solid var(--dil-border-subtle); margin: 28px 0; }
 .prose ul { margin: 8px 0; padding-left: 1.5em; }
 .prose li { margin: 4px 0; }
-.prose blockquote { margin: 16px 0; padding: 6px 16px; border-left: 3px solid var(--dil-border-strong); color: var(--dil-text-secondary); }
-.prose blockquote p { margin: 4px 0; }
+.prose blockquote { margin: 20px 0; padding: 2px 0 2px 17px; border-left: 3px solid var(--dil-border-subtle); color: var(--dil-text-primary); }
+.prose blockquote h2 { margin: 0 0 8px; font-size: 20px; }
+.prose blockquote p { margin: 6px 0; }
 .prose code { padding: 1px 5px; border-radius: 5px; background: var(--dil-surface-sunken); font-family: var(--dil-mono); font-size: 0.9em; }
 .prose pre { margin: 12px 0; padding: 14px 16px; overflow-x: auto; border-radius: var(--dil-radius-md); background: var(--dil-surface-sunken); }
 .prose pre code { padding: 0; background: transparent; font-size: 13px; line-height: 1.6; white-space: pre; }
@@ -343,14 +473,13 @@ body { margin: 0; background: var(--dil-surface-page); color: var(--dil-text-pri
 /* The fence wrapper mirrors the client's own: a .dil-el.dil-fence around the
    painted root, with no surface and no inset, so the card the renderer paints
    is the block's frame. Vertical rhythm is the page's business and stays here. */
-.shell > .dil-fence { display: flex; flex-direction: column; gap: var(--dil-space-group); }
+.shell > .dil-fence { display: flex; flex-direction: column; gap: var(--dil-space-group); margin: 14px 0; }
 .katex-host { display: inline-block; }
-.katex-host.is-block { display: block; margin: 8px 0; }
+.katex-host.is-block { display: block; margin: 12px 0; text-align: center; overflow-x: auto; }
 </style></head><body class="dil-el dil-fence${variant === 'dark' ? ' dil-dark' : ''}" data-dil-style="neo">
 <div class="shell">
-  <div class="meta">fences ${stats.fences} · nodes ${stats.nodes} · statements ${stats.statements} · math ${stats.math} · diagnostics ${stats.diagnostics} · max-height ${MAX_HEIGHT}</div>
-${body}
-</div></body></html>`
+${HIDE_META ? '' : `  <div class="meta">fences ${stats.fences} · nodes ${stats.nodes} · statements ${stats.statements} · math ${stats.math} · diagnostics ${stats.diagnostics} · max-height ${MAX_HEIGHT}</div>\n`}${body}
+</div>${hydration}</body></html>`
 }
 
 const pages = ['light', 'dark'].map((variant) => {

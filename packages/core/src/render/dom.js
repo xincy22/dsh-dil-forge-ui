@@ -84,7 +84,8 @@ export function svgEl(ctx, tag, attributes, children) {
   const style = {}
   for (const [name, value] of Object.entries(attributes === undefined ? {} : attributes)) {
     if (value === undefined || value === null) continue
-    if (STYLE_WORDS.has(name)) style[name] = value
+    if (name === 'style' && typeof value === 'object') Object.assign(style, value)
+    else if (STYLE_WORDS.has(name)) style[name] = value
     else props[name] = value
   }
   if (Object.keys(style).length > 0) props.style = style
@@ -93,8 +94,8 @@ export function svgEl(ctx, tag, attributes, children) {
 
 /** Attribute names that are really CSS, so \`svgEl\` routes them to \`style\`. */
 const STYLE_WORDS = new Set([
-  'fill', 'stroke', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'opacity',
-  'display', 'transform', 'color', 'fontSize', 'fontWeight', 'fontFamily', 'margin',
+  'fill', 'fillOpacity', 'stroke', 'strokeOpacity', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin',
+  'opacity', 'display', 'color', 'fontSize', 'fontWeight', 'fontFamily', 'margin', 'maxWidth',
 ])
 
 /** Turn the css escape hatch into style entries; it stays inline on purpose. */

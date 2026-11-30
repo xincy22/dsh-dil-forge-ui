@@ -57,9 +57,10 @@ export function optionRows(props, ctx) {
 
 export function segmentedRow(props, ctx) {
   return el(ctx, 'div', {
-    className: cx('dil-el', 'dil-segmented'),
+    className: cx('dil-el', 'dil-segmented', props.fullWidth === true || props.block === true ? 'dil-segmented-full' : undefined),
   }, optionList(props.options).map((option, index) => el(ctx, 'button', {
     key: 'seg' + index, type: 'button',
+    'aria-pressed': props.value === option.value,
     onClick: typeof props.onChange === 'function' ? () => props.onChange(option.value) : undefined,
     className: cx('dil-el', props.value === option.value ? 'dil-segmented-active' : undefined),
   }, str(option.label))))

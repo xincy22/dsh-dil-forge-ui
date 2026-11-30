@@ -39,6 +39,9 @@ export const COMPOSITE_SOURCES = Object.freeze({
         delta: tile.delta,
         trend: tile.trend,
         tone: tile.tone,
+        help: tile.help,
+        size: tile.size,
+        variant: tile.variant !== undefined ? tile.variant : variant,
       }))}
     </grid>
   `),

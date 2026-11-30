@@ -8,9 +8,10 @@
  *
  * @module dil-core/render/draw/text
  */
-import { cx, gap, marginY, edgeClass, toneClass } from '../../theme/index.js'
+import { cx, gap, marginY, edgeClass, toneClass, fillClass } from '../../theme/index.js'
 import { el, step, str, textClassNames, kids, insetStyle } from '../dom.js'
 import { register } from '../registry.js'
+import { renderIconSvg } from '../icons.js'
 
 const HEADING_TAG = { 1: 'h1', 2: 'h2', 3: 'h3' }
 
@@ -65,33 +66,63 @@ register({
     }, str(props.cite)),
   ]),
 
-  callout: (node, props, ctx) => el(ctx, 'div', {
-    className: cx('dil-el', 'dil-callout', 'dil-gap-1', edgeClass(step(props.tone, 'info'), 'info')),
-  }, [
-    props.title === undefined ? null : el(ctx, 'div', {
-      className: cx('dil-el', 'dil-callout-title'),
+  callout: (node, props, ctx) => {
+    const iconSvg = props.icon !== undefined ? renderIconSvg(ctx, props.icon, 'sm') : null
+    return el(ctx, 'div', {
+      className: cx('dil-el', 'dil-callout', 'dil-gap-1', edgeClass(step(props.tone, 'info'), 'info')),
     }, [
-      props.icon === undefined ? null : el(ctx, 'span', {
-        className: cx('dil-el', 'dil-callout-icon'),
-      }, str(props.icon)),
-      str(props.title),
-    ]),
-    kids(node, ctx),
-  ]),
+      props.title === undefined ? null : el(ctx, 'div', {
+        className: cx('dil-el', 'dil-callout-title'),
+      }, [
+        props.icon === undefined ? null : el(ctx, 'span', {
+          className: cx('dil-el', 'dil-callout-icon'),
+        }, iconSvg !== null ? iconSvg : str(props.icon)),
+        str(props.title),
+      ]),
+      kids(node, ctx),
+    ])
+  },
 
   list: (node, props, ctx) => el(ctx, props.ordered === true ? 'ol' : 'ul', {
-    className: cx('dil-el', 'dil-list', gap(props.gap), props.ordered === true ? 'dil-list-ordered' : undefined),
+    className: cx(
+      'dil-el', 'dil-list', gap(props.gap),
+      props.ordered === true ? 'dil-list-ordered' : undefined,
+      props.variant === 'plain' ? 'dil-list-plain'
+        : props.variant === 'divided' ? 'dil-list-divided'
+        : props.variant === 'checklist' ? 'dil-list-checklist'
+        : undefined,
+    ),
     style: insetStyle(props.gap, 'gap'),
   }, kids(node, ctx)),
 
-  item: (node, props, ctx) => el(ctx, 'li', {
-    className: cx('dil-el', 'dil-item', props.marker === undefined ? undefined : 'dil-item-bare'),
-  }, [
-    props.marker === undefined ? null : el(ctx, 'span', {
-      className: cx('dil-el', 'dil-item-marker'),
-    }, str(props.marker)),
-    kids(node, ctx),
-  ]),
+  item: (node, props, ctx) => {
+    const isChecked = props.checked === true
+    const iconSvg = isChecked
+      ? renderIconSvg(ctx, 'check', 'sm')
+      : props.icon !== undefined ? renderIconSvg(ctx, props.icon, 'sm') : null
+    const hasCustomLead = props.marker !== undefined || isChecked || props.icon !== undefined
+    if (!hasCustomLead && props.description === undefined) {
+      return el(ctx, 'li', { className: cx('dil-el', 'dil-item') }, kids(node, ctx))
+    }
+    return el(ctx, 'li', {
+      className: cx('dil-el', 'dil-item', hasCustomLead ? 'dil-item-bare' : undefined),
+    }, [
+      isChecked
+        ? el(ctx, 'span', { className: cx('dil-el', 'dil-item-check', fillClass(props.tone || 'success')) }, iconSvg)
+        : props.icon !== undefined
+          ? el(ctx, 'span', { className: cx('dil-el', 'dil-item-icon', props.tone !== undefined ? toneClass(props.tone) : undefined) },
+            iconSvg !== null ? iconSvg : str(props.icon))
+          : props.marker !== undefined
+            ? el(ctx, 'span', { className: cx('dil-el', 'dil-item-marker') }, str(props.marker))
+            : null,
+      el(ctx, 'span', { className: cx('dil-el', 'dil-item-content') }, [
+        kids(node, ctx),
+        props.description === undefined ? null : el(ctx, 'span', {
+          className: cx('dil-el', 'dil-item-desc'),
+        }, str(props.description)),
+      ]),
+    ])
+  },
 
   /* A formula is left as source for the host to typeset; the block switch is
    * geometry, so it stays inline and a preview can read it. */

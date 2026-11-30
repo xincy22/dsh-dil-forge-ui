@@ -7,10 +7,18 @@
  *
  * @module dil-core/render/draw/data
  */
-import { cx, gap, toneClass, fillClass, badgeToneClass, textAlignClass, kvClass } from '../../theme/index.js'
+import { cx, toneClass, fillClass, badgeToneClass, textAlignClass, kvClass } from '../../theme/index.js'
 import { el, str, kids, insetStyle } from '../dom.js'
 import { register } from '../registry.js'
 import { statTrend } from '../misc-helpers.js'
+import { renderIconSvg } from '../icons.js'
+
+function formatPercent(rawPercent) {
+  if (!Number.isFinite(rawPercent)) return '0%'
+  const rounded = Math.round(rawPercent * 10) / 10
+  if (rawPercent > 100 || Math.abs(rounded - Math.round(rounded)) > 1e-6) return rounded.toFixed(1) + '%'
+  return Math.round(rounded) + '%'
+}
 
 register({
   table: (node, props, ctx) => {
@@ -68,62 +76,180 @@ register({
     ])
   },
 
-  kv: (node, props, ctx) => el(ctx, 'dl', {
-    className: cx('dil-el', 'dil-kv', kvClass(props.columns)),
-  }, (props.items === undefined ? [] : props.items).map((item, index) => el(ctx, 'div', {
-    key: 'kv' + index,
-    className: cx('dil-el', 'dil-kv-item'),
-  }, [
-    el(ctx, 'dt', { className: cx('dil-el', 'dil-kv-key') }, str(item === null || item === undefined ? '' : item.label)),
-    el(ctx, 'dd', {
-      className: cx('dil-el', 'dil-kv-value', item !== null && item !== undefined && item.tone !== undefined ? toneClass(item.tone) : undefined),
-    }, str(item === null || item === undefined ? '' : item.value)),
-  ]))),
+  kv: (node, props, ctx) => {
+    const horizontal = props.layout === 'row'
+    const divided = props.divided === true
+    const itemsList = props.items === undefined ? [] : props.items
+    const kvVisualLen = (text) => [...String(text)].reduce((acc, ch) => acc + (/[^\x00-\x7f]/.test(ch) ? 1.85 : 1), 0)
+    const isLongProse = (entry) => {
+      const v = entry.value !== undefined ? str(entry.value) : ''
+      if (v === '') return false
+      const len = kvVisualLen(v)
+      return len > 44 || (entry.icon !== undefined && len > 24)
+    }
+    const anyPromotedLayer = horizontal && itemsList.some((it) => it !== null && it !== undefined && (it.description !== undefined || isLongProse(it)))
+    return el(ctx, 'dl', {
+      className: cx(
+        'dil-el', 'dil-kv',
+        horizontal ? 'dil-kv-horizontal' : kvClass(props.columns),
+        divided ? 'dil-kv-divided' : undefined,
+      ),
+    }, itemsList.map((item, index) => {
+      const entry = item === null || item === undefined ? {} : item
+      const iconGlyph = entry.icon !== undefined ? renderIconSvg(ctx, entry.icon, 'lg', 'dil-icon-svg dil-kv-icon-svg') : null
+      const leading = iconGlyph !== null
+        ? el(ctx, 'span', { className: cx('dil-el', 'dil-kv-icon', entry.tone !== undefined ? toneClass(entry.tone) : undefined) }, iconGlyph)
+        : entry.swatch !== undefined
+          ? el(ctx, 'span', { className: cx('dil-el', 'dil-kv-swatch', fillClass(entry.swatch)) }, [])
+          : null
+      const hasDesc = entry.description !== undefined
+      const valueStr = entry.value !== undefined ? str(entry.value) : ''
+      const promoteToLayer = horizontal && !hasDesc && valueStr !== ''
+        && (isLongProse(entry) || (entry.icon !== undefined && anyPromotedLayer))
+      if ((hasDesc || promoteToLayer) && horizontal) {
+        const descText = hasDesc ? str(entry.description) : valueStr
+        const trailingVal = hasDesc && valueStr !== '' ? valueStr : null
+        return el(ctx, 'div', {
+          key: 'kv' + index,
+          className: cx('dil-el', 'dil-kv-item', 'dil-kv-layer'),
+        }, [
+          leading,
+          el(ctx, 'div', { className: cx('dil-el', 'dil-kv-copy') }, [
+            el(ctx, 'dt', { className: cx('dil-el', 'dil-kv-title') },
+              entry.href !== undefined
+                ? el(ctx, 'a', { href: str(entry.href), className: cx('dil-el', 'dil-link') }, str(entry.label))
+                : str(entry.label)),
+            el(ctx, 'dd', {
+              className: cx('dil-el', 'dil-kv-desc', entry.tone !== undefined ? toneClass(entry.tone) : undefined),
+            }, descText),
+          ]),
+          trailingVal !== null
+            ? el(ctx, 'span', {
+              className: cx('dil-el', 'dil-kv-value', entry.tone !== undefined ? toneClass(entry.tone) : undefined),
+            }, trailingVal)
+            : null,
+        ])
+      }
+      return el(ctx, 'div', {
+        key: 'kv' + index,
+        className: cx('dil-el', 'dil-kv-item'),
+      }, [
+        el(ctx, 'dt', { className: cx('dil-el', 'dil-kv-key') }, [
+          leading,
+          el(ctx, 'span', undefined, str(entry.label)),
+        ]),
+        el(ctx, 'dd', {
+          className: cx('dil-el', 'dil-kv-value', entry.tone !== undefined ? toneClass(entry.tone) : undefined),
+        }, valueStr),
+      ])
+    }))
+  },
 
-  stat: (node, props, ctx) => el(ctx, 'div', {
-    className: cx('dil-el', 'dil-stat'),
-  }, [
-    el(ctx, 'span', { className: cx('dil-el', 'dil-stat-label') }, str(props.label)),
-    el(ctx, 'span', { className: cx('dil-el', 'dil-stat-value') }, [
-      el(ctx, 'strong', {
-        className: cx(
-          'dil-el', 'dil-stat-number',
-          props.tone === undefined ? undefined : toneClass(props.tone),
-          props.size === 'md' ? 'dil-stat-size-md' : props.size === 'lg' ? 'dil-stat-size-lg' : undefined,
-        ),
-      }, str(props.value)),
-      props.unit === undefined ? null : el(ctx, 'span', {
-        className: cx('dil-el', 'dil-stat-unit'),
-      }, str(props.unit)),
-      props.delta === undefined ? null : el(ctx, 'span', {
-        className: cx('dil-el', 'dil-stat-delta', 'dil-stat-delta-' + statTrend(props.trend)),
-      }, str(props.delta)),
-    ]),
-    props.help === undefined ? null : el(ctx, 'span', {
-      className: cx('dil-el', 'dil-stat-help'),
-    }, str(props.help)),
-  ]),
-
-  /* The percentage is data: the width stays inline and animates to its value. */
-  progress: (node, props, ctx) => {
-    const max = Number(props.max) || 100
-    const value = Math.max(0, Math.min(Number(props.value) || 0, max))
-    const percent = Math.round((value / max) * 100)
+  stat: (node, props, ctx) => {
+    const unitSize = props.size === 'lg' ? 'dil-stat-unit-lg' : props.size === 'md' ? 'dil-stat-unit-md' : undefined
     return el(ctx, 'div', {
-      className: cx('dil-el', 'dil-progress'),
+      className: cx(
+        'dil-el', 'dil-stat',
+        props.variant === 'card' ? 'dil-stat-card' : props.variant === 'plain' ? 'dil-stat-plain' : undefined,
+      ),
     }, [
-      props.label === undefined && props.showValue !== true ? null : el(ctx, 'span', {
+      el(ctx, 'span', { className: cx('dil-el', 'dil-stat-label') }, str(props.label)),
+      el(ctx, 'span', { className: cx('dil-el', 'dil-stat-value') }, [
+        el(ctx, 'strong', {
+          className: cx(
+            'dil-el', 'dil-stat-number',
+            props.tone === undefined ? undefined : toneClass(props.tone),
+            props.size === 'md' ? 'dil-stat-size-md' : props.size === 'lg' ? 'dil-stat-size-lg' : undefined,
+          ),
+        }, str(props.value)),
+        props.unit === undefined ? null : el(ctx, 'span', {
+          className: cx('dil-el', 'dil-stat-unit', unitSize, props.tone === undefined ? undefined : toneClass(props.tone)),
+        }, str(props.unit)),
+        props.delta === undefined ? null : el(ctx, 'span', {
+          className: cx('dil-el', 'dil-stat-delta', 'dil-stat-delta-' + statTrend(props.trend)),
+        }, str(props.delta)),
+      ]),
+      props.help === undefined ? null : el(ctx, 'span', {
+        className: cx('dil-el', 'dil-stat-help'),
+      }, str(props.help)),
+    ])
+  },
+
+  /* Progress or proportional segmented bar. Bar width clamps at 100%, while
+   * the printed percentage preserves overflow values (e.g. 141.2%). */
+  progress: (node, props, ctx) => {
+    const segments = Array.isArray(props.segments) ? props.segments.filter(Boolean) : null
+    const segSum = segments !== null ? segments.reduce((s, seg) => s + Math.max(0, Number(seg.value) || 0), 0) : 0
+    const max = segments !== null
+      ? (Math.max(Number(props.max) || 0, segSum) || 100)
+      : (Number(props.max) || 100)
+    const rawValue = Math.max(0, Number(props.value) || 0)
+    const rawPercent = (rawValue / max) * 100
+    const barWidth = Math.max(0, Math.min(rawPercent, 100))
+    const isMetaText = props.valueLabel !== undefined || props.meta !== undefined
+    const rightText = props.valueLabel !== undefined
+      ? str(props.valueLabel)
+      : props.meta !== undefined
+        ? str(props.meta)
+        : props.showValue === true
+          ? formatPercent(rawPercent)
+          : null
+    const sizeClass = props.size === 'lg' ? 'dil-progress-lg' : props.size === 'sm' ? 'dil-progress-sm' : undefined
+    let segEntries = null
+    let needsSegLegend = false
+    if (segments !== null) {
+      segEntries = segments.map((seg) => {
+        const segVal = Math.max(0, Number(seg.value) || 0)
+        const pct = Math.max(0, Math.min(100, (segVal / max) * 100))
+        const label = seg.label !== undefined ? str(seg.label) : ''
+        const visualWidth = [...label].reduce((acc, ch) => acc + (/[^\x00-\x7f]/.test(ch) ? 11 : 6.4), 0)
+        const estPx = (pct / 100) * 440
+        const fitsInline = label === '' || estPx >= visualWidth + 16
+        if (label !== '' && !fitsInline) needsSegLegend = true
+        return { seg, segVal, pct, label, tone: seg.tone || 'brand', fitsInline }
+      })
+    }
+    return el(ctx, 'div', {
+      className: cx('dil-el', 'dil-progress', sizeClass),
+    }, [
+      props.label === undefined && rightText === null ? null : el(ctx, 'span', {
         className: cx('dil-el', 'dil-progress-head'),
       }, [
-        el(ctx, 'span', undefined, str(props.label)),
-        props.showValue === true ? el(ctx, 'strong', {
-          className: cx('dil-el', 'dil-progress-value'),
-        }, percent + '%') : '',
+        el(ctx, 'span', { className: cx('dil-el', 'dil-progress-label') }, str(props.label)),
+        rightText !== null
+          ? (isMetaText && props.tone !== 'error'
+            ? el(ctx, 'span', { className: cx('dil-el', 'dil-progress-meta') }, rightText)
+            : el(ctx, 'strong', {
+              className: cx('dil-el', 'dil-progress-value', props.tone === 'error' ? toneClass('error') : undefined),
+            }, rightText))
+          : '',
       ]),
-      el(ctx, 'div', { className: cx('dil-el', 'dil-progress-track') }, el(ctx, 'div', {
-        className: cx('dil-el', 'dil-progress-bar', fillClass(props.tone)),
-        style: { width: percent + '%' },
-      }, [])),
+      segEntries !== null
+        ? el(ctx, 'div', { className: cx('dil-el', 'dil-progress-segments') }, segEntries.map((entry, index) => el(ctx, 'span', {
+          key: 'seg' + index,
+          title: entry.label !== '' ? entry.label + ' (' + entry.segVal + ')' : String(entry.segVal),
+          className: cx('dil-el', 'dil-progress-segment', fillClass(entry.tone)),
+          style: { width: entry.pct.toFixed(3) + '%' },
+        }, entry.fitsInline ? entry.label : '')))
+        : el(ctx, 'div', { className: cx('dil-el', 'dil-progress-track') }, el(ctx, 'div', {
+          className: cx('dil-el', 'dil-progress-bar', fillClass(props.tone)),
+          style: { width: barWidth.toFixed(2) + '%' },
+        }, [])),
+      needsSegLegend
+        ? el(ctx, 'div', { className: cx('dil-el', 'dil-progress-legend') }, segEntries
+          .filter((entry) => entry.label !== '')
+          .map((entry, index) => el(ctx, 'span', {
+            key: 'segl' + index,
+            className: cx('dil-el', 'dil-progress-legend-item'),
+          }, [
+            el(ctx, 'span', { className: cx('dil-el', 'dil-progress-legend-swatch', fillClass(entry.tone)) }, []),
+            el(ctx, 'span', undefined, entry.label),
+            el(ctx, 'span', { className: cx('dil-el', 'dil-progress-legend-val') }, String(entry.segVal)),
+          ])))
+        : null,
+      props.description === undefined ? null : el(ctx, 'span', {
+        className: cx('dil-el', 'dil-progress-desc'),
+      }, str(props.description)),
     ])
   },
 
@@ -138,12 +264,23 @@ register({
     kids(node, ctx),
   ]),
 
-  pill: (node, props, ctx) => el(ctx, 'span', {
-    className: cx(
-      'dil-el', 'dil-pill', props.tone === undefined ? undefined : toneClass(props.tone),
-      props.size === 'sm' ? 'dil-pill-sm' : undefined,
-    ),
-  }, kids(node, ctx)),
-
-  /* The diameter is a token, so it is a class; a source image fills it. */
+  pill: (node, props, ctx) => {
+    if (props.variant === 'swatch') {
+      return el(ctx, 'span', {
+        className: cx('dil-el', 'dil-pill-swatch'),
+      }, [
+        el(ctx, 'span', {
+          className: cx('dil-el', 'dil-pill-swatch-box', fillClass(props.tone || 'brand')),
+        }, []),
+        kids(node, ctx),
+      ])
+    }
+    return el(ctx, 'span', {
+      className: cx(
+        'dil-el', 'dil-pill',
+        props.tone === undefined ? undefined : badgeToneClass(props.tone),
+        props.size === 'sm' ? 'dil-pill-sm' : undefined,
+      ),
+    }, kids(node, ctx))
+  },
 })

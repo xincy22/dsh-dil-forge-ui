@@ -4,7 +4,7 @@
  * An edge draws nothing on its own: the board collects them, measures where the
  * panels landed and routes each one once. Two things live here, and both are
  * geometry rather than paint: the marker reference a direction asks for, and the
- * SVG path element that carries the route.
+ * SVG path element (plus optional midpoint label) that carries the route.
  *
  * The marker reference is inline because it names an id inside the same SVG
  * document: theme.css must stay free of `url()` so a page can inline it without
@@ -12,8 +12,8 @@
  *
  * @module dil-core/render/board/edges
  */
-import { cx, strokeClass } from '../../theme/index.js'
-import { svgEl } from '../dom.js'
+import { cx, strokeClass, toneClass } from '../../theme/index.js'
+import { el, svgEl } from '../dom.js'
 
 /** Which ends of an edge carry the arrowhead marker. */
 function markerStyle(arrow) {
@@ -31,19 +31,50 @@ function markerStyle(arrow) {
  * @param {object} ctx - { h, nodes }.
  * @param {object} link - { from, to, props } as the board read it.
  * @param {{ path: string }} route - the geometry routeEdge returned.
+ * @param {number} [index] - stable index so repeated participant pairs keep unique keys.
  * @returns {object} the SVG path element.
  */
-export function edgePath(ctx, link, route) {
+export function edgePath(ctx, link, route, index = 0) {
   const stroke = link.props.tone === undefined ? undefined : strokeClass(link.props.tone)
+  const strokeWidth = Number(link.props.width) > 0 ? Number(link.props.width) : undefined
+  const style = Object.assign(
+    {},
+    markerStyle(link.props.arrow === undefined ? 'end' : String(link.props.arrow)),
+    strokeWidth === undefined ? undefined : { strokeWidth },
+  )
   return svgEl(ctx, 'path', {
-    key: 'board-edge-' + link.from + '-' + link.to,
+    key: 'board-edge-' + index + '-' + link.from + '-' + link.to,
     d: route.path,
     fill: 'none',
     className: cx('dil-edge-line', stroke),
     'data-arrow': link.props.arrow === undefined ? 'end' : String(link.props.arrow),
     'data-dash': link.props.dash === undefined ? 'solid' : String(link.props.dash),
-    style: markerStyle(link.props.arrow === undefined ? 'end' : String(link.props.arrow)),
+    style,
   }, [])
+}
+
+/**
+ * Draw one optional midpoint edge label as an HTML chip over the SVG layer.
+ *
+ * @param {object} ctx
+ * @param {object} link
+ * @param {{ x: number, y: number }} mid
+ * @param {number} index
+ * @param {boolean} [selfCall]
+ * @returns {object|null}
+ */
+export function edgeLabel(ctx, link, mid, index, selfCall = false) {
+  const text = link && link.props && link.props.label !== undefined ? String(link.props.label).trim() : ''
+  if (text === '' || mid === undefined || mid === null) return null
+  return el(ctx, 'span', {
+    key: 'board-edge-label-' + index,
+    className: cx(
+      'dil-el', 'dil-edge-label',
+      selfCall ? 'dil-edge-label-self' : undefined,
+      link.props.tone === undefined ? undefined : toneClass(link.props.tone),
+    ),
+    style: { left: mid.x + 'px', top: mid.y + 'px' },
+  }, text)
 }
 
 /**
@@ -73,7 +104,7 @@ export function readLinks(edges) {
  * the same formatter and no special case.
  *
  * @param {Array<{ from: string, to: string }>} links
- * @param {Set<string>} ids - the ids of the panels actually on the board.
+ * @param {Set<string>} ids - the ids of the panels or participants on the board.
  * @returns {Array<{ code: 'unknown_edge_target', from: string, to: string, missing: string }>}
  */
 export function missingEdgeTargets(links, ids) {

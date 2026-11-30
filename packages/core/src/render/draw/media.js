@@ -1,15 +1,23 @@
 /**
  * DIL — the media family.
  *
- * avatar, image, gallery, icon. A diameter, a grid column count and a source
- * are the only data these carry; the frame, the ring and the caption are
- * classes.
+ * avatar, image, gallery, icon, carousel. Vector icons resolve from the local
+ * stroke icon set; carousel accepts either structured `items` or arbitrary DIL
+ * children (e.g. cards with SVG schematics) inside a snap-scrolling track.
  *
  * @module dil-core/render/draw/media
  */
-import { cx, radiusClass, toneClass, galleryClass } from '../../theme/index.js'
-import { el, str } from '../dom.js'
-import { register } from '../registry.js'
+import { cx, gap, radiusClass, toneClass, galleryClass } from '../../theme/index.js'
+import { el, str, kids, insetStyle } from '../dom.js'
+import { register, lookup } from '../registry.js'
+import { renderIconSvg } from '../icons.js'
+
+const RATIO_CLASS = {
+  '1:1': 'dil-ratio-1x1',
+  '4:3': 'dil-ratio-4x3',
+  '16:9': 'dil-ratio-16x9',
+  '3:2': 'dil-ratio-3x2',
+}
 
 register({
   avatar: (node, props, ctx) => {
@@ -28,7 +36,11 @@ register({
   }, [
     el(ctx, 'img', {
       src: props.src, alt: str(props.alt), loading: 'lazy',
-      className: cx('dil-el', props.radius === undefined ? 'dil-radius-md' : radiusClass(props.radius, 'md')),
+      className: cx(
+        'dil-el',
+        props.radius === undefined ? 'dil-radius-md' : radiusClass(props.radius, 'md'),
+        RATIO_CLASS[props.ratio],
+      ),
     }, []),
     props.caption === undefined ? null : el(ctx, 'figcaption', {
       className: cx('dil-el', 'dil-image-caption'),
@@ -45,6 +57,7 @@ register({
       src: item === null || item === undefined ? undefined : item.src,
       alt: item === null || item === undefined ? '' : str(item.alt),
       loading: 'lazy',
+      className: cx('dil-el', RATIO_CLASS[props.ratio]),
     }, []),
     item === null || item === undefined || item.caption === undefined
       ? null : el(ctx, 'figcaption', {
@@ -52,34 +65,66 @@ register({
       }, str(item.caption)),
   ]))),
 
-  icon: (node, props, ctx) => el(ctx, 'span', {
-    className: cx('dil-el', 'dil-icon', props.tone === undefined ? undefined : toneClass(props.tone)),
-  }, str(props.name, '\u2022').slice(0, 2)),
+  icon: (node, props, ctx) => {
+    const glyph = renderIconSvg(ctx, props.name, props.size || 'md')
+    return el(ctx, 'span', {
+      className: cx('dil-el', 'dil-icon', props.tone === undefined ? undefined : toneClass(props.tone)),
+    }, glyph !== null ? glyph : str(props.name, '\u2022').slice(0, 2))
+  },
 
-  /* The catalog's chart props are shaped for a plotting library this host does
-   * not ship. One series is drawn as a line; anything else says so, because a
-   * silently blank plot area is worse than an explicit sentence. Only the
-   * coordinates stay inline: they are the series. */
-
-  /* Horizontal scroll-snap gallery of authored tiles. No image source is
-   * accepted here, so the component never starts a network request. */
-  carousel: (node, props, ctx) => el(ctx, 'div', {
-    className: cx('dil-el', 'dil-carousel'),
-    role: 'region',
-    'aria-label': props.label === undefined ? undefined : str(props.label),
-  }, el(ctx, 'div', {
-    className: cx('dil-el', 'dil-carousel-track'),
-  }, (props.items === undefined ? [] : props.items).map((item, index) => el(ctx, 'article', {
-    key: 'car' + index,
-    className: cx('dil-el', 'dil-carousel-item',
-      item === null || item === undefined || item.tone === undefined ? undefined : toneClass(item.tone)),
-  }, [
-    el(ctx, 'strong', { className: cx('dil-el', 'dil-carousel-title') },
-      str(item === null || item === undefined ? '' : item.title, 'tile ' + (index + 1))),
-    item === null || item === undefined || item.body === undefined
-      ? null : el(ctx, 'span', { className: cx('dil-el', 'dil-carousel-body') }, str(item.body)),
-    item === null || item === undefined || item.caption === undefined
-      ? null : el(ctx, 'span', { className: cx('dil-el', 'dil-carousel-caption') }, str(item.caption)),
-  ])))),
-
+  /* Horizontal scroll gallery with smooth prev/next chevron buttons. */
+  carousel: (node, props, ctx) => {
+    const hasKids = node.children !== undefined && node.children.length > 0
+    const tileStyle = props.itemWidth !== undefined ? { flex: '0 0 ' + Number(props.itemWidth) + 'px' } : undefined
+    const trackItems = hasKids
+      ? node.children.map((child, index) => el(ctx, 'article', {
+        key: 'slide' + index,
+        className: cx('dil-el', 'dil-carousel-slide'),
+        style: tileStyle,
+      }, lookup()(child, ctx)))
+      : (props.items === undefined ? [] : props.items).map((item, index) => {
+        const entry = item === null || item === undefined ? {} : item
+        const imgSrc = entry.image !== undefined ? entry.image : entry.src
+        return el(ctx, 'article', {
+          key: 'car' + index,
+          className: cx('dil-el', imgSrc !== undefined ? 'dil-carousel-slide' : 'dil-carousel-item',
+            entry.tone === undefined ? undefined : toneClass(entry.tone)),
+          style: tileStyle,
+        }, [
+          imgSrc === undefined ? null : el(ctx, 'div', { className: cx('dil-el', 'dil-carousel-media') },
+            el(ctx, 'img', { src: str(imgSrc), alt: str(entry.alt || entry.title), loading: 'lazy' }, [])),
+          el(ctx, 'div', { className: cx('dil-el', 'dil-carousel-copy') }, [
+            el(ctx, 'strong', { className: cx('dil-el', 'dil-carousel-title') },
+              str(entry.title, 'tile ' + (index + 1))),
+            entry.subtitle === undefined
+              ? null : el(ctx, 'span', { className: cx('dil-el', 'dil-carousel-caption') }, str(entry.subtitle)),
+            entry.body === undefined
+              ? null : el(ctx, 'span', { className: cx('dil-el', 'dil-carousel-body') }, str(entry.body)),
+            entry.caption === undefined
+              ? null : el(ctx, 'span', { className: cx('dil-el', 'dil-carousel-caption') }, str(entry.caption)),
+          ]),
+        ])
+      })
+    const chevron = (dir) => el(ctx, 'button', {
+      key: 'nav-' + dir,
+      type: 'button',
+      className: cx('dil-el', 'dil-carousel-nav', 'dil-carousel-nav-' + dir),
+      'aria-label': dir === 'prev' ? '上一项' : '下一项',
+      'data-carousel-nav': dir,
+      'data-hidden': dir === 'prev' ? 'true' : undefined,
+    }, renderIconSvg(ctx, dir === 'prev' ? 'chevron-left' : 'chevron-right', 16))
+    return el(ctx, 'div', {
+      className: cx('dil-el', 'dil-carousel'),
+      role: 'region',
+      'aria-label': props.label === undefined ? undefined : str(props.label),
+    }, [
+      chevron('prev'),
+      el(ctx, 'div', {
+        key: 'track',
+        className: cx('dil-el', 'dil-carousel-track', gap(props.gap)),
+        style: insetStyle(props.gap, 'gap'),
+      }, trackItems),
+      chevron('next'),
+    ])
+  },
 })

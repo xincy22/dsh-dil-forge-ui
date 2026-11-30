@@ -109,7 +109,7 @@ test('generated CSS keeps host fallbacks, four dark selectors and motion', () =>
   assert.match(css, /--dsh-font-family-code/)
   assert.match(css, /--ds-font-family-code/)
   for (const sel of DARK_SELECTORS) assert.ok(css.includes(sel), 'missing dark selector ' + sel)
-  assert.match(css, /@keyframes dil-enter/)
+  assert.doesNotMatch(css, /@keyframes dil-enter/)
   assert.match(css, /prefers-reduced-motion: reduce/)
   assert.match(css, /transition: transform/)
   assert.equal(/@import|url\(|@font-face/.test(css), false)

@@ -61,33 +61,82 @@ export function scaleNames(scale) {
   return Object.keys(scaleTable(scale))
 }
 
-const fitsStep = (value) => (typeof value === 'number' && Object.prototype.hasOwnProperty.call(SPACE, value))
-  || (typeof value === 'string' && Object.prototype.hasOwnProperty.call(FINE_SPACE, value))
+const NUMERIC_STRING = /^[+-]?(?:\d+\.?\d*|\.\d+)$/
 
-/** Inset values are one token, or an object of token-valued sides. */
-function fitsInset(value) {
-  if (fitsStep(value)) return true
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+function parseFiniteNum(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (trimmed !== '' && NUMERIC_STRING.test(trimmed)) {
+      const parsed = Number(trimmed)
+      if (Number.isFinite(parsed)) return parsed
+    }
+  }
+  return null
+}
+
+function coerceStep(value) {
+  if (typeof value === 'number' && Object.prototype.hasOwnProperty.call(SPACE, value)) return value
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (Object.prototype.hasOwnProperty.call(FINE_SPACE, trimmed)) return trimmed
+    if (/^\d+$/.test(trimmed)) {
+      const parsed = Number(trimmed)
+      if (Object.prototype.hasOwnProperty.call(SPACE, parsed)) return parsed
+    }
+  }
+  return undefined
+}
+
+/** Coerce and validate an inset token or side map. */
+function coerceInset(value) {
+  const single = coerceStep(value)
+  if (single !== undefined) return { ok: true, value: single }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return { ok: false, value }
   const names = Object.keys(value)
-  return names.length > 0 && names.every((name) => ['top', 'right', 'bottom', 'left', 'x', 'y'].includes(name) && fitsStep(value[name]))
+  if (names.length === 0) return { ok: false, value }
+  const out = {}
+  for (const name of names) {
+    if (!['top', 'right', 'bottom', 'left', 'x', 'y'].includes(name)) return { ok: false, value }
+    const step = coerceStep(value[name])
+    if (step === undefined) return { ok: false, value }
+    out[name] = step
+  }
+  return { ok: true, value: out }
+}
+
+/** Validate and normalize a literal prop value (coercing standard SVG/HTML numeric strings like "170" -> 170). */
+export function coerceLiteral(spec, value) {
+  switch (spec.t) {
+    case 'bool': return { ok: typeof value === 'boolean', value }
+    case 'num': {
+      const numVal = parseFiniteNum(value)
+      return numVal === null ? { ok: false, value } : { ok: true, value: numVal }
+    }
+    case 'str': return { ok: typeof value === 'string', value }
+    case 'any': return { ok: true, value }
+    case 'fn': return { ok: true, value }
+    case 'token': {
+      const table = scaleTable(spec.scale)
+      if (spec.valueType === 'number') {
+        const numVal = parseFiniteNum(value)
+        if (numVal !== null && Object.prototype.hasOwnProperty.call(table, numVal)) {
+          return { ok: true, value: numVal }
+        }
+        return { ok: false, value }
+      }
+      return { ok: typeof value === spec.valueType && Object.prototype.hasOwnProperty.call(table, value), value }
+    }
+    case 'inset': return coerceInset(value)
+    case 'enum': return { ok: spec.values.includes(value), value }
+    case 'array': return { ok: Array.isArray(value), value }
+    default: return { ok: true, value }
+  }
 }
 
 /** Whether a literal value satisfies one property descriptor. */
 export function literalFits(spec, value) {
-  switch (spec.t) {
-    case 'bool': return typeof value === 'boolean'
-    case 'num': return typeof value === 'number' && Number.isFinite(value)
-    case 'str': return typeof value === 'string'
-    case 'any': return true
-    case 'fn': return true
-    case 'token':
-      if (typeof value !== spec.valueType) return false
-      return Object.prototype.hasOwnProperty.call(scaleTable(spec.scale), value)
-    case 'inset': return fitsInset(value)
-    case 'enum': return spec.values.includes(value)
-    case 'array': return Array.isArray(value)
-    default: return true
-  }
+  return coerceLiteral(spec, value).ok
 }
 
 /** A human-readable description of what one descriptor expects. */
