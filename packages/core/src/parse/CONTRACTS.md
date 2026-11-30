@@ -33,7 +33,7 @@ DIL 源码字符串，可以是完整文档，也可以是流式输出到一半�
 | --- | --- |
 | `literal.js` | 字面量读取：数组、对象、字符串、数字、`true`/`false`/`null`，遇到自由标识符或调用即判定为表达式 |
 | `nodes.js` | AST 节点：`element` / `textNode` / `exprNode` / `mathNode` |
-| `tags.js` | JSX 风格标签扫描，以及 `\\(…\\)` / \\[…\\] 公式读取 |
+| `tags.js` | JSX 风格标签扫描、`<codeblock>` 原始文本正文读取，以及 `\(…\)` / `\[…\]` 公式读取 |
 | `inline.js` | 行内 Markdown 与 LaTeX |
 | `blocks.js` | 块结构：围栏、标题、分隔线、引用、公式、语句、列表、标记、段落 |
 | `document.js` | 块 → AST + 语句（`parseDocument`） |

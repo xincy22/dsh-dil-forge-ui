@@ -12,24 +12,23 @@
 
 | 位置 | 用什么 | 为什么不自己写 |
 | --- | --- | --- |
-| `src/host.js` 的检查工具 | `compileDil` / `compileSummary`，正文取自 `snapshotEvents()` | 宿主侧重写编译器会让围栏与检查工具对“这份文档是什么意思”给出两种答案；正文来自 Session 的耐久日志，不来自缓存 |
-| `src/client.js` 的围栏层 | `compileDil` + `dil-core/runtime` 的 `createDilRuntime` | 程序求值发生在运行时里，浏览器只消费它产出的操作流 |
-| `src/render.js` | `COMPONENTS`、`scaleTable`、`dil-core/ops` 的 `decodeTree` | 组件清单、token 表和操作流解码各只有一份；渲染器画不到的组件要能被识别出来 |
+| `src/host.js` | `compileDil` / `compileSummary` / `catalogText`，正文取自 `snapshotEvents()` | 宿主侧重写编译器会让围栏与检查工具对“这份文档是什么意思”给出两种答案；skill 目录由 `catalogText('full')` 实时生成，永不与编译器漂移 |
+| `src/client.js` | `compileDil`、`dil-core/render`（`decodeBatch` / `renderBatch`）、`dil-core/theme`（`themeCss`） | 编译、渲染器与主题样式全部留在 core；插件只提供 React 元素工厂、Worker 沙箱、KaTeX 公式排版与客户端交互增强 |
+| `src/generated/runner-source.js` | 由 `scripts/build-runner.mjs` 摊平 `dil-core/runtime` + lockdown 生成 | 程序求值发生在独立 Blob Worker 中，浏览器只消费它产出的操作流 |
 
-`dil-core` 的入口刻意不导出运行时（见 `packages/core/README.md`），所以围栏层单独 import `dil-core/runtime`：只编译不渲染的调用方不会连带加载求值器。
-
-操作流的解码在 `dil-core/ops` 里，通过 core 的 `exports` 表公开：`src/render.js` 调 `decodeTree(batch, { nodes, root, onHandler })`，自己只负责给出那份 per-card 的 root 容器，因为同一个卡片要跨多个批次往同一个 root 里放子节点。token 同理——`SPACE` / `RADIUS` / `SIZE` / `WEIGHT` 都是 `scaleTable('space' | 'radius' | 'size' | 'weight')` 的结果，插件不再持有任何一份 token 字面量表。
+`dil-core` 的主入口刻意不导出运行时、渲染器与主题（见 `packages/core/README.md`），因此 Host 侧只加载编译器与目录，浏览器端再按子路径引入 `dil-core/render` 与 `dil-core/theme`。插件不再维护任何重复的组件绘制代码或样式表。
 
 ## 组成
 
 | 文件 | 作用 |
 | --- | --- |
-| `src/index.js` | Host 入口，转出 `name` / `inject` / `apply` |
-| `src/host.js` | 从 Session 读正文、抽出围栏、注册只读检查工具 |
-| `src/client.js` | 注册 `conversation.chat.markdown.fence` 的 `key: 'dil'` 层 |
+| `src/index.js` | Host 入口，转出 `name` / `inject` / `apply` / `Config` / `STYLES` 及围栏辅助函数 |
+| `src/host.js` | 注册 `dil_check` 只读检查工具、挂载 `dil` skill（`ctx.skills`）、注入轻量系统提示词（`ctx.systemPrompt`）、通过 `webserver/index-inject` 发布配置并接线可选修复链 |
+| `src/client.js` | 注册 `conversation.chat.markdown.fence` 的 `key: 'dil'` 层、注入 `themeCss()`、内置 KaTeX 渲染、流式节流与 Worker 生命周期管理 |
+| `src/enhance.js` | 浏览器线程渐进交互增强：图表 120fps 悬停十字线与悬浮 tooltip、轮播箭头按钮与鼠标拖拽、窄容器横向可滑 tabs/segmented 边缘渐隐、`<board>` 自适应缩放 |
 | `src/sandbox.js` | Blob Worker 通道：先 lockdown，再把程序交给 runner |
 | `src/generated/runner-source.js` | 生成物：摊平后的 runtime + lockdown，由 `npm run build:runner` 产出 |
-| `src/render.js` | 把操作流画成元素；未知组件画可见占位 |
+| `src/repair/` | 自动修复链（默认 `repair: 'off'`，需宿主具备回传通道后再启用，见 `spec/repair.md`） |
 | `cordis.patch.yml` | 插入一行 Host 插件 |
 
 ## 为什么程序不在页面里执行
@@ -51,26 +50,30 @@
 
 `math` / `diff` / `patch` 三个 key 已被 DSH 自己占用，本插件只用 `dil`。
 
-## 检查工具
+## 检查工具、Skill、System Prompt 与配置
 
-`dil_check` 不接受源码参数，也不改正文。模型写完 ```dil 后调用它，插件自己从 Session 的最后一条 `assistant/message` 里取正文，把围栏交给 `compileSummary`，回报组件清单、未知组件、诊断与统计。让模型把 DIL 复制进工具参数，等于让模型承担转义，一次转义失误会被读成一次文档错误。
-
-正文通过 `session.snapshotEvents()` 读一份耐久日志快照，再从尾部找最后一条 `assistant/message`；`eventAt()` 在这个 DSH 版本已标记弃用（“new calls are prohibited”），只在没有 `snapshotEvents` 的旧 Session 上作为兜底，且兜底只写在 `sessionEvents()` 一处。
+- **`dil_check` 工具**：不接受源码参数，也不改正文。模型写完 ```` ```dil ```` 后调用它，插件从 Session 的最后一条 `assistant/message`（经由 `session.snapshotEvents()`；无此接口的旧 Session 才退回 `eventAt()`）抽取每个围栏，逐块交给 `compileSummary`，回报组件清单、未知组件、诊断与统计。避免模型把 DIL 再次转义塞进 JSON 参数。
+- **`dil` Skill 注册**：通过可选依赖 `ctx.inject(['skills'], ...)` 注册 `dil` skill provider，将 `skills/dil/SKILL.md` 与 `dil-core` 实时生成的 `catalogText('full')` 拼接提供给模型。
+- **System Prompt 轻量引导**：通过可选依赖 `ctx.inject(['systemPrompt'], ...)` 注入简短触发策略（`order: 620`，`interpolate: false`），告知模型何时主动加载 `dil` skill、何时保持原生 Markdown（当 `enabled: false` 时自动跳过）。
+- **配置项（Standard Schema）**：
+  - `enabled`（boolean，默认 `true`）：控制是否渲染 ```` ```dil ```` 围栏与注入 System Prompt；
+  - `repair`（`'off' | 'on'`，默认 `'off'`）：控制是否在回合结束后启用自动修复链；
+  - 旧版 `style` 字段仍被校验器接受并忽略，保证已有 profile 配置平稳升级。配置通过 `webserver/index-inject` 发布到 `globalThis.__DIL_PLUGIN_CONFIG__`。
 
 ## 安装
 
-1. 构建两半：
+1. 构建主题、沙箱 runner 与插件两半：
 
    ```sh
-   npm run build:plugin      # 在仓库根目录
+   npm run build             # 在 dil/ 根目录：build:theme + build:runner + build:plugin
    ```
 
-   它做两件事：把 `src/client.js` 打成 IIFE 分包（`dil-core`、`dil-core/runtime`、`./render.js` 内联，`react` 留给平台表），把 `src/index.js` 打成 ESM 宿主入口（`dil-core` 保持外置）。
+   其中 `npm run build:plugin` 做两件事：把 `src/client.js` 打成 IIFE 分包（`dil-core`、`dil-core/render`、`dil-core/theme`、`katex`、`./enhance.js` 等全部内联，`react` 留给平台表），把 `src/index.js` 打成 ESM 宿主入口（`dil-core` 保持外置）。
 
    **客户端必须静态 import**。工厂函数里的 `require('dil-core')` 看起来能解析，实际 esbuild 会原样保留，页面的 require 表没有这一项，插件在首次渲染时就死掉——`test/built.test.mjs` 用一个只有平台模块的假加载器跑打包产物，专门守这条。
 
-   打包产物仍以 `window.__ModuleLoader__.load({ id: 'dil-plugin', factory })` 结尾，加载器按 `package.json` 里的包名寻址它。
-2. 宿主入口落在 `lib/index.js`，即 `main` 指向的位置。
+   打包产物以 `window.__ModuleLoader__.load({ id: 'dil-plugin', factory })` 结尾，加载器按 `package.json` 里的包名寻址它。
+2. 宿主入口落在 `lib/index.js`，即 `main` 指向的位置；客户端入口落在 `lib/client.js`，对应 `exports['./client']`。
 
 3. 用 DSH 的 `install_bundle` 安装本目录，或在 `cordis.patch.yml` 的 profile 补丁层里写：
 
@@ -85,16 +88,19 @@
 ## 验证
 
 ```sh
-node --test "packages/plugin/test/*.test.mjs"
-node --test "packages/core/test/*.test.mjs"
+npm run check                                   # 构建 + 全部 228 条单测 + 8 组 fixtures + preview
+node scripts/audit-theme.mjs --strict           # 23 项单主题契约审计
+npm run check:freshness                         # 检查构建产物未落后于源码
 ```
 
-十一条用例覆盖：清单与补丁、席位注册（名字、key、id）、围栏替换代码块、空围栏回退、工具不接受源码参数而自取正文、围栏收集（meta 与未闭合）、未知组件占位、目录内每个组件都有渲染器、`decodeBatch` 只是 `decodeTree` 的薄封装且跨批次保住 root、正文经 `snapshotEvents` 读出且不调用 `eventAt`、无快照时走兜底。
+其中 `packages/plugin/test/*.test.mjs` 共 162 条用例（连同 core 32 条、cli 34 条，共 228 条），覆盖：清单与补丁、打包产物在无 `document` 假加载器中的加载、Standard Schema 配置校验、DSH `skills` / `systemPrompt` / `dil_check` 集成、席位注册与流式节流、handler 解析与转发、全部 77 个目录组件的真 React 渲染契约、14 类能力与 4 模式泳道/流水线/时序图渲染、类名/主题契约、弱诊断角标以及自动修复链。
 
-用例使用假的 slots 与 react 桩件，不需要起 DSH：能证明插件要的是哪个席位、替换还是装饰、失败时回退到什么。安装后仍然需要人工确认渲染结果，那一步测试证明不了。
+用例使用假的 slots 与 react 桩件，不需要起 DSH；涉及真实视觉观感与客户端交互时，还需在 DSH 或 `scripts/preview-answer.mjs` 的 Chromium 渲染结果中目视确认。
 
 ## 已知边界
 
-- 编译失败或程序加载失败的围栏回退到默认代码块，不回退到空白。
+- 编译失败或程序加载失败的围栏回退到默认代码块（或保留上一棵成功渲染的树），不回退到空白。
 - 复合组件（`statRow` / `pricingCard` / `productCard` / `choiceCard`）由运行时展开，渲染器永远看不到它们的名字。
-- `chart` 只画单序列折线：目录里的 props 是为绘图库准备的，本宿主没有引入绘图库，画不出的部分直接说明，不留空白画布。
+- `chart` 为纯 SVG 引擎，支持柱状（纵向/横向/堆叠）、折线/面积、组合图、环形/饼图、散点、数值 X 轴、对数 Y 轴（`yLog`）、区域/参考线/点标注，并由 `src/enhance.js` 在客户端附加 120fps 悬停十字线与悬浮 tooltip，不依赖外部绘图库。
+- `board` 统一支持 4 种模式：分层 DAG（支持 `<lane>` 横/纵泳道）、多轨时间轴/流水线（`layout="timeline"`）、时序生命线（`layout="sequence"`）及底图 `<svg>` + 固定坐标 `<node>`，均零手算坐标。
+- 公式排版由客户端内置 KaTeX 完成：检测到页面已加载 KaTeX CSS 时输出 `htmlAndMathml`，否则自动切换为原生 `mathml`，不依赖外部字体 URL。

@@ -15,7 +15,7 @@
 
 ### 行内公式
 
-只出现在 Markdown 行文中，即段落、标题、列表项、引用这四处（它们都走 `parseInline`）。产物形如：
+出现在 Markdown 行文（段落、标题、列表项、引用，走 `parseInline`）以及 JSX 标签正文（如 `<text>`、`<title>`、`<caption>`、`<item>`、`<node>`，走 `parseMarkup`）中，两条路径共用同一个 `readMath`。产物形如：
 
 ```js
 __dil.jsx("math", { value: "\\frac{a}{b}", inline: true })
@@ -72,13 +72,14 @@ Markdown 行文里的反斜杠是有含义的：`scan.js` 的 `ESCAPABLE` 白名
 
 ## 四、实现的边界（容易踩到的四处）
 
-### 4.1 标签正文里的公式不生效
+### 4.1 标签正文里的定界符公式与动态公式
 
-`<text>Ratio \(\frac{a}{b}\)</text>` 的正文走 `parseMarkup`，不调用 `parseInline`，因此 `\(` 不被识别，整段成为纯文本常量，并且 `{…}` 会被当作表达式插值。标签正文中的公式请用 `math` 组件，不要用定界符。
+`parseMarkup` 在扫描 `<` 与 `{` 之前先调用同一套 `readMath` 识别 `\(…\)` 与 `\[…\]`，因此 `<text>Ratio \(\frac{a}{b}\)</text>`、`<item>`、`<caption>` 等标签正文中可以直接使用静态定界符公式，公式里的 `{…}` 不会被误当成表达式插值。需要拼接运行时变量或状态表达式时，改用 `<math value={expr}/>` 组件。
 
-### 4.2 行内公式截断静默降级
+### 4.2 行内公式截断：行文静默降级、标签内记诊断
 
-`\(…\)` 读不到收尾 `\)` 时 `readMath` 返回空，随后按转义规则处理，公式降级为纯文本，**不产生任何诊断**。流式生成中途出现的半截公式会短暂变成乱码文字，写完整后自愈。
+- 在 Markdown 行文里，`\(…\)` 读不到收尾 `\)` 时 `readMath` 返回截断标记，随后按转义规则降级为纯文本，**不产生诊断**；流式生成写完整后自愈。
+- 在 JSX 标签正文里，未闭合的 `\(` 或 `\[` 会记一条 `dropped_incomplete`（`construct: "math"`）并停在该处，避免把未写完公式里的 `{` 当成表达式插值。
 
 ### 4.3 独立公式截断有诊断
 
@@ -124,9 +125,9 @@ Markdown 行文里的反斜杠是有含义的：`scan.js` 的 `ESCAPABLE` 白名
 | 引擎 | KaTeX | 公式来自模型输出，需要确定性、可离线、不依赖网络的排版 |
 | `trust` | `false` | 公式源码不可信，禁止 `\href`、`\htmlClass` 一类的命令逃逸 |
 | `throwOnError` | `false` | 流式生成会出现半截公式；抛错会让整张卡片白屏，必须退化为纯文本 |
-| `output` | `htmlAndMathml` | 同时产出可见的 HTML 与供辅助阅读、复制使用的 MathML |
+| `output` | `htmlAndMathml`（缺 KaTeX CSS 时降级 `mathml`） | 宿主页面加载了 KaTeX CSS 时同时产出可见 HTML 与 MathML；未加载时退回到浏览器原生 MathML，避免未样式化重影或外部字体请求 |
 
-`throwOnError: false` 与本规范第四节的静默降级是同一取向的两端：解析失败时给人的是一个可读的 TeX 字符串，不是空白。
+`dil-plugin` 客户端已内置上述 KaTeX 渲染与样式探测逻辑；`throwOnError: false` 与本规范第四节的降级策略是同一取向的两端：解析失败时给人的是一个可读的 TeX 字符串，不是空白。
 
 ---
 

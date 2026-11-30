@@ -32,7 +32,7 @@
 
 属性值有三种写法：带引号的字符串（按字面量读入）；花括号包裹的表达式（先按字面量解析，是字面量就折叠成常量属性，否则作为表达式留在代码里）；裸词（必须能读成字面量，否则整个标签作废）。只有属性名没有等号的写法等于 `true`：`<switch checked/>` 编译出 `checked: true`。花括号展开的属性记为 spread，编译成 `...__dilSafe(() => (…), {})`。`tri`
 
-**标签正文内的 Markdown 不展开。** `<card>**粗体**</card>` 的正文成为纯文本常量，不会生成 `bold`。原因在 `parseMarkup`：处理标签正文时只识别 `<` 与 `{` 两个停止字符，不调用 `parseInline`。`own`（本仓库实现的选择，上游未确认）
+**标签正文内的 Markdown 不展开，但支持 `\(…\)` / `\[…\]` 公式与 `<codeblock>` 原文正文。** `<card>**粗体**</card>` 的正文仍是纯文本常量，不会生成 `bold`（组件内加粗/斜体请使用 `<bold>` / `<italic>`）；但 `parseMarkup` 会在切分 `<`、`{` 之前先识别 `\(…\)` 与 `\[…\]` 定界符并产出 `math` 节点，确保公式内部的 `{…}` 不会被误认为表达式插值。`<codeblock>` 属于原始文本标签（`RAW_TEXT_TAGS`），其标签正文内的换行、缩进、`<` 与 `{` 均原样保留（若整段正文恰好是一个单独的 `{expr}` 表达式，则按动态表达式编译）。`own`（本仓库实现的选择）
 
 正文空白按 JSX 规则折叠：跨行的文本段删去首尾空白、内部换行压成单个空格；只由缩进组成的文本段整段丢弃（`normalizeMarkupText`）。`single`
 
@@ -61,8 +61,9 @@
 | 行文里 `$` 加左花括号没闭合 | 该处起的剩余文本全部丢弃 | `dropped_incomplete`，`construct: "interpolation"` |
 | 标签头正写到一半 | 回退到最后一个完整构造 | `dropped_incomplete`，带 `at`（`lastGood` 位置） |
 | 独占一行的公式没闭合 | 不生成 `math` 节点 | `dropped_incomplete`，`construct: "math"` |
+| 标签正文内的 `\(…\)` / `\[…\]` 公式没闭合 | 不生成 `math` 节点，截断该处文本 | `dropped_incomplete`，`construct: "math"` |
 | 围栏代码块没闭合 | 视为延续到文档末尾 | 无 |
-| 行内公式没闭合 | 降级为纯文本 | 无 |
+| Markdown 行文里的行内公式没闭合 | 降级为纯文本 | 无 |
 | 游离的闭合标签 | 不产生节点 | `stray_close_tag`，带 `tag` |
 | 标签正文里出现语句 | 丢弃该语句 | `statement_in_markup`，带 `text` |
 

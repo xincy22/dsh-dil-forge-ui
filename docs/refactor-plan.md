@@ -1,5 +1,7 @@
 # 重构规划
 
+> 历史归档：本文件记录早期 commit `1346572` 时的模块拆分计划，该重构已全部完成，且渲染层与主题层已进一步迁入 `packages/core/src/{render,theme}`。现行模块结构见 `packages/core/README.md` 与各目录 `CONTRACTS.md`。
+
 仓库现状（79 测试全绿，HEAD 1346572）：
 
 | 文件 | 大小 | 同时承担的事 |

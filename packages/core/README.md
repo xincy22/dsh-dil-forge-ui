@@ -7,10 +7,11 @@ DIL 的核心实现：把一段 DIL 文本编译成可执行的 JavaScript 程�
 | 层 | 文件 | 做什么 | 不做什么 |
 | --- | --- | --- | --- |
 | 编译 | `src/scan.js`、`src/catalog/`、`src/parse/`、`src/emit/` | 纯函数：解析出 AST，再降级为程序文本、常量表、诊断与降级 Markdown，并校验属性 | 不求值模型写的表达式，不渲染，不持有状态 |
-| 运行时 | `src/runtime.js`（单独入口）、`src/composite.js` | 无 DOM：jsx 工厂、keyed hook 槽、walk/diff、操作编码 | 不认识 DIL 文本，不做词法或语法分析 |
-| 渲染 | `src/render/`（单独入口） | 解码操作流、按目录画出元素树；元素工厂由调用方注入 | 不 import React，不碰 DOM，不持有样式表 |
-| 主题 | `src/theme/`（单独入口） | 类名词汇、结构 CSS、唯一的新拟态材质、`themeCss()` | 不求值 var()/color-mix()，不写死宿主颜色 |
-| 宿主 | 包外（CLI、DSH 插件） | 提供元素工厂与配置，把渲染结果挂到页面 | 不复制渲染代码，不自带样式表 |
+| 运行时 | `src/runtime.js`（单独入口）、`src/ops.js`、`src/composite.js` | 无 DOM：jsx 工厂、keyed hook 槽、walk/diff、操作编码与解码 | 不认识 DIL 文本，不做词法或语法分析 |
+| 布局 | `src/layout.js`（单独入口） | 纯几何排版引擎：分层 DAG、横纵泳道图、多轨时间轴/流水线、时序生命线 | 不碰 DOM，不测量真实文本，不输出样式 |
+| 渲染 | `src/render/`（单独入口） | 解码操作流、按目录画出元素树（含内置图标与弱诊断角标）；元素工厂由调用方注入 | 不 import React，不碰 DOM，不写死颜色字面量 |
+| 主题 | `src/theme/`（单独入口） | 类名词汇、容器查询结构 CSS、明暗双色极简默认主题、`themeCss()` | 不求值 `var()`/`color-mix()`，不写死宿主颜色 |
+| 宿主 | 包外（CLI、DSH 插件） | 提供元素工厂与配置，把渲染结果挂到页面，并按需附加客户端交互增强 | 不复制渲染代码，不自带样式表 |
 
 `src/composite.js` 处在编译与运行时之间：它的 DIL 源码由 `emit/composite.js` 的 `compileComposite` 编译（编译层），它的函数体由 `buildComposites` 用沙箱的 `__dil` 与 `DIL` 实例化（运行时的调用方）。
 
@@ -53,11 +54,15 @@ DIL 的核心实现：把一段 DIL 文本编译成可执行的 JavaScript 程�
 | 文件 | 内容 |
 | --- | --- |
 | `src/scan.js` | 词法助手：`readBalanced`、`skipString`、`isBalanced`、`splitTopLevel` |
-| `src/catalog/` | 组件目录与 token 表，编译校验与提示词共用同一份；见 `catalog/CONTRACTS.md` |
-| `src/parse/` | 纯解析：字面量、标签、行内 Markdown、块结构、文档降级；入口 `parseDocument`；见 `parse/CONTRACTS.md` |
+| `src/catalog/` | 组件目录（77 个组件）与 token 表，编译校验与提示词共用同一份；见 `catalog/CONTRACTS.md` |
+| `src/parse/` | 纯解析：字面量、标签（含 `<codeblock>` 原文与标签内公式）、行内 Markdown、块结构、文档降级；入口 `parseDocument`；见 `parse/CONTRACTS.md` |
 | `src/emit/` | 程序生成：语句改写、常量表、节点代码生成、复合组件、诊断；入口 `compileDil`、`compileSummary`、`fallbackMarkdown`、`compileComposite`；见 `emit/CONTRACTS.md` |
-| `src/composite.js` | 四个复合组件的 DIL 源码与 `buildComposites` |
-| `src/index.js` | 包入口，只做再导出 |
+| `src/composite.js` | 四个复合组件（`statRow` / `choiceCard` / `pricingCard` / `productCard`）的 DIL 源码与 `buildComposites` |
+| `src/ops.js` / `src/runtime.js` / `src/worker.js` | 操作流编解码、无 DOM 运行时与 Worker 沙箱入口 |
+| `src/layout.js` | `<board>` 纯几何布局引擎：分层 DAG、横纵泳道、`timeline` 多轨流水线、`sequence` 时序生命线 |
+| `src/render/` | 宿主无关渲染器、39 个内置矢量图标、弱诊断角标；见 `render/CONTRACTS.md` 与 `render/DIAGNOSTICS.md` |
+| `src/theme/` | 类名词汇（`vocabulary.js`）、结构样式（`structure.css` / `structure.js`）、默认明暗主题（`default.js`）与 `themeCss()` |
+| `src/index.js` | 包入口，只做编译与目录再导出（不含运行时与渲染） |
 
 
 ## 渲染与主题的宿主契约
@@ -87,4 +92,4 @@ const tree = renderBatch({ ops: [], strings: [] }, {
 }).element
 ```
 
-样式由 `themeCss()` 返回：结构层、亮色材质、暗色材质与动效规则按序拼接。替换主题不需要修改 core 源码，传入自己的 `{ name, tokens, rules }` 即可；`tokens.light` 与 `tokens.dark` 键集合必须一致。默认主题只把新拟态光影用于大块承载面（卡片、面板、图表框、表格、代码块、诊断面板、节点），角标、徽章、开关滑块、图标等细碎组件保持扁平。动效与 `prefers-reduced-motion` 降级属于主题规则，不随交互层变化而丢失。
+样式由 `themeCss()` 返回：结构层（含 `.dil-fence` 容器查询自适应规则）、亮色 token、暗色 token 与微交互规则按序拼接。替换主题不需要修改 core 源码，传入自己的 `{ name, tokens, rules }` 即可；`tokens.light` 与 `tokens.dark` 键集合必须一致且与 `MATERIAL_KEYS` 对齐。默认主题采用高清晰度极简风格（与 ChatGPT 明暗画布一致：亮色纯白卡片与 1px 细边框、暗色石墨中性层；仅最外层 `<card>` 带轻微中性投影，嵌套卡片回退至平铺副表面，`<chart>` / `<stat>` / `<carousel>` / `<timeline>` 默认无外框，细碎控件保持扁平；出于向后兼容契约，`theme.name` 保留为 `'neumorphic'`）。微交互过渡与 `prefers-reduced-motion` 降级属于主题规则，不随交互层变化而丢失。

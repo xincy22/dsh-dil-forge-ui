@@ -33,24 +33,24 @@
 | `renderBatch(batch, { h, nodes, diagnostics, source })` | `diagnostics` 传当前版本源码的编译报告，`source` 传该版本源码 |
 | `renderBatch(...).problems` | 已定位的 weak 列表；围栏层若要把问题交给修复链，读这里 |
 
-围栏层的根元素 `.dil-fence` 是角标的包含块，因此 `position: relative` 在 theme.css 里给 `.dil-fence`，而 `display` 与 `margin` 仍由围栏层内联设置。
+围栏层的根元素 `.dil-fence` 是角标的包含块，因此 `position: relative` 在 `packages/core/src/theme/structure.css` 里给 `.dil-fence`，而 `display`、`minWidth` 与 `margin` 由围栏层内联设置。
 
 ## token
 
-角标的每个颜色、圆角、阴影与字号都是组件 token（第 3 层），默认值在 theme.css 的 `.dil-el` 里给出，四套风格各自覆写：
+角标与展开面板的颜色、圆角、阴影与字号全部通过组件 token 表达：结构规则在 `packages/core/src/theme/structure.css`，亮/暗两套取值由唯一默认主题 `packages/core/src/theme/default.js` 提供（两套键集合严格相等且与 `MATERIAL_KEYS` 对齐）：
 
-| token | 软 | 新拟态 | 玻璃 | 活泼 |
-| --- | --- | --- | --- | --- |
-| `--dil-diag-bg` | `#f8e4e0` | `#e9ecf2` | `rgb(255 150 150 / 34%)` | `#c1322c` |
-| `--dil-diag-ink` | `#9f3a33` | `#8b3029` | `#9a2f2a` | `#ffffff` |
-| `--dil-diag-shadow` | 单像素环 + 浅投影 | 双向阴影对（凸起） | 白色高光环 + 冷投影 | 更强的红调投影 |
-| `--dil-diag-radius` | 999px | 12px | 14px | 10px |
-| `--dil-diag-mark-size` | 10px | 11px | 10px | 10px |
-| `--dil-diag-blur` | 继承 none | 继承 none | `blur(8px) saturate(150%)` | 继承 none |
+| token | 亮色（`tokens.light`） | 暗色（`tokens.dark`） | 用途 |
+| --- | --- | --- | --- |
+| `--dil-diag-bg` | `#fcedec` | `rgb(224 130 130 / 20%)` | 16px 角标圆点底色（柔和危险色 wash） |
+| `--dil-diag-ink` | `#b04444` | `#ef9797` | 角标数字与高对比墨色 |
+| `--dil-diag-shadow` | `inset 0 0 0 1px rgb(176 68 68 / 26%)` | `inset 0 0 0 1px rgb(239 151 151 / 24%)` | 1px 同色细环（细碎件保持扁平） |
+| `--dil-diag-radius` | `999px` | `999px` | 圆形/胶囊角标 |
+| `--dil-diag-mark-size` | `10px` | `10px` | 角标字号 |
+| `--dil-diag-blur` | `none` | `none` | 背景模糊（默认关闭） |
+| `--dil-diag-panel-bg` / `--dil-diag-panel-ink` | `#ffffff` / `#222222` | `#28282b` / `#eeeeee` | 悬停/聚焦展开的诊断清单面板 |
+| `--dil-diag-panel-shadow` / `--dil-diag-panel-radius` | `var(--dil-elevation-overlay)` / `12px` | `var(--dil-elevation-overlay)` / `12px` | 悬浮面板层级与圆角 |
 
-四种材质各有一个不可互换的特征：软是浅色纸面加细环；新拟态是唯一用光照对（左上高光、右下阴影）浮出、并且是方角的；玻璃是唯一带 `backdrop-filter`、底色半透明的；活泼是唯一的实心红底白字。圆角四套互不相同，尺寸也都可区分。
-
-`scripts/audit-theme.mjs --strict` 逐属性比对这些 token 落到 `.dil-diag-mark` 与 `.dil-diag-panel` 上的计算结果，四套风格取值全不相同才算通过。
+`scripts/audit-theme.mjs --strict` 执行 23 项单主题契约审计（校验 `MATERIAL_KEYS` 与明暗键集一致、13 个宿主 `--dsw-*`/`--dsh-*`/`--ds-*` 回退变量、4 条暗色选择器、无残留多风格选择器、无卡片重入闪烁动画、组件类名与结构样式一致等）。
 
 ## 不做什么
 

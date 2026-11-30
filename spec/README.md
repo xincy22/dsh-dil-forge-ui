@@ -1,13 +1,14 @@
 # spec 目录
 
-这个目录放 DIL 的规范文本（`syntax.md`、`latex.md`）、组件目录的快照（`components.json`）与编译器行为的验收样本（`fixtures/`）。
+这个目录放 DIL 的规范文本（`syntax.md`、`latex.md`、`repair.md`）、组件目录的快照（`components.json`）与编译器行为的验收样本（`fixtures/`）。
 
-## 四个文件各管什么
+## 五项内容各管什么
 
 | 文件 | 管什么 | 证据级别 |
 | --- | --- | --- |
 | `syntax.md` | 词法层、降级层、表达式层、宿主约定层四层规则，以及本项目与原生 DIL 的取舍 | 每条规则标注 `tri` / `single` / `own` |
-| `latex.md` | 两种公式定界符、` 是普通文字、定界符与反斜杠转义的先后关系、宿主渲染要求 | 整体 `single`（来自用户提供的原生行为截图） |
+| `latex.md` | 两种公式定界符、`$` 是普通文字、定界符与反斜杠转义的先后关系、宿主渲染要求 | 整体 `single`（来自用户提供的原生行为截图） |
+| `repair.md` | 渲染降级三级判定（hard / soft / weak）、弱诊断角标与自动修复请求协议 | `own`（本项目协议设计） |
 | `components.json` | 目录的可读快照：每个组件的文档、子节点约束、属性描述，以及四个 token 尺度的键名 | 由 `npm run spec` 从 `catalog/` 生成 |
 | `fixtures/` | 编译器行为的验收样本，每个 `.dil` 配一份 `.json` 期望 | 期望值是真实编译输出 |
 
@@ -19,19 +20,21 @@
 
 ## fixtures 怎么跑
 
-### 没有 CLI 时的临时办法
+通过 CLI 运行（在 `dil/` 根目录）：
 
-`packages/cli` 由别的任务实现，本目录尚未依赖它。等价的逐条比对脚本（在仓库根目录运行，Windows 下路径用正斜杠）：
+```sh
+node packages/cli/src/main.js fixtures --dir spec/fixtures
+# 或通过根目录校验脚本一并运行全部单元测试与 fixtures：
+npm run verify
+```
+
+CLI 会逐个编译、逐字段比对、打印每个样本的 `stats` 与 `diagnostics` 摘要，任一样本不符则以非零退出码结束。
+
+如果要在不经由 CLI 的情况下直接调用 `dil-core` 校验，等价脚本如下（在 `dil/` 根目录运行）：
 
 ```sh
 node -e 'import("./packages/core/src/emit/index.js").then((m)=>{const fs=require("fs");const dir="spec/fixtures";let fails=0;for(const f of fs.readdirSync(dir).filter((n)=>n.endsWith(".dil"))){const base=f.slice(0,-4);const r=m.compileDil(fs.readFileSync(dir+"/"+f,"utf8"));const e=JSON.parse(fs.readFileSync(dir+"/"+base+".json","utf8"));const bad=[];for(const [k,v] of Object.entries(e.stats||{})){if(r.stats[k]!==v)bad.push("stats."+k+" expected "+v+" got "+r.stats[k])}if(e.diagnostics!==undefined&&JSON.stringify(e.diagnostics)!==JSON.stringify(r.diagnostics))bad.push("diagnostics");const cs=(e.constantsContains||[]).filter((s)=>!Object.values(r.constants).some((x)=>x.includes(s)));if(cs.length)bad.push("constantsContains "+cs.join(" | "));const cc=(e.codeContains||[]).filter((s)=>!r.code.includes(s));if(cc.length)bad.push("codeContains "+cc.join(" | "));if(bad.length)fails++;console.log(base.padEnd(14)+(bad.length?"FAIL "+bad.join(" ; "):"ok")+"   nodes="+r.stats.nodes+" constants="+r.stats.constants+" statements="+r.stats.statements+" math="+r.stats.math+" diagnostics="+(r.diagnostics.length?r.diagnostics.map((d)=>d.code).join(","):"none"))}if(fails){console.error(fails+" fixture(s) failed");process.exit(1)}})'
 ```
-
-脚本只用到双引号，因此 PowerShell 与 sh 都能原样执行；不要把它改成单引号或拆成多行。全部通过时退出码为 0，任一样本不符时退出码为 1 并在 stdout 里打印期望值与实际值。
-
-### 最终形态
-
-CLI 落地后由 `node packages/cli/src/main.js fixtures --dir spec/fixtures` 承担同一件事：逐个编译、逐字段比对、打印每个样本的 `stats` 与 `diagnostics` 摘要，不符则以非零退出码结束。上面的脚本是它在编译比对部分的行为基线。
 
 ## fixture 的写法
 
