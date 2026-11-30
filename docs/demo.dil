@@ -1,32 +1,61 @@
-## 团队订阅成本
+{@body const [tier, setTier] = DIL.useState('pro')}
+{@body const [seats, setSeats] = DIL.useState(12)}
+{@body const [annual, setAnnual] = DIL.useState(true)}
+{@body const unitPrice = tier === 'starter' ? 19 : tier === 'pro' ? 29 : 59}
+{@body const discount = annual ? 0.18 : 0}
+{@body const monthlyPerSeat = Math.round(unitPrice * (1 - discount) * 10) / 10}
+{@body const monthlyTotal = Math.round(seats * monthlyPerSeat)}
+{@body const yearlyTotal = Math.round(seats * monthlyPerSeat * 12)}
+{@body const savedYearly = annual ? Math.round(seats * unitPrice * 12 - yearlyTotal) : 0}
+{@body const scaleCurve = [5, 10, 20, 35, 50].map((s) => Math.round(s * monthlyPerSeat * 12))}
 
-拖动滑块查看 **年费** 与人均价格。合计公式为 \(C = s \times 29 \times 12\)，人均 \(C / s\)。
-
-{@body const [seats, setSeats] = DIL.useState(8)}
-{@body const yearly = seats * 29 * 12}
-
-<box border radius="lg" padding={4} gap={3} background="layer-2">
-  <row justify="between" align="center">
-    <title size="xl">${yearly} / 年</title>
-    <badge tone="success" variant="soft">年付省 18%</badge>
+<card padding={5} gap={4}>
+  <row justify="between" align="start" wrap>
+    <box gap={1}>
+      <title size="xl">团队订阅成本估算器</title>
+      <caption tone="muted">
+        合计公式 \(C = s \times p \times 12 \times (1 - d)\)，单席年均 \(C / s\)。拖动滑块本地实时重算。
+      </caption>
+    </box>
+    <badge tone={annual ? 'success' : 'neutral'} variant="soft" dot>
+      {annual ? '年付立省 18%' : '按月灵活计费'}
+    </badge>
   </row>
-  <slider min={1} max={50} value={seats} onChange={setSeats} label="席位数" unit=" 人"/>
-  <statRow items={[{label:"年费 (USD)", value: yearly},{label:"人均年费", value: 348, unit:" USD"},{label:"月均", value: 348, unit:" USD"}]}/>
-</box>
 
-<card>
-  <title size="md">不同规模的年费</title>
-  <sparkline data={[1740,3480,8700,17400]} height={64} area={true} last={true} tone="brand"/>
-  <caption tone="muted">5 人 → 10 人 → 25 人 → 50 人</caption>
+  <row justify="between" align="center" gap={3} wrap>
+    <segmented value={tier} onChange={setTier} options={[
+      { value: 'starter', label: '标准版 $19' },
+      { value: 'pro', label: '专业版 $29' },
+      { value: 'enterprise', label: '企业版 $59' }
+    ]}/>
+    <switch checked={annual} onChange={setAnnual} label="年付折扣 (-18%)"/>
+  </row>
+
+  <slider min={1} max={50} value={seats} onChange={setSeats} label="团队席位数" unit=" 人" marks={[1, 10, 25, 50]}/>
+
+  <statRow items={[
+    { label: '预计年费', value: '$' + yearlyTotal.toLocaleString('en-US'), unit: 'USD / 年', delta: annual ? '省 $' + savedYearly : '原价', deltaTone: annual ? 'success' : 'neutral' },
+    { label: '折合月费', value: '$' + monthlyTotal.toLocaleString('en-US'), unit: 'USD / 月' },
+    { label: '单席月均', value: '$' + monthlyPerSeat, unit: 'USD / 人' }
+  ]}/>
+
+  <divider label="不同团队规模年费曲线"/>
+
+  <chart
+    type="area"
+    categories={['5 人', '10 人', '20 人', '35 人', '50 人']}
+    series={[{ name: '年费总额', data: scaleCurve, tone: 'brand' }]}
+    valueFormat="currency"
+    height={190}
+    symbols={true}
+    labels={true}
+    smooth={true}
+  />
+
+  <divider/>
+
+  <kv layout="row" divided items={[
+    { label: '计费口径', value: '按实际开通席位计费，不含税；超过 50 席位支持企业定制阶梯折扣' },
+    { label: '交互机制', value: '状态与图表完全在浏览器沙箱内重算，零模型回程调用' }
+  ]}/>
 </card>
-
-## 关键假设
-
-- 席位按年计费，不含税
-- 超过 50 席位需走企业合同
-
-<callout tone="info" title="本地重算">
-  拖动滑块时价格在浏览器内重算，不产生模型调用。
-</callout>
-
-<caption tone="muted">数据用于演示，非真实报价。</caption>

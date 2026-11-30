@@ -104,8 +104,8 @@ One constraint is load-bearing: **the delimiters are matched before the Markdown
 ## Tests
 
 ```sh
-node --test "packages/core/test/*.test.mjs"    # 32
-node --test "packages/cli/test/*.test.mjs"     # 34
-node --test "packages/plugin/test/*.test.mjs"  # 162
+node --test "packages/core/test/*.test.mjs"    # 37
+node --test "packages/cli/test/*.test.mjs"     # 37
+node --test "packages/plugin/test/*.test.mjs"  # 167
 node packages/cli/src/main.js fixtures --dir spec/fixtures  # 8
 ```

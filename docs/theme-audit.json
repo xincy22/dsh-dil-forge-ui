@@ -1,9 +1,9 @@
 {
   "date": "2026-11-30",
   "theme": "neumorphic",
-  "cssBytes": 110113,
-  "materialKeys": 61,
-  "hostFallbacks": 12,
+  "cssBytes": 112279,
+  "materialKeys": 62,
+  "hostFallbacks": 13,
   "darkSelectors": [
     ".dil-el.dil-dark",
     ".dil-dark .dil-el",
@@ -24,12 +24,12 @@
     {
       "name": "key sets agree and equal MATERIAL_KEYS",
       "pass": true,
-      "detail": "light=61 dark=61 material=61"
+      "detail": "light=62 dark=62 material=62"
     },
     {
       "name": "46 legacy material keys are the baseline",
       "pass": true,
-      "detail": "keys=61"
+      "detail": "keys=62"
     },
     {
       "name": "every value is an unresolved string",
@@ -74,7 +74,7 @@
     {
       "name": "button rules use the rendered class",
       "pass": true,
-      "detail": "blocks=22"
+      "detail": "blocks=23"
     },
     {
       "name": "buttons keep no sculpted pair",
