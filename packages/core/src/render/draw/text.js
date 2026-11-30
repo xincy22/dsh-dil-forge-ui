@@ -9,20 +9,26 @@
  * @module dil-core/render/draw/text
  */
 import { cx, gap, marginY, edgeClass, toneClass, fillClass } from '../../theme/index.js'
-import { el, step, str, textClassNames, kids, insetStyle } from '../dom.js'
+import { el, step, str, textClassNames, kids, gapStyle, safeUrl } from '../dom.js'
 import { register } from '../registry.js'
 import { renderIconSvg } from '../icons.js'
 
-const HEADING_TAG = { 1: 'h1', 2: 'h2', 3: 'h3' }
+const HEADING_TAG = Object.assign(Object.create(null), { 1: 'h1', 2: 'h2', 3: 'h3' })
+const isExternalUrl = (url) => typeof url === 'string' && /^https?:/i.test(url)
 
 register({
-  title: (node, props, ctx) => el(ctx, HEADING_TAG[props.level] || 'h3', {
-    className: cx(
-      textClassNames(props, '2xl', 'dil-title'),
-      props.level === undefined ? undefined : 'dil-title-level-' + props.level,
-      marginY(props.marginY),
-    ),
-  }, kids(node, ctx)),
+  title: (node, props, ctx) => {
+    const tag = props.level !== undefined && Object.prototype.hasOwnProperty.call(HEADING_TAG, props.level)
+      ? HEADING_TAG[props.level] : 'h3'
+    const fallbackSize = props.level === undefined ? '2xl' : undefined
+    return el(ctx, tag, {
+      className: cx(
+        textClassNames(props, fallbackSize, 'dil-title'),
+        props.level === undefined ? undefined : 'dil-title-level-' + props.level,
+        marginY(props.marginY),
+      ),
+    }, kids(node, ctx))
+  },
 
   text: (node, props, ctx) => el(ctx, 'p', {
     className: cx(textClassNames(props, 'md', 'dil-text'), marginY(props.marginY)),
@@ -41,17 +47,22 @@ register({
   }, kids(node, ctx)),
 
   caption: (node, props, ctx) => el(ctx, 'span', {
-    className: cx(textClassNames({ size: 'sm' }, 'sm', 'dil-caption'), marginY(props.marginY)),
+    className: cx(textClassNames({ size: 'sm', tone: props.tone }, 'sm', 'dil-caption'), marginY(props.marginY)),
   }, kids(node, ctx)),
 
   label: (node, props, ctx) => el(ctx, 'span', {
-    className: textClassNames({ size: 'sm', weight: 'medium' }, 'sm', 'dil-label'),
+    className: textClassNames({ size: 'sm', weight: 'medium', tone: props.tone }, 'sm', 'dil-label'),
   }, kids(node, ctx)),
 
-  link: (node, props, ctx) => el(ctx, 'a', {
-    href: props.href,
-    className: cx('dil-el', 'dil-link'),
-  }, kids(node, ctx)),
+  link: (node, props, ctx) => {
+    const href = safeUrl(props.href)
+    return el(ctx, 'a', {
+      href,
+      rel: isExternalUrl(href) ? 'noopener noreferrer' : undefined,
+      onClick: typeof props.onClick === 'function' ? props.onClick : undefined,
+      className: cx('dil-el', 'dil-link'),
+    }, kids(node, ctx))
+  },
 
   kbd: (node, props, ctx) => el(ctx, 'kbd', {
     className: cx('dil-el', 'dil-kbd'),
@@ -68,17 +79,15 @@ register({
 
   callout: (node, props, ctx) => {
     const iconSvg = props.icon !== undefined ? renderIconSvg(ctx, props.icon, 'sm') : null
+    const iconEl = props.icon === undefined ? null : el(ctx, 'span', {
+      className: cx('dil-el', 'dil-callout-icon'),
+    }, iconSvg !== null ? iconSvg : str(props.icon))
     return el(ctx, 'div', {
       className: cx('dil-el', 'dil-callout', 'dil-gap-1', edgeClass(step(props.tone, 'info'), 'info')),
     }, [
-      props.title === undefined ? null : el(ctx, 'div', {
-        className: cx('dil-el', 'dil-callout-title'),
-      }, [
-        props.icon === undefined ? null : el(ctx, 'span', {
-          className: cx('dil-el', 'dil-callout-icon'),
-        }, iconSvg !== null ? iconSvg : str(props.icon)),
-        str(props.title),
-      ]),
+      props.title !== undefined
+        ? el(ctx, 'div', { className: cx('dil-el', 'dil-callout-title') }, [iconEl, str(props.title)])
+        : iconEl,
       kids(node, ctx),
     ])
   },
@@ -92,7 +101,7 @@ register({
         : props.variant === 'checklist' ? 'dil-list-checklist'
         : undefined,
     ),
-    style: insetStyle(props.gap, 'gap'),
+    style: gapStyle(props.gap),
   }, kids(node, ctx)),
 
   item: (node, props, ctx) => {

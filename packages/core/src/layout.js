@@ -73,11 +73,26 @@ function visualChars(text) {
 }
 
 function widthOf(node) {
-  return typeof node.width === 'number' && node.width > 0 ? node.width : 240
+  return typeof node.width === 'number' && Number.isFinite(node.width) && node.width > 0 ? node.width : 240
 }
 
 function heightOf(node) {
-  return typeof node.height === 'number' && node.height > 0 ? node.height : 96
+  return typeof node.height === 'number' && Number.isFinite(node.height) && node.height > 0 ? node.height : 96
+}
+
+function isPinned(node) {
+  return typeof node.x === 'number' && Number.isFinite(node.x) && typeof node.y === 'number' && Number.isFinite(node.y)
+}
+
+function finiteNum(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (trimmed === '') return null
+    const parsed = Number(trimmed)
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  return null
 }
 
 /** Compute longest-path topological rank over floating nodes (cycles safe). */
@@ -85,6 +100,7 @@ function rankFloating(floating, edges) {
   const outgoing = new Map(floating.map((node) => [node.id, []]))
   const indegree = new Map(floating.map((node) => [node.id, 0]))
   for (const edge of edges) {
+    if (edge.from === edge.to) continue
     if (!outgoing.has(edge.from) || !indegree.has(edge.to)) continue
     outgoing.get(edge.from).push(edge.to)
     indegree.set(edge.to, indegree.get(edge.to) + 1)
@@ -135,7 +151,7 @@ export function layoutBoard(nodes, edges, options = {}) {
   const crossGap = options.gap ?? CROSS_GAP
   const rankGap = options.rankGap ?? RANK_GAP
 
-  const pinned = nodes.filter((node) => typeof node.x === 'number' && typeof node.y === 'number')
+  const pinned = nodes.filter(isPinned)
   const floating = nodes.filter((node) => !pinned.includes(node))
   const rank = rankFloating(floating, edges)
 
@@ -184,10 +200,6 @@ export function layoutBoard(nodes, edges, options = {}) {
     flow += extent + rankGap
   }
 
-  for (const node of pinned) {
-    positions.set(node.id, { x: node.x, y: node.y, width: widthOf(node), height: heightOf(node) })
-  }
-
   if (reversed) {
     const totalFlow = Math.max(0, flow - rankGap)
     for (const [id, box] of positions) {
@@ -195,6 +207,10 @@ export function layoutBoard(nodes, edges, options = {}) {
         ? { ...box, x: totalFlow - box.x - box.width }
         : { ...box, y: totalFlow - box.y - box.height })
     }
+  }
+
+  for (const node of pinned) {
+    positions.set(node.id, { x: node.x, y: node.y, width: widthOf(node), height: heightOf(node) })
   }
 
   let width = 0
@@ -211,7 +227,7 @@ export function layoutBoard(nodes, edges, options = {}) {
  * vertical BPMN columns (`direction="down"|"up"`).
  */
 function layoutLayeredLanes(nodes, edges, laneSpecs, { horizontal, reversed, crossGap, rankGap }) {
-  const pinned = nodes.filter((node) => typeof node.x === 'number' && typeof node.y === 'number')
+  const pinned = nodes.filter(isPinned)
   const floating = nodes.filter((node) => !pinned.includes(node))
 
   const lanes = laneSpecs.map((spec, index) => ({
@@ -376,12 +392,16 @@ export function layoutTimeline(nodes, edges, options = {}) {
   // Collect finite numeric data extents from nodes and highlight regions.
   const values = []
   for (const node of nodes) {
-    if (typeof node.start === 'number' && Number.isFinite(node.start)) values.push(node.start)
-    if (typeof node.end === 'number' && Number.isFinite(node.end)) values.push(node.end)
+    const s = finiteNum(node.start)
+    const e = finiteNum(node.end)
+    if (s !== null) values.push(s)
+    if (e !== null && (s === null || e >= s)) values.push(e)
   }
   for (const region of rawRegions) {
-    if (Number.isFinite(Number(region.start))) values.push(Number(region.start))
-    if (Number.isFinite(Number(region.end))) values.push(Number(region.end))
+    const rs = finiteNum(region.start)
+    const re = finiteNum(region.end)
+    if (rs !== null) values.push(rs)
+    if (re !== null) values.push(re)
   }
   let dataMin = values.length > 0 ? Math.min(...values) : 0
   let dataMax = values.length > 0 ? Math.max(...values) : Math.max(1, rawTicks.length - 1, nodes.length)
@@ -391,16 +411,24 @@ export function layoutTimeline(nodes, edges, options = {}) {
   let domainMax = dataMax > dataMin ? dataMax : dataMin + 1
   let tickDefs = []
 
-  if (rawTicks.length >= 2) {
-    const allObjects = rawTicks.every((t) => t !== null && typeof t === 'object' && Number.isFinite(Number(t.value)))
+  if (rawTicks.length === 1) {
+    const one = rawTicks[0]
+    const label = one !== null && typeof one === 'object' ? String(one.label ?? one.value ?? '') : String(one)
+    const val = one !== null && typeof one === 'object' ? finiteNum(one.value) : finiteNum(one)
+    const v = val !== null ? val : domainMin
+    tickDefs = [{ value: v, label }]
+    domainMin = Math.min(domainMin, v)
+    domainMax = Math.max(domainMax, v + 1)
+  } else if (rawTicks.length >= 2) {
+    const allObjects = rawTicks.every((t) => t !== null && typeof t === 'object' && finiteNum(t.value) !== null)
     if (allObjects) {
-      tickDefs = rawTicks.map((t) => ({ value: Number(t.value), label: String(t.label ?? t.value) }))
+      tickDefs = rawTicks.map((t) => ({ value: finiteNum(t.value), label: String(t.label ?? t.value) }))
       const tv = tickDefs.map((t) => t.value)
       domainMin = Math.min(domainMin, ...tv)
       domainMax = Math.max(domainMax, ...tv)
     } else {
-      const parsedNums = rawTicks.map((t) => Number(t))
-      const allNumeric = parsedNums.every(Number.isFinite)
+      const parsedNums = rawTicks.map(finiteNum)
+      const allNumeric = parsedNums.every((n) => n !== null)
       if (allNumeric) {
         tickDefs = rawTicks.map((t, i) => ({ value: parsedNums[i], label: String(t) }))
         domainMin = Math.min(domainMin, ...parsedNums)
@@ -410,7 +438,7 @@ export function layoutTimeline(nodes, edges, options = {}) {
         domainMax = rawTicks.length - 1
         tickDefs = rawTicks.map((t, i) => ({ value: i, label: String(t) }))
       } else {
-        const span = domainMax - domainMin
+        const span = Number.isFinite(domainMax - domainMin) ? domainMax - domainMin : 1
         tickDefs = rawTicks.map((t, i) => ({
           value: domainMin + (i / (rawTicks.length - 1)) * span,
           label: String(t),
@@ -419,14 +447,17 @@ export function layoutTimeline(nodes, edges, options = {}) {
     }
   } else {
     const count = 5
-    const span = domainMax - domainMin
+    const span = Number.isFinite(domainMax - domainMin) ? domainMax - domainMin : 1
     for (let i = 0; i <= count; i += 1) {
       const v = domainMin + (i / count) * span
       const label = Math.abs(v - Math.round(v)) < 1e-6 ? String(Math.round(v)) : String(Math.round(v * 10) / 10)
       tickDefs.push({ value: v, label })
     }
   }
-  if (domainMax <= domainMin) domainMax = domainMin + 1
+  if (!Number.isFinite(domainMax - domainMin) || domainMax <= domainMin) {
+    domainMin = 0
+    domainMax = 1
+  }
 
   const labelColWidth = Math.max(118, Math.min(176, Math.ceil(Math.max(...lanes.map((l) => Math.max(visualChars(l.title), visualChars(l.subtitle)))) * 7.6) + 28))
   const plotWidth = Math.min(720, Math.max(540, tickDefs.length * 104))
@@ -439,8 +470,13 @@ export function layoutTimeline(nodes, edges, options = {}) {
   const lanePadY = 12
   const laneGap = 10
   const rowGap = 8
+  const minBarW = 44
 
-  const xOf = (val) => plotLeft + ((val - domainMin) / (domainMax - domainMin)) * innerPlotW
+  const domainSpan = domainMax - domainMin
+  const xOf = (val) => {
+    const ratio = Math.max(0, Math.min(1, (val - domainMin) / domainSpan))
+    return plotLeft + ratio * innerPlotW
+  }
 
   const placedTicks = tickDefs.map((tick) => ({
     value: tick.value,
@@ -456,31 +492,38 @@ export function layoutTimeline(nodes, edges, options = {}) {
     const laneNodes = nodes
       .filter((n) => (n.lane !== undefined ? String(n.lane) : lanes[0].id) === lane.id)
       .map((n, idx) => {
-        const start = typeof n.start === 'number' && Number.isFinite(n.start) ? n.start : domainMin + idx
-        const fallbackSpan = (domainMax - domainMin) * 0.18
-        const end = typeof n.end === 'number' && Number.isFinite(n.end) && n.end > start ? n.end : start + fallbackSpan
-        return { node: n, start, end }
+        const s = finiteNum(n.start)
+        const e = finiteNum(n.end)
+        const start = s !== null ? s : domainMin + idx
+        const fallbackSpan = domainSpan * 0.18
+        const end = e !== null && e > start ? e : start + fallbackSpan
+        const rawX1 = xOf(Math.max(domainMin, Math.min(domainMax, start)))
+        const rawX2 = xOf(Math.max(domainMin, Math.min(domainMax, end)))
+        const w = Math.max(minBarW, Math.min(innerPlotW, rawX2 - rawX1))
+        const x1 = Math.max(plotLeft, Math.min(plotRight - w, rawX1))
+        return { node: n, start, end, x1, x2: x1 + w, w }
       })
-      .sort((a, b) => a.start - b.start || a.end - b.end)
+      .sort((a, b) => a.x1 - b.x1 || a.x2 - b.x2)
 
     const hasDetail = laneNodes.some((entry) => entry.node.hasBody === true)
     const barHeight = hasDetail ? 52 : 38
 
-    // Greedy interval packing so overlapping bars stack into clean sub-rows.
-    const rowEnds = []
+    // Greedy interval packing in rendered pixel coordinates so adjacent short
+    // bars widened to `minBarW` never visually collide.
+    const rowPixelEnds = []
     const assigned = []
     for (const entry of laneNodes) {
-      let row = rowEnds.findIndex((lastEnd) => lastEnd <= entry.start + 1e-6)
+      let row = rowPixelEnds.findIndex((lastRight) => lastRight <= entry.x1 + 1e-6)
       if (row === -1) {
-        row = rowEnds.length
-        rowEnds.push(entry.end)
+        row = rowPixelEnds.length
+        rowPixelEnds.push(entry.x2 + 6)
       } else {
-        rowEnds[row] = entry.end
+        rowPixelEnds[row] = entry.x2 + 6
       }
       assigned.push({ ...entry, row })
     }
 
-    const rowCount = Math.max(1, rowEnds.length)
+    const rowCount = Math.max(1, rowPixelEnds.length)
     const laneHeight = rowCount * barHeight + Math.max(0, rowCount - 1) * rowGap + lanePadY * 2
     placedLanes.push({
       ...lane,
@@ -493,14 +536,11 @@ export function layoutTimeline(nodes, edges, options = {}) {
     })
 
     for (const item of assigned) {
-      const x1 = xOf(Math.max(domainMin, Math.min(domainMax, item.start)))
-      const x2 = xOf(Math.max(domainMin, Math.min(domainMax, item.end)))
-      const w = Math.max(44, Math.min(plotRight - x1, x2 - x1))
       const y = cursorY + lanePadY + item.row * (barHeight + rowGap)
       positions.set(item.node.id, {
-        x: round(x1),
+        x: round(item.x1),
         y: round(y),
-        width: round(w),
+        width: round(item.w),
         height: barHeight,
         bar: true,
       })
@@ -512,10 +552,10 @@ export function layoutTimeline(nodes, edges, options = {}) {
   const plotBottom = Math.max(plotTop + 40, cursorY - laneGap)
   const hasRegionLabel = rawRegions.some((r) => r.label !== undefined && String(r.label) !== '')
   const placedRegions = rawRegions.map((region, index) => {
-    const rs = Number(region.start)
-    const re = Number(region.end)
-    const s = Number.isFinite(rs) ? Math.max(domainMin, Math.min(domainMax, rs)) : domainMin
-    const e = Number.isFinite(re) ? Math.max(s, Math.min(domainMax, re)) : domainMax
+    const rs = finiteNum(region.start)
+    const re = finiteNum(region.end)
+    const s = rs !== null ? Math.max(domainMin, Math.min(domainMax, rs)) : domainMin
+    const e = re !== null ? Math.max(s, Math.min(domainMax, re)) : domainMax
     const x1 = xOf(s)
     const x2 = xOf(e)
     return {
@@ -573,8 +613,8 @@ export function layoutSequence(nodes, edges, options = {}) {
   // Size column pitch generously so message labels between adjacent lifelines never collide.
   let maxAdjLabel = 160
   for (const edge of edges) {
-    const fi = actorIndex.get(edge.from)
-    const ti = actorIndex.get(edge.to)
+    const fi = actorIndex.get(String(edge.from))
+    const ti = actorIndex.get(String(edge.to))
     if (fi === undefined || ti === undefined || fi === ti) continue
     const spanCols = Math.abs(ti - fi)
     const lblW = visualChars(edge.label ?? (edge.props && edge.props.label) ?? '') * 6.8 + 44
@@ -614,8 +654,8 @@ export function layoutSequence(nodes, edges, options = {}) {
 
   for (let i = 0; i < edges.length; i += 1) {
     const edge = edges[i]
-    const fromActor = actorById.get(edge.from)
-    const toActor = actorById.get(edge.to)
+    const fromActor = actorById.get(String(edge.from))
+    const toActor = actorById.get(String(edge.to))
     if (!fromActor || !toActor) continue
     const label = String(edge.label ?? (edge.props && edge.props.label) ?? '')
     const dash = edge.dash ?? (edge.props && edge.props.dash) ?? 'solid'
@@ -722,9 +762,27 @@ const PORT_DIR = {
  */
 export function routeEdge(fromBox, toBox, options = {}) {
   const curve = options.curve ?? 'bezier'
+  const sameBox = fromBox === toBox
+    || (fromBox.x === toBox.x && fromBox.y === toBox.y && fromBox.width === toBox.width && fromBox.height === toBox.height)
+  if (sameBox) {
+    const x0 = fromBox.x + fromBox.width
+    const y0 = fromBox.y + fromBox.height * 0.3
+    const y1 = fromBox.y + fromBox.height * 0.7
+    const out = 34
+    return {
+      path: 'M ' + round(x0) + ' ' + round(y0)
+        + ' C ' + round(x0 + out) + ' ' + round(y0)
+        + ', ' + round(x0 + out) + ' ' + round(y1)
+        + ', ' + round(x0) + ' ' + round(y1),
+      from: { x: x0, y: y0 },
+      to: { x: x0, y: y1 },
+      mid: { x: round(x0 + out * 0.75), y: round((y0 + y1) / 2) },
+    }
+  }
   const flowPorts = defaultFlowPorts(fromBox, toBox, options.direction)
-  const from = anchorPoint(fromBox, options.fromPort ?? flowPorts.from, toBox)
-  const to = anchorPoint(toBox, options.toPort ?? flowPorts.to, fromBox)
+  const normPort = (p) => (typeof p === 'string' && p.trim() !== '' ? p.trim() : undefined)
+  const from = anchorPoint(fromBox, normPort(options.fromPort) ?? flowPorts.from, toBox)
+  const to = anchorPoint(toBox, normPort(options.toPort) ?? flowPorts.to, fromBox)
   const fromPt = { x: from.x, y: from.y }
   const toPt = { x: to.x, y: to.y }
 
@@ -738,7 +796,20 @@ export function routeEdge(fromBox, toBox, options = {}) {
   }
 
   if (curve === 'orthogonal') {
-    if (from.side === 't' || from.side === 'b') {
+    const fromVert = from.side === 't' || from.side === 'b'
+    const toVert = to.side === 't' || to.side === 'b'
+    if (fromVert !== toVert) {
+      const corner = fromVert ? { x: from.x, y: to.y } : { x: to.x, y: from.y }
+      return {
+        path: 'M ' + round(from.x) + ' ' + round(from.y)
+          + ' L ' + round(corner.x) + ' ' + round(corner.y)
+          + ' L ' + round(to.x) + ' ' + round(to.y),
+        from: fromPt,
+        to: toPt,
+        mid: { x: round(corner.x), y: round(corner.y) },
+      }
+    }
+    if (fromVert) {
       const midY = (from.y + to.y) / 2
       return {
         path: 'M ' + round(from.x) + ' ' + round(from.y)

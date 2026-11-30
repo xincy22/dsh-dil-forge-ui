@@ -117,7 +117,7 @@ export const COMPOSITE_SOURCES = Object.freeze({
  * @returns {Record<string, Function>} the components that compiled.
  */
 export function buildComposites(api) {
-  const catalog = {}
+  const catalog = Object.create(null)
   for (const name of Object.keys(COMPOSITE_SOURCES)) {
     let compiled
     try {
@@ -128,7 +128,7 @@ export function buildComposites(api) {
     const component = instantiate(compiled.code, api)
     if (component !== null) catalog[name] = component
   }
-  return catalog
+  return Object.freeze(catalog)
 }
 
 /**

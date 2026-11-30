@@ -169,9 +169,11 @@ const ICON_PX = { xs: 14, sm: 16, md: 18, lg: 22, xl: 26, '2xl': 30, '3xl': 34 }
 /** Return a crisp inline SVG element for a known icon name, or null. */
 export function renderIconSvg(ctx, name, size, className) {
   const key = typeof name === 'string' ? name.trim().toLowerCase() : ''
-  const parts = ICONS[key]
+  const parts = Object.prototype.hasOwnProperty.call(ICONS, key) ? ICONS[key] : undefined
   if (parts === undefined) return null
-  const px = typeof size === 'number' ? size : (ICON_PX[size] || 18)
+  const px = typeof size === 'number' && Number.isFinite(size) && size > 0
+    ? size
+    : (Object.prototype.hasOwnProperty.call(ICON_PX, size) ? ICON_PX[size] : 18)
   return svgEl(ctx, 'svg', {
     viewBox: '0 0 24 24',
     width: px,

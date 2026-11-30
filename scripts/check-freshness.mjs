@@ -15,7 +15,9 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** The newest mtime under a directory, in ms. */
-async function newest(dir) {
+async function newest(entryPath) {
+  const info = await stat(entryPath)
+  if (!info.isDirectory()) return { top: info.mtimeMs, where: entryPath }
   let top = 0
   let where = ''
   async function walk(at) {
@@ -23,17 +25,19 @@ async function newest(dir) {
       const full = join(at, entry.name)
       if (entry.isDirectory()) { await walk(full); continue }
       if (!/\.(js|mjs|css)$/.test(entry.name)) continue
-      const info = await stat(full)
-      if (info.mtimeMs > top) { top = info.mtimeMs; where = full }
+      const item = await stat(full)
+      if (item.mtimeMs > top) { top = item.mtimeMs; where = full }
     }
   }
-  await walk(dir)
+  await walk(entryPath)
   return { top, where }
 }
 
 const pairs = [
-  { built: 'packages/plugin/lib/client.js', from: 'packages/plugin/src' },
-  { built: 'packages/plugin/lib/index.js', from: 'packages/plugin/src' },
+  { built: 'packages/core/src/theme/structure.js', from: ['packages/core/src/theme/structure.css'] },
+  { built: 'packages/plugin/src/generated/runner-source.js', from: ['packages/core/src'] },
+  { built: 'packages/plugin/lib/client.js', from: ['packages/plugin/src', 'packages/core/src'] },
+  { built: 'packages/plugin/lib/index.js', from: ['packages/plugin/src', 'packages/core/src'] },
 ]
 
 let stale = 0
@@ -46,10 +50,15 @@ for (const pair of pairs) {
     stale += 1
     continue
   }
-  const source = await newest(resolve(root, pair.from))
-  if (source.top > builtAt) {
-    const behind = Math.round((source.top - builtAt) / 1000)
-    console.log('stale: ' + pair.built + ' is ' + behind + 's older than ' + source.where.slice(root.length + 1))
+  let top = 0
+  let where = ''
+  for (const src of pair.from) {
+    const source = await newest(resolve(root, src))
+    if (source.top > top) { top = source.top; where = source.where }
+  }
+  if (top > builtAt) {
+    const behind = Math.round((top - builtAt) / 1000)
+    console.log('stale: ' + pair.built + ' is ' + behind + 's older than ' + where.slice(root.length + 1))
     stale += 1
   }
 }

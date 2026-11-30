@@ -18,24 +18,15 @@ import { register, lookup } from '../registry.js'
 
 register({
   box: (node, props, ctx) => el(ctx, 'div', {
-    className: surfaceClassNames(props, 'dil-box'), style: mergeCss(props.css),
+    className: surfaceClassNames(props, 'dil-box'), style: surfaceStyle(props),
   }, kids(node, ctx)),
 
   column: (node, props, ctx) => el(ctx, 'div', {
-    className: surfaceClassNames(props, 'dil-column'), style: mergeCss(props.css),
+    className: surfaceClassNames(props, 'dil-column'), style: surfaceStyle(props),
   }, kids(node, ctx)),
 
   row: (node, props, ctx) => el(ctx, 'div', {
-    className: cx(
-      'dil-el', 'dil-row',
-      pad(props.padding),
-      gap(props.gap),
-      props.wrap === true ? 'dil-row-wrap' : undefined,
-      props.align === undefined ? undefined : alignClass(props.align),
-      props.justify === undefined ? undefined : justifyClass(props.justify),
-      props.grow === true ? 'dil-grow' : undefined,
-      widthClass(props.width),
-    ),
+    className: surfaceClassNames(props, 'dil-row'),
     style: surfaceStyle(props),
   }, kids(node, ctx)),
 
@@ -66,7 +57,8 @@ register({
   ]),
 
   divider: (node, props, ctx) => {
-    const rule = props.variant === 'rule'
+    const hasLabel = props.label !== undefined && str(props.label) !== ''
+    const rule = props.variant === 'rule' || !hasLabel
     return el(ctx, 'div', {
       className: cx(
         'dil-el', 'dil-divider', rule ? 'dil-divider-rule' : undefined,
@@ -75,7 +67,7 @@ register({
       style: insetStyle(props.spacing, 'margin'),
     }, [
       el(ctx, 'div', { className: cx('dil-el', 'dil-divider-line') }, []),
-      rule || props.label === undefined ? null : el(ctx, 'span', {
+      rule ? null : el(ctx, 'span', {
         className: cx('dil-el', 'dil-divider-label'),
       }, str(props.label)),
       rule ? null : el(ctx, 'div', { className: cx('dil-el', 'dil-divider-line') }, []),
@@ -104,8 +96,9 @@ register({
   },
 
   tabs: (node, props, ctx) => {
-    const matches = node.children.filter((child) => child.props.id === props.value)
-    const active = matches[0] === undefined ? node.children[0] : matches[0]
+    const tabKids = (node.children === undefined ? [] : node.children).filter((child) => child && child.type === 'tab')
+    const matches = tabKids.filter((child) => child.props && child.props.id === props.value)
+    const active = matches[0] === undefined ? tabKids[0] : matches[0]
     const segmented = props.variant === 'segmented'
     return el(ctx, 'div', {
       className: cx('dil-el', 'dil-tabs', segmented ? 'dil-tabs-segmented' : undefined),
@@ -113,7 +106,7 @@ register({
       el(ctx, 'div', {
         className: cx('dil-el', 'dil-tabs-bar'),
         role: 'tablist',
-      }, node.children.map((child) => el(ctx, 'button', {
+      }, tabKids.map((child) => el(ctx, 'button', {
         key: 'tab' + child.id,
         type: 'button',
         role: 'tab',
@@ -131,7 +124,7 @@ register({
   }, kids(node, ctx)),
 
   reveal: (node, props, ctx) => el(ctx, 'details', {
-    open: props.open === true,
+    open: props.open === true ? true : undefined,
     className: cx('dil-el', 'dil-reveal'),
   }, [
     el(ctx, 'summary', { className: cx('dil-el', 'dil-reveal-summary') }, str(props.title)),

@@ -52,6 +52,7 @@ export function createSandbox(options) {
   let timer = null
 
   const flush = () => {
+    if (disposed) return
     booted = true
     for (const message of queued.splice(0)) sendNow(message)
   }
@@ -61,12 +62,27 @@ export function createSandbox(options) {
     const message = event.data === undefined ? {} : event.data
     if (message.t === 'locked') {
       if (timer !== null) { clearTimeout(timer); timer = null }
+      if (url !== undefined) {
+        try { URL.revokeObjectURL(url) } catch { /* already revoked */ }
+        url = undefined
+      }
       flush()
       return
     }
     if (typeof onMessage === 'function') onMessage(message)
   }
+  const errorListener = (event) => {
+    if (disposed) return
+    if (timer !== null) { clearTimeout(timer); timer = null }
+    if (typeof onMessage === 'function') {
+      const msg = event && typeof event.message === 'string' && event.message !== ''
+        ? event.message : 'worker failed'
+      onMessage({ ok: false, error: { name: 'WorkerError', message: msg } })
+    }
+  }
   worker.addEventListener('message', listener)
+  worker.addEventListener('error', errorListener)
+  worker.addEventListener('messageerror', errorListener)
 
   function sendNow(message) {
     try { worker.postMessage(message) } catch { /* channel closed */ }
@@ -93,9 +109,20 @@ export function createSandbox(options) {
     post,
     dispose() {
       disposed = true
-      if (timer !== null) clearTimeout(timer)
-      try { worker.removeEventListener('message', listener); worker.terminate() } catch { /* already gone */ }
-      try { if (url !== undefined) URL.revokeObjectURL(url) } catch { /* already revoked */ }
+      queued.length = 0
+      if (timer !== null) { clearTimeout(timer); timer = null }
+      try {
+        worker.removeEventListener('message', listener)
+        worker.removeEventListener('error', errorListener)
+        worker.removeEventListener('messageerror', errorListener)
+        worker.terminate()
+      } catch { /* already gone */ }
+      try {
+        if (url !== undefined) {
+          URL.revokeObjectURL(url)
+          url = undefined
+        }
+      } catch { /* already revoked */ }
     },
   }
 }

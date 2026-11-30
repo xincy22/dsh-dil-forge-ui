@@ -9,7 +9,7 @@ const cssPath = path.resolve(dir, '../packages/core/src/theme/structure.css')
 const jsPath = path.resolve(dir, '../packages/core/src/theme/structure.js')
 const source = fs.readFileSync(cssPath, 'utf8')
 const rulesOnly = source.replace(/\/\*[\s\S]*?\*\//g, '')
-if (rulesOnly.includes('@import') || rulesOnly.includes('url(') || rulesOnly.includes('@font-face')) {
+if (/@import\b|url\s*\(|@font-face\b/i.test(rulesOnly)) {
   throw new Error('structure.css must stay self-contained')
 }
 fs.writeFileSync(jsPath,

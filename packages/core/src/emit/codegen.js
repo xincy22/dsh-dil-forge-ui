@@ -13,12 +13,24 @@
 
 import { COMPONENTS, validateProps } from '../catalog/index.js'
 
+const hasOwnEmit = (obj, key) => obj !== null && obj !== undefined && Object.prototype.hasOwnProperty.call(obj, key)
+const SIMPLE_IDENT = /^[A-Za-z_$][\w$]*$/
+
+function propKeySource(name) {
+  if (name === '__proto__') return '["__proto__"]'
+  return SIMPLE_IDENT.test(name) ? name : JSON.stringify(name)
+}
+
+function safeParenEmit(code) {
+  return code.includes('//') ? `(${code}\n)` : `(${code})`
+}
+
 /** Emit the `__dil.jsx(...)` call for one node. */
 export function emitNode(node, constants, state) {
   if (node.kind === 'text') return constants.ref(node.text)
   if (node.kind === 'expr') {
     state.expressionCount += 1
-    return `__dilSafe(() => (${node.code}), null)`
+    return `__dilSafe(() => ${safeParenEmit(node.code)}, null)`
   }
   if (node.kind === 'math') {
     state.mathCount += 1
@@ -29,12 +41,12 @@ export function emitNode(node, constants, state) {
 
   state.nodeCount += 1
   const component = node.tag
-  const known = COMPONENTS[component] !== undefined
+  const known = hasOwnEmit(COMPONENTS, component)
   // A lowercase tag the catalog does not know is a model mistake: no host can
   // draw it. A PascalCase tag is a host component (native DIL's AsyncImage /
   // Entity / Cite are exactly that), so it renders and stays unremarked.
   if (!known && !/^[A-Z]/.test(component)) state.diagnostics.push({ code: 'unknown_component', component })
-  const literalProps = {}
+  const literalProps = Object.create(null)
   for (const prop of node.props) {
     if (prop.kind === 'lit') literalProps[prop.name] = prop.value
   }
@@ -45,22 +57,26 @@ export function emitNode(node, constants, state) {
   const propsSource = []
   for (const [name, value] of Object.entries(accepted)) {
     if (value === undefined) continue
-    propsSource.push(`${name}: ${JSON.stringify(value)}`)
+    propsSource.push(`${propKeySource(name)}: ${JSON.stringify(value)}`)
   }
   let hasExpression = false
   for (const prop of node.props) {
     if (prop.kind === 'lit') continue
     if (prop.kind === 'spread') {
+      const expr = String(prop.code || '').replace(/^\.\.\.\s*/, '').trim()
+      if (expr === '') continue
       hasExpression = true
-      propsSource.push(`...__dilSafe(() => (${prop.code}), {})`)
+      propsSource.push(`...__dilSafe(() => ${safeParenEmit(expr)}, {})`)
       continue
     }
-    if (known && COMPONENTS[component].props[prop.name] === undefined) {
+    if (known && !hasOwnEmit(COMPONENTS[component].props, prop.name)) {
       state.diagnostics.push({ code: 'unknown_prop', component, prop: prop.name })
       continue
     }
+    const expr = String(prop.code || '').trim()
+    if (expr === '') continue
     hasExpression = true
-    propsSource.push(`${prop.name}: (${prop.code})`)
+    propsSource.push(`${propKeySource(prop.name)}: ${safeParenEmit(expr)}`)
   }
 
   const children = node.children.map((child) => emitNode(child, constants, state))

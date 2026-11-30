@@ -104,19 +104,29 @@ export function createRepairTrigger(options) {
  */
 export function lastAssistantOfTurn(events, turn) {
   const list = Array.isArray(events) ? events : []
+  let fallback
   for (let index = list.length - 1; index >= 0; index -= 1) {
     const event = list[index]
     if (event === undefined || event === null || event.type !== 'assistant/message') continue
     const data = event.data === undefined || event.data === null ? {} : event.data
     if (turn !== undefined && data.turn !== undefined && data.turn !== turn) continue
-    const message = data.message === undefined ? undefined : data.message
+    const message = data.message === undefined || data.message === null ? undefined : data.message
     const content = message === undefined ? undefined : message.content
-    if (!Array.isArray(content)) continue
-    const parts = []
-    for (const block of content) {
-      if (block !== null && block !== undefined && block.type === 'text' && typeof block.text === 'string') parts.push(block.text)
+    let text
+    if (typeof content === 'string') {
+      text = content
+    } else if (Array.isArray(content)) {
+      const parts = []
+      for (const block of content) {
+        if (block !== null && block !== undefined && block.type === 'text' && typeof block.text === 'string') parts.push(block.text)
+      }
+      text = parts.join('\n')
+    } else {
+      continue
     }
-    return { text: parts.join('\n'), turn: data.turn, index }
+    const entry = { text, turn: data.turn, index }
+    if (text.trim() !== '') return entry
+    if (fallback === undefined) fallback = entry
   }
-  return undefined
+  return fallback
 }

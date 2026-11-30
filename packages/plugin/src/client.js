@@ -213,21 +213,35 @@ window.__ModuleLoader__.load({
      * `mathml` so Chromium/Electron still renders crisp formulas without
      * doubled unstyled text or external font URLs. */
     let katexCssPresent = null
+    let katexCheckedSheets = -1
 
     function hasKatexCss() {
       if (katexCssPresent === true) return true
       if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return false
+      const sheetCount = document.styleSheets && typeof document.styleSheets.length === 'number'
+        ? document.styleSheets.length : -1
+      if (katexCssPresent === false && sheetCount >= 0 && sheetCount === katexCheckedSheets) return false
+      let probe = null
       try {
-        const probe = document.createElement('span')
+        probe = document.createElement('span')
         probe.className = 'katex-mathml'
         probe.style.visibility = 'hidden'
         document.body.appendChild(probe)
         const pos = typeof getComputedStyle === 'function' ? getComputedStyle(probe).position : ''
-        probe.remove()
-        if (pos === 'absolute') katexCssPresent = true
-        return pos === 'absolute'
+        const found = pos === 'absolute'
+        if (found) {
+          katexCssPresent = true
+        } else if (sheetCount >= 0) {
+          katexCssPresent = false
+          katexCheckedSheets = sheetCount
+        }
+        return found
       } catch {
         return false
+      } finally {
+        if (probe !== null) {
+          try { probe.remove() } catch { /* detached */ }
+        }
       }
     }
 
@@ -274,14 +288,14 @@ window.__ModuleLoader__.load({
       if (node === null || node === undefined || typeof node !== 'object') return node
       const props = node.props
       if (props && typeof props.className === 'string') {
-        const isInline = props.className.includes('dil-inline-math')
-        const isBlock = !isInline && props.className.includes('dil-math')
-        if (isBlock || isInline) {
+        const isInline = /\bdil-inline-math\b/.test(props.className)
+        const isBlock = !isInline && /\bdil-math\b/.test(props.className)
+        if ((isBlock || isInline) && !/\bdil-math-rendered\b/.test(props.className)) {
           const tex = collectMathText(props.children !== undefined ? props.children : node.children)
           const html = renderMathHtml(tex, isBlock)
           if (html !== null) {
             return React.createElement('span', {
-              key: node.key,
+              ...(node.key !== undefined && node.key !== null ? { key: node.key } : {}),
               className: props.className + ' dil-math-rendered',
               style: props.style,
               'data-dil-tex': tex,
@@ -417,11 +431,11 @@ window.__ModuleLoader__.load({
           if (stateRef.current === null) stateRef.current = createState(requestRender)
           const state = stateRef.current
           state.pendingCode = code
-          if (state.code === code) return
           if (state.timer !== null) {
             clearTimeout(state.timer)
             state.timer = null
           }
+          if (state.code === code) return
           const elapsed = Date.now() - state.lastLoadAt
           if (!streaming || state.lastLoadAt === 0 || elapsed >= STREAM_THROTTLE_MS) {
             load(state, code)

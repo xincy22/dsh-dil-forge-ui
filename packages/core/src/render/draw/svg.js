@@ -26,8 +26,10 @@ const TONE_VAR = {
   'on-status': '--dil-text-on-status',
 }
 
+const hasOwn = (obj, key) => obj !== null && obj !== undefined && Object.prototype.hasOwnProperty.call(obj, key)
+
 function paint(tone) {
-  return 'var(' + (TONE_VAR[tone] === undefined ? TONE_VAR.neutral : TONE_VAR[tone]) + ')'
+  return 'var(' + (hasOwn(TONE_VAR, tone) ? TONE_VAR[tone] : TONE_VAR.neutral) + ')'
 }
 
 function resolveFill(props) {
@@ -36,14 +38,14 @@ function resolveFill(props) {
     return props.fillOpacity !== undefined ? paint(props.tone) : 'none'
   }
   if (props.fill === true) return paint(props.tone)
-  if (typeof props.fill === 'string' && TONE_VAR[props.fill] !== undefined) return paint(props.fill)
+  if (typeof props.fill === 'string' && hasOwn(TONE_VAR, props.fill)) return paint(props.fill)
   return paint(props.tone)
 }
 
 function resolveStroke(props) {
   if (props.stroke === false || props.stroke === 'none') return 'none'
   if (props.strokeWidth === 0) return 'none'
-  if (typeof props.stroke === 'string' && TONE_VAR[props.stroke] !== undefined) return paint(props.stroke)
+  if (typeof props.stroke === 'string' && hasOwn(TONE_VAR, props.stroke)) return paint(props.stroke)
   return paint(props.tone)
 }
 
@@ -117,8 +119,8 @@ register({
       textAnchor: props.anchor === undefined ? undefined : props.anchor,
       className: cx('dil-el', 'dil-svg-text'),
       fill: paint(props.tone),
-      fontSize: numSize !== null ? numSize + 'px' : (SIZE[props.size] === undefined ? SIZE.sm : SIZE[props.size]),
-      fontWeight: props.weight === undefined ? undefined : (WEIGHT[props.weight] || props.weight),
+      fontSize: numSize !== null ? numSize + 'px' : (hasOwn(SIZE, props.size) ? SIZE[props.size] : SIZE.sm),
+      fontWeight: props.weight === undefined ? undefined : (hasOwn(WEIGHT, props.weight) ? WEIGHT[props.weight] : props.weight),
       opacity: props.opacity === undefined ? undefined : Number(props.opacity),
     }, str(props.text, textOf(node)))
   },

@@ -85,7 +85,7 @@ export function renderNode(node, ctx) {
   if (node.type === '#unsupported') {
     return placeholder(node, ctx, 'nesting depth exceeded: ' + str(node.props.why))
   }
-  const renderer = RENDERERS[node.type]
+  const renderer = Object.prototype.hasOwnProperty.call(RENDERERS, node.type) ? RENDERERS[node.type] : undefined
   if (renderer === undefined) {
     const known = Object.prototype.hasOwnProperty.call(COMPONENTS, node.type)
     return placeholder(node, ctx, known

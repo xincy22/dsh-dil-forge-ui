@@ -13,7 +13,7 @@
  *   * nothing is interactive,
  *   * it renders the finished document, not the streamed prefixes.
  *
- * Usage: node scripts/preview.mjs [--out docs/plugin-preview.png]
+ * Usage: node scripts/preview.mjs [demo.dil] [stem] [--no-meta]
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -35,10 +35,11 @@ fs.mkdirSync(TEMP_DIR, { recursive: true })
 /* Command line: the document and the output stem, so a new sample needs no code
  * change. Defaults keep the card preview working. */
 const argv = process.argv.slice(2)
-const sourceArg = argv[0] === undefined ? 'demo.dil' : argv[0]
-const stemArg = argv[1] === undefined ? 'plugin-preview' : argv[1]
-const source = path.join(root, 'docs', sourceArg)
-const out = path.join(TEMP_DIR, stemArg + '-light.png')
+const HIDE_META = argv.includes('--no-meta')
+const positional = argv.filter((arg) => !arg.startsWith('--'))
+const sourceArg = positional[0] === undefined ? 'demo.dil' : positional[0]
+const stemArg = positional[1] === undefined ? 'plugin-preview' : positional[1]
+const source = path.isAbsolute(sourceArg) ? sourceArg : path.join(root, 'docs', sourceArg)
 
 /**
  * The same design layer the plugin and the CLI use, inlined rather than fetched.
@@ -97,12 +98,16 @@ function typeset(node) {
   if (!React.isValidElement(node)) return node
   if (VOID.has(node.type)) {
     const { children: _dropped, ...rest } = node.props
-    return React.createElement(node.type, { ...rest, key: node.key })
+    return React.createElement(node.type, { ...rest, ...(node.key != null ? { key: node.key } : {}) })
   }
   const kids = React.Children.toArray(node.props.children)
-  if (node.type === 'span' && kids.length === 1 && typeof kids[0] === 'string' && /\\[a-zA-Z(\[]/.test(kids[0])) {
-    const display = node.props.style !== undefined && node.props.style.display === 'block'
+  const cls = typeof node.props.className === 'string' ? node.props.className : ''
+  const isInlineMath = /\bdil-inline-math\b/.test(cls)
+  const isBlockMath = !isInlineMath && /\bdil-math\b/.test(cls)
+  if (node.type === 'span' && (isInlineMath || isBlockMath) && kids.length === 1 && typeof kids[0] === 'string') {
+    const display = isBlockMath
     return React.createElement('span', {
+      ...(node.key != null ? { key: node.key } : {}),
       className: display ? 'katex-host is-block' : 'katex-host',
       dangerouslySetInnerHTML: {
         __html: katex.renderToString(kids[0], { displayMode: display, throwOnError: false, trust: false, output: 'htmlAndMathml' }),
@@ -114,7 +119,7 @@ function typeset(node) {
 
 const document = fs.readFileSync(source, 'utf8')
 const { compiled, painted } = runProgram(document)
-const body = renderToStaticMarkup(React.createElement(React.Fragment, null, painted.map(typeset)))
+const body = renderToStaticMarkup(React.createElement(React.Fragment, null, ...painted.map(typeset)))
 
 /* KaTeX ships its rules in one stylesheet. Without it htmlAndMathml paints both
  * layers, so every formula reads twice. */
@@ -153,8 +158,7 @@ ${katexCss}
   .katex-host.is-block { display: block; margin: 8px 0; }
 </style></head><body class="dil-el dil-fence${variant === 'dark' ? ' dil-dark' : ''}" data-dil-style="neo">
 <div class="shell">
-  <div class="meta"><span>nodes ${stats.nodes}</span><span>constants ${stats.constants}</span><span>statements ${stats.statements}</span><span>math ${stats.math}</span><span>diagnostics ${compiled.diagnostics.length}</span></div>
-  <div class="dil-el dil-fence">${body}</div>
+${HIDE_META ? '' : `  <div class="meta"><span>nodes ${stats.nodes}</span><span>constants ${stats.constants}</span><span>statements ${stats.statements}</span><span>math ${stats.math}</span><span>diagnostics ${compiled.diagnostics.length}</span></div>\n`}  <div class="dil-el dil-fence">${body}</div>
 </div></body></html>`
 
 return html
@@ -165,7 +169,6 @@ const pages = VARIANTS.map((variant) => {
   fs.writeFileSync(page, pageFor(variant), 'utf8')
   return page
 })
-const page = pages[0]
 
 /* A picture needs a browser; one on this machine is enough.
  *
@@ -243,11 +246,12 @@ async function capture(url, file) {
             if (canvas === null) continue
             const available = board.clientWidth
             const needed = canvas.scrollWidth
-            if (needed > available && needed > 0) {
+            if (needed > available && available > 0) {
               const scale = available / needed
               canvas.style.transform = 'scale(' + scale + ')'
               canvas.style.transformOrigin = 'top left'
               board.style.height = Math.ceil(canvas.scrollHeight * scale) + 'px'
+              board.style.overflow = 'hidden'
             }
           }
         })()`,

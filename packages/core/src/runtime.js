@@ -187,10 +187,12 @@ export function createDilRuntime(options = {}) {
     },
   }
 
+  Object.freeze(DIL)
   const __dil = Object.freeze({ jsx, Fragment: FRAGMENT })
 
   // Built inside this runtime so a composite's functions never cross a realm.
-  const composites = typeof options.catalog === 'function' ? options.catalog({ __dil, DIL }) : (options.catalog ?? {})
+  const rawComposites = typeof options.catalog === 'function' ? options.catalog({ __dil, DIL }) : (options.catalog ?? Object.create(null))
+  const composites = Object.freeze(Object.assign(Object.create(null), rawComposites))
 
   /* ---- program loading ---- */
 
@@ -247,6 +249,7 @@ export function createDilRuntime(options = {}) {
    * rides the same wire message as the interaction that caused it.
    */
   function settle(asFirstRender) {
+    dirty = false
     const strings = new StringTable()
     const ops = []
     const first = renderInto(asFirstRender, strings, ops)
@@ -308,12 +311,19 @@ export function createDilRuntime(options = {}) {
 
   /** Walk the rendered element tree into descriptors. */
   function walk(element, depth) {
-    if (element === null || element === undefined) return null
+    if (element === null || element === undefined || typeof element === 'boolean') return null
     if (typeof element === 'string') return { type: '#text', props: NO_PROPS, children: [], text: element }
     if (typeof element === 'number') return { type: '#text', props: NO_PROPS, children: [], text: String(element) }
+    if (Array.isArray(element)) {
+      const inner = flatten(element.map((child) => walk(child, depth + 1)).filter((child) => child !== null))
+      return { type: '#fragment', props: NO_PROPS, children: inner, text: null }
+    }
+    if (typeof element !== 'object') return null
     if (depth > MAX_DEPTH) return { type: '#unsupported', props: { why: 'nesting-too-deep' }, children: [], text: null }
 
-    const { type, props, children } = element
+    const type = element.type
+    const props = element.props && typeof element.props === 'object' ? element.props : NO_PROPS
+    const children = Array.isArray(element.children) ? element.children : []
     if (type === FRAGMENT) {
       const inner = flatten(children.map((child) => walk(child, depth + 1)).filter((child) => child !== null))
       return { type: '#fragment', props: NO_PROPS, children: inner, text: null }
@@ -329,7 +339,7 @@ export function createDilRuntime(options = {}) {
     }
     if (typeof type !== 'string') return { type: '#unsupported', props: { why: String(type) }, children: [], text: null }
 
-    const composite = composites[type]
+    const composite = Object.prototype.hasOwnProperty.call(composites, type) ? composites[type] : undefined
     if (typeof composite === 'function') {
       let produced
       // Composites are pure: their hook reads must not perturb the body's cursor.
@@ -362,6 +372,14 @@ export function createDilRuntime(options = {}) {
     return false
   }
 
+  function dropSubtree(node) {
+    if (node === null || node === undefined) return
+    nodes.delete(node.id)
+    if (Array.isArray(node.children)) {
+      for (const child of node.children) dropSubtree(child)
+    }
+  }
+
   /** Diff one node against its previous incarnation and append operations. */
   function diffNode(previous, next, parentId, index, ops, strings) {
     const reusable = previous !== null && previous !== undefined && previous.type === next.type
@@ -369,7 +387,10 @@ export function createDilRuntime(options = {}) {
     if (reusable) {
       id = previous.id
     } else {
-      if (previous !== null && previous !== undefined) ops.push([OP.REMOVE, previous.id])
+      if (previous !== null && previous !== undefined) {
+        ops.push([OP.REMOVE, previous.id])
+        dropSubtree(previous)
+      }
       id = nextNodeId
       nextNodeId += 1
       ops.push([OP.CREATE, id, strings.add(next.type)])
@@ -415,8 +436,7 @@ export function createDilRuntime(options = {}) {
     }
 
     const used = new Set()
-    const nextChildren = []
-    let position = 0
+    const matched = []
     let leftoverCursor = 0
     for (const child of next.children) {
       const key = childKey(child)
@@ -428,14 +448,42 @@ export function createDilRuntime(options = {}) {
         if (candidate !== undefined && candidate.type === child.type) { match = candidate; leftoverCursor += 1 }
       }
       if (match !== null) used.add(match)
-      const descriptor = diffNode(match, child, id, position, ops, strings)
-      if (match !== null && previousChildren.indexOf(match) !== position) ops.push([OP.PLACE, descriptor.id, id, position])
-      nextChildren.push(descriptor)
-      position += 1
+      matched.push({ match, child })
     }
 
+    // Remove unmatched previous children BEFORE placing/inserting so client
+    // child indices match `currentOrder` exactly when siblings are added/moved.
+    const currentOrder = []
     for (const child of previousChildren) {
-      if (!used.has(child)) ops.push([OP.REMOVE, child.id])
+      if (used.has(child)) {
+        currentOrder.push(child.id)
+      } else {
+        ops.push([OP.REMOVE, child.id])
+        dropSubtree(child)
+      }
+    }
+
+    const nextChildren = []
+    let position = 0
+    for (const { match, child } of matched) {
+      const descriptor = diffNode(match, child, id, position, ops, strings)
+      const isExisting = match !== null && match.type === child.type
+      if (isExisting) {
+        const curIdx = currentOrder.indexOf(descriptor.id)
+        if (curIdx !== position) {
+          ops.push([OP.PLACE, descriptor.id, id, position])
+          if (curIdx !== -1) currentOrder.splice(curIdx, 1)
+          currentOrder.splice(position, 0, descriptor.id)
+        }
+      } else {
+        if (match !== null) {
+          const oldIdx = currentOrder.indexOf(match.id)
+          if (oldIdx !== -1) currentOrder.splice(oldIdx, 1)
+        }
+        currentOrder.splice(position, 0, descriptor.id)
+      }
+      nextChildren.push(descriptor)
+      position += 1
     }
 
     const descriptor = { id, type: next.type, props: next.props, children: nextChildren, text: null }

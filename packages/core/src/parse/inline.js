@@ -51,14 +51,14 @@ export function parseInline(source, diagnostics) {
       continue
     }
 
-    // A prose escape. Deliberately narrow: \\frac keeps its backslash.
+    // A prose escape. Deliberately narrow: \frac keeps its backslash AND the following letter.
     if (isEscape(source, i)) {
       buffer += source[i + 1]
       i += 2
       continue
     }
     if (ch === '\\' && i + 1 < source.length) {
-      buffer += '\\'
+      buffer += '\\' + source[i + 1]
       i += 2
       continue
     }
@@ -77,8 +77,8 @@ export function parseInline(source, diagnostics) {
       continue
     }
 
-    if (ch === '<') {
-      const parsed = parseMarkup(source.slice(i), diagnostics)
+    if (ch === '<' && /^<[A-Za-z/]/.test(source.slice(i, i + 2))) {
+      const parsed = parseMarkup(source.slice(i), diagnostics, { stopOnRootClose: true })
       if (parsed.children.length > 0) {
         flush()
         for (const child of parsed.children) out.push(child)
@@ -99,12 +99,26 @@ export function parseInline(source, diagnostics) {
     }
 
     if (ch === '*' || ch === '_') {
-      const close = source.indexOf(ch, i + 1)
-      if (close > i + 1 && !/\s/.test(source[i + 1]) && !/\s/.test(source[close - 1])) {
-        flush()
-        out.push(element('italic', [], parseInline(source.slice(i + 1, close), diagnostics)))
-        i = close + 1
-        continue
+      const intrawordOpen = ch === '_' && i > 0 && /\w/.test(source[i - 1])
+      if (!intrawordOpen) {
+        let searchFrom = i + 1
+        let close = -1
+        while (searchFrom < source.length) {
+          const candidate = source.indexOf(ch, searchFrom)
+          if (candidate === -1) break
+          if (ch === '_' && candidate + 1 < source.length && /\w/.test(source[candidate + 1])) {
+            searchFrom = candidate + 1
+            continue
+          }
+          close = candidate
+          break
+        }
+        if (close > i + 1 && !/\s/.test(source[i + 1]) && !/\s/.test(source[close - 1])) {
+          flush()
+          out.push(element('italic', [], parseInline(source.slice(i + 1, close), diagnostics)))
+          i = close + 1
+          continue
+        }
       }
       buffer += ch
       i += 1
@@ -121,9 +135,9 @@ export function parseInline(source, diagnostics) {
     }
 
     if (ch === '[') {
-      const label = readBalanced(source, i, '[', ']', { comments: false })
+      const label = readBalanced(source, i, '[', ']', { comments: false, strings: false })
       if (label !== null && source[label.end] === '(') {
-        const target = readBalanced(source, label.end, '(', ')', { comments: false })
+        const target = readBalanced(source, label.end, '(', ')', { comments: false, strings: false })
         if (target !== null) {
           flush()
           out.push(

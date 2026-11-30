@@ -25,7 +25,9 @@ export function fitBoardsIn(root) {
     if (canvas === null || canvas === undefined) continue
     canvas.style.transform = ''
     canvas.style.transformOrigin = ''
-    board.style.height = ''
+    const naturalHeight = typeof board.getAttribute === 'function' ? board.getAttribute('data-dil-height') : null
+    board.style.height = naturalHeight ? naturalHeight + 'px' : ''
+    board.style.overflow = ''
     const available = board.clientWidth
     const needed = canvas.scrollWidth
     if (needed > available && available > 0) {
@@ -33,6 +35,7 @@ export function fitBoardsIn(root) {
       canvas.style.transform = 'scale(' + scale + ')'
       canvas.style.transformOrigin = 'top left'
       board.style.height = Math.ceil(canvas.scrollHeight * scale) + 'px'
+      board.style.overflow = 'hidden'
     }
   }
 }
@@ -84,6 +87,7 @@ function enhanceCarousels(root, cleanups) {
     /* Smooth mouse drag-to-scroll on desktop without breaking clicks on links/buttons. */
     let dragging = false
     let moved = false
+    let suppressClick = false
     let startX = 0
     let startLeft = 0
     const onDown = (ev) => {
@@ -111,22 +115,36 @@ function enhanceCarousels(root, cleanups) {
       dragging = false
       if (moved) {
         moved = false
+        suppressClick = true
         track.classList.remove('dil-carousel-dragging')
       }
     }
+    const onTrackClick = (ev) => {
+      if (!suppressClick) return
+      suppressClick = false
+      if (typeof ev.preventDefault === 'function') ev.preventDefault()
+      if (typeof ev.stopPropagation === 'function') ev.stopPropagation()
+    }
     track.addEventListener('pointerdown', onDown)
+    track.addEventListener('click', onTrackClick, true)
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('pointermove', onMove, { passive: true })
       window.addEventListener('pointerup', onUp)
       window.addEventListener('pointercancel', onUp)
       cleanups.push(() => {
+        onUp()
         track.removeEventListener('pointerdown', onDown)
+        track.removeEventListener('click', onTrackClick, true)
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerup', onUp)
         window.removeEventListener('pointercancel', onUp)
       })
     } else {
-      cleanups.push(() => track.removeEventListener('pointerdown', onDown))
+      cleanups.push(() => {
+        onUp()
+        track.removeEventListener('pointerdown', onDown)
+        track.removeEventListener('click', onTrackClick, true)
+      })
     }
 
     syncButtons()
@@ -280,14 +298,15 @@ function enhanceCharts(root, cleanups) {
         const rows = []
         const dots = []
         for (const s of meta.series) {
-          if (!s.pts || s.pts.length === 0) continue
-          let interpY = s.pts[0].rawY
-          if (rawX <= s.pts[0].rawX) interpY = s.pts[0].rawY
-          else if (rawX >= s.pts[s.pts.length - 1].rawX) interpY = s.pts[s.pts.length - 1].rawY
+          if (!Array.isArray(s.pts) || s.pts.length === 0) continue
+          const pts = s.pts.length > 1 ? s.pts.slice().sort((a, b) => a.rawX - b.rawX) : s.pts
+          let interpY = pts[0].rawY
+          if (rawX <= pts[0].rawX) interpY = pts[0].rawY
+          else if (rawX >= pts[pts.length - 1].rawX) interpY = pts[pts.length - 1].rawY
           else {
-            for (let i = 0; i < s.pts.length - 1; i += 1) {
-              const a = s.pts[i]
-              const b = s.pts[i + 1]
+            for (let i = 0; i < pts.length - 1; i += 1) {
+              const a = pts[i]
+              const b = pts[i + 1]
               if (rawX >= a.rawX && rawX <= b.rawX) {
                 const t = b.rawX === a.rawX ? 0 : (rawX - a.rawX) / (b.rawX - a.rawX)
                 interpY = a.rawY + t * (b.rawY - a.rawY)
@@ -295,7 +314,16 @@ function enhanceCharts(root, cleanups) {
               }
             }
           }
-          const cy = meta.top + meta.plotH - ((interpY - meta.yMin) / Math.max(1e-9, meta.yMax - meta.yMin)) * meta.plotH
+          let normY
+          if (meta.yLog === true) {
+            const lo = Math.log10(Math.max(1e-9, meta.yMin))
+            const hi = Math.log10(Math.max(1e-9, meta.yMax))
+            const cur = Math.log10(Math.max(1e-9, interpY))
+            normY = (cur - lo) / Math.max(1e-9, hi - lo)
+          } else {
+            normY = (interpY - meta.yMin) / Math.max(1e-9, meta.yMax - meta.yMin)
+          }
+          const cy = meta.top + meta.plotH - normY * meta.plotH
           dots.push({ x: vx, y: cy, color: s.color })
           rows.push({
             color: s.color,
@@ -337,7 +365,9 @@ function enhanceCharts(root, cleanups) {
         const dx = vx - meta.cx
         const dy = vy - meta.cy
         const dist = Math.hypot(dx, dy)
-        if (dist < 28 || dist > 72) { clearHover(); return }
+        const minR = Number.isFinite(meta.innerRadius) ? meta.innerRadius : 28
+        const maxR = Number.isFinite(meta.outerRadius) ? meta.outerRadius + 5 : 72
+        if (dist < minR || dist > maxR) { clearHover(); return }
         let angle = Math.atan2(dy, dx) + Math.PI / 2
         if (angle < 0) angle += Math.PI * 2
         const hit = meta.slices.find((s) => angle >= s.start && angle <= s.end) || meta.slices[meta.slices.length - 1]
@@ -378,7 +408,8 @@ function enhanceScrollableTabs(root, cleanups) {
     const onWheel = (ev) => {
       const maxScroll = Math.max(0, (bar.scrollWidth || 0) - (bar.clientWidth || 0))
       if (maxScroll <= 2) return
-      const delta = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY
+      const scale = ev.deltaMode === 1 ? 16 : 1
+      const delta = (Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY) * scale
       if (!delta) return
       const next = Math.max(0, Math.min(maxScroll, (bar.scrollLeft || 0) + delta))
       if (next !== (bar.scrollLeft || 0)) {
@@ -419,7 +450,12 @@ export function enhanceDilRoot(root) {
   const cleanups = []
   fitBoardsIn(root)
   if (typeof ResizeObserver === 'function') {
-    const ro = new ResizeObserver(() => fitBoardsIn(root))
+    let lastWidth = root.clientWidth
+    const ro = new ResizeObserver(() => {
+      if (root.clientWidth === lastWidth) return
+      lastWidth = root.clientWidth
+      fitBoardsIn(root)
+    })
     ro.observe(root)
     cleanups.push(() => ro.disconnect())
   }

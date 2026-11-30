@@ -15,7 +15,7 @@ import { el, str } from './dom.js'
 
 /** Options arrive as strings, numbers, or { value, label, description, meta }. */
 export function optionList(options) {
-  const list = (options === undefined || options === null) ? [] : options
+  const list = Array.isArray(options) ? options : []
   const out = []
   for (let index = 0; index < list.length; index += 1) {
     const option = list[index]
@@ -36,12 +36,15 @@ export function optionList(options) {
 
 /** Row of radio inputs, shared by radio and radio-group. */
 export function optionRows(props, ctx) {
+  const interactive = typeof props.onChange === 'function'
   return optionList(props.options).map((option, index) => el(ctx, 'label', {
+    key: 'opt' + index,
     className: cx('dil-el', 'dil-choice'),
   }, [
     el(ctx, 'input', {
       type: 'radio', name: props.name, checked: props.value === option.value,
-      onChange: typeof props.onChange === 'function' ? () => props.onChange(option.value) : undefined,
+      readOnly: interactive ? undefined : true,
+      onChange: interactive ? () => props.onChange(option.value) : undefined,
       className: 'dil-choice-input',
     }, []),
     el(ctx, 'span', {

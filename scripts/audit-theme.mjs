@@ -15,7 +15,7 @@ import path from 'node:path'
 const root = path.resolve(import.meta.dirname, '..')
 const { theme, themeCss, MATERIAL_KEYS, DARK_SELECTORS, version } = await import('../packages/core/src/theme/index.js')
 const css = themeCss()
-const structure = fs.readFileSync(path.join(root, 'packages/core/src/theme/structure.css'), 'utf8')
+const structure = fs.readFileSync(path.join(root, 'packages/core/src/theme/structure.css'), 'utf8').replace(/\r\n/g, '\n')
 const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '')
 const body = stripComments(css)
 
@@ -39,7 +39,7 @@ const HOST_ALIASES = [
   '--dsw-alias-bg-base', '--dsw-alias-bg-layer-1', '--dsw-alias-card-fill',
   '--dsw-alias-border-l2', '--dsw-alias-border-l3', '--dsw-alias-label-primary',
   '--dsw-alias-label-secondary', '--dsw-alias-label-tertiary', '--dsw-focus-ring-color',
-  '--dsh-font-family-text', '--dsh-font-family-code', '--ds-font-family-code',
+  '--dsh-font-family-text', '--dsw-font-family', '--dsh-font-family-code', '--ds-font-family-code',
 ]
 const missing = HOST_ALIASES.filter((alias) => !css.includes(alias))
 check('13 host fallbacks survive', missing.length === 0, missing.length ? 'missing ' + missing.join(',') : 'all 13 present')
@@ -50,7 +50,7 @@ check('light keeps alias fallbacks, dark does not',
 check('four dark selectors are verbatim', DARK_SELECTORS.length === 4
   && DARK_SELECTORS.includes('body[data-dil-scheme="dark"] .dil-el')
   && DARK_SELECTORS.every((sel) => css.includes(sel)), DARK_SELECTORS.join(' | '))
-check('generated CSS is self-contained', !/@import|url\(|@font-face/.test(body))
+check('generated CSS is self-contained', !/@import\b|url\s*\(|@font-face\b/i.test(body))
 check('no style-switch attribute selector in CSS', !/data-dil-style=/.test(body))
 
 // Cards stay steady across interactive re-renders; small controls keep reduced-motion exits.
@@ -68,26 +68,31 @@ check('buttons keep no sculpted pair', !buttonBlocks.some((m) => /--dil-elevatio
 const blockFor = (selector) => {
   const at = structure.indexOf('\n' + selector + ' {')
   if (at === -1) return ''
-  return structure.slice(at, structure.indexOf('\n}', at) + 2)
+  const end = structure.indexOf('\n}', at)
+  return end === -1 ? '' : structure.slice(at, end + 2)
 }
 for (const selector of ['.dil-switch-knob', '.dil-segmented-active', '.dil-diag-mark']) {
-  check(selector + ' is flat', !/--dil-elevation-/.test(blockFor(selector)), selector)
+  const rule = blockFor(selector)
+  check(selector + ' is flat', rule !== '' && !/--dil-elevation-/.test(rule), selector)
 }
 check('diag mark has one inset ring', /^inset 0 0 0 1px /.test(theme.tokens.light['--dil-diag-shadow'])
   && /^inset 0 0 0 1px /.test(theme.tokens.dark['--dil-diag-shadow']))
-check('diag panel keeps the sculpted pair', theme.tokens.light['--dil-diag-panel-shadow'] === 'var(--dil-elevation-overlay)')
+check('diag panel keeps the sculpted pair',
+  theme.tokens.light['--dil-diag-panel-shadow'] === 'var(--dil-elevation-overlay)'
+  && theme.tokens.dark['--dil-diag-panel-shadow'] === 'var(--dil-elevation-overlay)')
 const washes = ['success', 'warning', 'danger', 'info', 'brand'].map((t) => theme.tokens.light['--dil-badge-' + t + '-wash'])
 const elevKeys = ['--dil-elevation-card', '--dil-elevation-sunken', '--dil-elevation-raised', '--dil-elevation-overlay']
 const wide = elevKeys.flatMap((key) => ['light', 'dark'].map((scheme) => {
-  const lengths = [...theme.tokens[scheme][key].matchAll(/(-?\d+)px/g)].map((m) => Math.abs(Number(m[1])))
-  return Math.max(...lengths) > 24 ? scheme + '/' + key : null
+  const lengths = [...theme.tokens[scheme][key].matchAll(/(-?\d+(?:\.\d+)?)px/g)].map((m) => Math.abs(Number(m[1])))
+  return Math.max(0, ...lengths) > 24 ? scheme + '/' + key : null
 })).filter(Boolean)
 check('elevation geometry matches the reference envelope', wide.length === 0
   && theme.tokens.light['--dil-surface-page'].includes('#ffffff')
   && theme.tokens.dark['--dil-surface-page'] === '#1b1b1d'
   && /^0 \d+px \d+px rgb\(/.test(theme.tokens.light['--dil-elevation-card'])
   && /^0 \d+px \d+px rgb\(/.test(theme.tokens.dark['--dil-elevation-card'])
-  && ['brand', 'success', 'warning', 'danger', 'info'].every((k) => Boolean(theme.tokens.light['--dil-accent-' + k])),
+  && ['brand', 'success', 'warning', 'danger', 'info'].every((k) =>
+    Boolean(theme.tokens.light['--dil-accent-' + k]) && Boolean(theme.tokens.dark['--dil-accent-' + k])),
   wide.join(',') || 'ChatGPT-aligned light/dark canvas + clean neutral card edge shadow + 5 graphical accents')
 
 check('five badge washes stay distinct and non-grey', new Set(washes).size === 5 && !washes.includes('#e9ecf2'), washes.join(' '))

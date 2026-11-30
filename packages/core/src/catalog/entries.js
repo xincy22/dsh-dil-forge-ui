@@ -704,13 +704,15 @@ export const COMPONENTS = {
  *   An unknown component passes everything through: the renderer will draw a
  *   placeholder for it, which is louder than silently dropping its props.
  */
+const hasOwn = (obj, key) => obj !== null && obj !== undefined && Object.prototype.hasOwnProperty.call(obj, key)
+
 export function validateProps(component, props) {
-  const entry = COMPONENTS[component]
+  const entry = hasOwn(COMPONENTS, component) ? COMPONENTS[component] : undefined
   if (entry === undefined) return { props: { ...props }, diagnostics: [] }
   const accepted = {}
   const diagnostics = []
   for (const [name, value] of Object.entries(props)) {
-    const spec = entry.props[name]
+    const spec = hasOwn(entry.props, name) ? entry.props[name] : undefined
     if (spec === undefined) {
       diagnostics.push({ code: 'unknown_prop', component, prop: name })
       continue
@@ -727,13 +729,13 @@ export function validateProps(component, props) {
 
 /** The property names one component accepts, for composite prop destructuring. */
 export function componentPropNames(name) {
-  const entry = COMPONENTS[name]
+  const entry = hasOwn(COMPONENTS, name) ? COMPONENTS[name] : undefined
   return entry === undefined ? [] : Object.keys(entry.props)
 }
 
 /** Whether the catalog knows this component. */
 export function isComponent(name) {
-  return COMPONENTS[name] !== undefined
+  return hasOwn(COMPONENTS, name)
 }
 
 /** Every catalog name, in catalog order. */

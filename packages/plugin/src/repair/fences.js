@@ -28,14 +28,16 @@ export function collectFences(text, lang = 'dil') {
   const fences = []
   let index = 0
   while (index < lines.length) {
-    const opener = /^\s*(?:```|~~~)(.*)$/.exec(lines[index])
+    const opener = /^\s*(`{3,}|~{3,})(.*)$/.exec(lines[index])
     if (opener === null) { index += 1; continue }
-    const info = opener[1].trim()
+    const fenceMarker = opener[1]
+    const fenceChar = fenceMarker[0]
+    const info = opener[2].trim()
     const word = info.split(/\s+/)[0].toLowerCase()
-    const marker = lines[index].trim().slice(0, 3)
+    const closePattern = new RegExp('^\\s*' + (fenceChar === '`' ? '`' : '~') + '{' + fenceMarker.length + ',}\\s*$')
     let end = index + 1
     while (end < lines.length) {
-      if (lines[end].trim().startsWith(marker)) break
+      if (closePattern.test(lines[end])) break
       end += 1
     }
     if (word === lang) {

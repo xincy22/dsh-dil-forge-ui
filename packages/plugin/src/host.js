@@ -177,8 +177,12 @@ function validateConfig(value) {
   for (const key of Object.keys(value)) {
     if (!known.has(key)) issues.push(issue('unknown config key "' + key + '"', [key]))
   }
-  /* `style` is deprecated: old saved configs stay valid and normalize to the
-   * one shipped material, so an existing host fiber is not invalidated. */
+  /* `style` is deprecated: old saved configs stay valid (when a string) and
+   * normalize to the one shipped material, so an existing host fiber is not
+   * invalidated. */
+  if (value.style !== undefined && typeof value.style !== 'string') {
+    issues.push(issue('expected a string for "style", got ' + typeof value.style, ['style']))
+  }
   out.style = DEFAULT_STYLE
   for (const field of CONFIG_FIELDS) {
     const given = value[field.name]
@@ -284,20 +288,25 @@ export function sessionEvents(session) {
 /** The last assistant text in a Session, or undefined before any reply. */
 export function latestReply(session) {
   const events = sessionEvents(session)
+  let fallback
   for (let index = events.length - 1; index >= 0; index -= 1) {
     const event = events[index]
-    if (event === undefined || event.type !== 'assistant/message') continue
-    const content = event.data === undefined || event.data.message === undefined
-      ? undefined : event.data.message.content
+    if (event === undefined || event === null || event.type !== 'assistant/message') continue
+    const data = event.data === undefined || event.data === null ? {} : event.data
+    const content = data.message === undefined || data.message === null ? undefined : data.message.content
+    const text = textOf(content)
     /* The position in the snapshot is the only ordering this side needs; the
      * event's own seq is not part of the contract the caller depends on. */
-    return { index, turn: event.data.turn, text: textOf(content) }
+    const entry = { index, turn: data.turn, text }
+    if (text.trim() !== '') return entry
+    if (fallback === undefined) fallback = entry
   }
-  return undefined
+  return fallback
 }
 
 /** Join the text blocks of a message; non-text blocks are not prose. */
 function textOf(content) {
+  if (typeof content === 'string') return content
   if (!Array.isArray(content)) return ''
   const parts = []
   for (const block of content) {
@@ -537,8 +546,10 @@ export function createRepair(ctx) {
        * spec says a repair waits rather than competing with the next turn. */
       return last !== undefined && last.type !== 'turn/end'
     },
-    onError: (error) => {
-      repairObserver.record({ sessionId: 'unknown', ok: false, error: String(error) })
+    onError: (error, session) => {
+      const sessionId = session !== undefined && session !== null && session.id !== undefined
+        ? String(session.id) : 'unknown'
+      repairObserver.record({ sessionId, ok: false, error: String(error) })
     },
   })
   return { coordinator, trigger }
@@ -616,9 +627,9 @@ export const DIL_SYSTEM_PROMPT = [
 
 const FALLBACK_SKILL = Object.freeze({
   name: 'dil',
-  description: 'Write interactive visual answers with native Markdown prose and embedded ```dil fences (charts, timelines, carousels, calculators, custom SVG diagrams, tabs, progress bars, and live stateful widgets).',
-  whenToUse: 'Use whenever an answer benefits from interactive controls, data charts, timelines, carousels, architecture/process SVG diagrams, or structured visual cards embedded inline inside Markdown prose.',
-  body: '# DIL Writing Contract\n\nKeep headings, prose, lists, quotes, and static formulas as native Markdown. Embed independent single-root ```dil fences for charts, timelines, carousels, calculators, custom SVG diagrams, and stateful widgets. Declare `{@body const [x, setX] = DIL.useState(init)}` before use, never hardcode hex colors, use `\\(...\\)` / `\\[...\\]` or `<math value={...}/>` for TeX (`$` is literal currency), and call `dil_check` after writing.',
+  description: 'Write interactive visual answers with native Markdown prose and embedded ```dil fences (charts, timelines, carousels, calculators, swimlanes/timelines/sequences via <board>+<lane>, tabs, progress bars, and live stateful widgets).',
+  whenToUse: 'Use whenever an answer benefits from interactive controls, data charts, timelines, carousels, swimlane/pipeline/sequence/architecture diagrams, or structured visual cards embedded inline inside Markdown prose.',
+  body: '# DIL Writing Contract\n\nKeep headings, prose, lists, quotes, and static formulas as native Markdown. Embed independent single-root ```dil fences for charts, timelines, carousels, calculators, swimlanes/pipelines/sequences (`<board>` + `<lane>` + `<node>` + `<edge>`), and stateful widgets. Prefer frameless components; reserve `<card>` for standalone interactive panels. Declare `{@body const [x, setX] = DIL.useState(init)}` before use, never hardcode hex colors, use `\\(...\\)` / `\\[...\\]` or `<math value={...}/>` for TeX (`$` is literal currency), and call `dil_check` after writing.',
 })
 
 function parseSkillFrontmatter(text) {
@@ -666,6 +677,7 @@ async function readDilSkill(signal) {
         body: parsed.body,
         locator: dir,
         path: file,
+        fromDisk: true,
       }
     } catch { /* try next candidate path */ }
   }
@@ -678,6 +690,7 @@ async function readDilSkill(signal) {
     body: FALLBACK_SKILL.body,
     locator: fallbackDir,
     path: resolve(fallbackDir, 'SKILL.md'),
+    fromDisk: false,
   }
 }
 
@@ -688,11 +701,12 @@ async function readDilSkill(signal) {
  * profiles without a skill registry still mount `dil_check` and config
  * injection cleanly without waiting on a missing service.
  */
-export function registerSkill(ctx) {
+export function registerSkill(ctx, config) {
   if (ctx === undefined || ctx === null) return
-  const mount = (skills) => {
+  if (publishedConfig(config).enabled === false) return
+  const mount = (skills, scopeCtx) => {
     if (skills === undefined || skills === null || typeof skills.registerProvider !== 'function') return
-    skills.registerProvider(() => ({
+    const register = () => skills.registerProvider(() => ({
       name,
       async list(options) {
         const signal = options === undefined ? undefined : options.signal
@@ -725,18 +739,23 @@ export function registerSkill(ctx) {
           invocation: { modelInvocable: true, userInvocable: true },
           source: 'custom',
           provider: name,
-          resourceBase: { kind: 'directory', path: skill.locator },
+          ...(skill.fromDisk ? { resourceBase: { kind: 'directory', path: skill.locator } } : {}),
           path: skill.path,
           ...(Object.keys(skill.metadata).length > 0 ? { metadata: skill.metadata } : {}),
           content: skill.body.trimEnd() + '\n\n' + catalogText('full') + '\n',
         }
       },
     }))
+    if (scopeCtx !== undefined && scopeCtx !== null && typeof scopeCtx.effect === 'function') {
+      scopeCtx.effect(register)
+    } else {
+      register()
+    }
   }
   if (typeof ctx.inject === 'function') {
-    ctx.inject(['skills'], (skillsCtx) => mount(skillsCtx === undefined ? undefined : skillsCtx.skills))
+    ctx.inject(['skills'], (skillsCtx) => mount(skillsCtx === undefined ? undefined : skillsCtx.skills, skillsCtx))
   } else {
-    mount(optionalService(ctx, 'skills'))
+    mount(optionalService(ctx, 'skills'), ctx)
   }
 }
 
@@ -773,7 +792,7 @@ export function registerSystemPrompt(ctx, config) {
 
 export function apply(ctx, config) {
   publishConfig(ctx, config)
-  registerSkill(ctx)
+  registerSkill(ctx, config)
   registerSystemPrompt(ctx, config)
   ctx.tools.register({
     name: 'dil_check',
@@ -781,9 +800,9 @@ export function apply(ctx, config) {
       + 'kept, dropped and complained about. Read-only: it takes no source argument and never edits the reply. '
       + 'Load the "dil" skill before writing ```dil fences to read the full component catalog, tokens and examples. '
       + 'Writing contract: keep headings, prose, lists and quotes as native Markdown; use a DIL fence only for '
-      + 'charts, timelines, carousels, calculators, architecture diagrams or stateful interaction. Each fence has '
-      + 'one root element, declares {@body} state before use, shares no names with other fences, and is checked '
-      + 'here after writing. Run it after each block.',
+      + 'charts, timelines, carousels, calculators, swimlane/pipeline/sequence/architecture diagrams (<board>+<lane>), '
+      + 'or stateful interaction. Each fence has one root element, declares {@body} state before use, shares no names '
+      + 'with other fences, and is checked here after writing. Run it after each block.',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
     output: {
       schema: {

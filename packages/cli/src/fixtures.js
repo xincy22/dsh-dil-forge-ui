@@ -139,6 +139,9 @@ export function runFixtures(argv, io = { stdout: process.stdout, stderr: process
     else if (arg === '--help' || arg === '-h') {
       io.stdout.write(USAGE + '\n')
       return 0
+    } else if (arg.startsWith('-')) {
+      io.stderr.write('dil fixtures: unknown option ' + arg + '\n' + USAGE + '\n')
+      return 2
     } else {
       // A bare word names one sample, so a single failing case can be rerun
       // without copying its files into a directory of its own.

@@ -88,12 +88,12 @@
 ## 验证
 
 ```sh
-npm run check                                   # 构建 + 全部 228 条单测 + 8 组 fixtures + preview
+npm run check                                   # 构建 + 全部 241 条单测 + 8 组 fixtures + preview
 node scripts/audit-theme.mjs --strict           # 23 项单主题契约审计
 npm run check:freshness                         # 检查构建产物未落后于源码
 ```
 
-其中 `packages/plugin/test/*.test.mjs` 共 162 条用例（连同 core 32 条、cli 34 条，共 228 条），覆盖：清单与补丁、打包产物在无 `document` 假加载器中的加载、Standard Schema 配置校验、DSH `skills` / `systemPrompt` / `dil_check` 集成、席位注册与流式节流、handler 解析与转发、全部 77 个目录组件的真 React 渲染契约、14 类能力与 4 模式泳道/流水线/时序图渲染、类名/主题契约、弱诊断角标以及自动修复链。
+其中 `packages/plugin/test/*.test.mjs` 共 167 条用例（连同 core 37 条、cli 37 条，共 241 条），覆盖：清单与补丁、打包产物在无 `document` 假加载器中的加载、Standard Schema 配置校验、DSH `skills` / `systemPrompt` / `dil_check` 集成、席位注册与流式节流、handler 解析与转发、全部 77 个目录组件的真 React 渲染契约与零告警检查、14 类能力与 4 模式泳道/流水线/时序图渲染、类名/主题契约、弱诊断角标以及自动修复链。
 
 用例使用假的 slots 与 react 桩件，不需要起 DSH；涉及真实视觉观感与客户端交互时，还需在 DSH 或 `scripts/preview-answer.mjs` 的 Chromium 渲染结果中目视确认。
 

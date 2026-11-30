@@ -52,7 +52,7 @@ const VOID_TAGS = new Set([
 /** Tags whose children stay in one text run, with no formatting whitespace. */
 const INLINE_TAGS = new Set([
   'a', 'b', 'cite', 'code', 'em', 'i', 'kbd', 'label', 'mark', 'output',
-  'small', 'span', 'strong', 'sub', 'sup', 'time', 'u',
+  'pre', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u',
 ])
 
 /** Interactive tags the static page always disables, whatever the runtime said. */
@@ -68,13 +68,45 @@ const SVG_CASE_ATTRIBUTES = new Set([
   'xChannelSelector', 'yChannelSelector',
 ])
 
+/** React camelCase DOM attribute names that map to lowercase HTML attributes. */
+const HTML_ATTR_MAP = Object.freeze({
+  tabIndex: 'tabindex',
+  readOnly: 'readonly',
+  colSpan: 'colspan',
+  rowSpan: 'rowspan',
+  maxLength: 'maxlength',
+  minLength: 'minlength',
+  autoComplete: 'autocomplete',
+  contentEditable: 'contenteditable',
+  spellCheck: 'spellcheck',
+})
+
+/** CSS properties that take unitless numbers (never append 'px'). */
+const UNITLESS_CSS = new Set([
+  'animationIterationCount', 'aspectRatio', 'borderImageOutset', 'borderImageSlice',
+  'borderImageWidth', 'boxFlex', 'boxFlexGroup', 'boxOrdinalGroup', 'columnCount',
+  'columns', 'fillOpacity', 'flex', 'flexGrow', 'flexNegative', 'flexOrder',
+  'flexPositive', 'flexShrink', 'floodOpacity', 'fontWeight', 'gridArea',
+  'gridColumn', 'gridColumnEnd', 'gridColumnSpan', 'gridColumnStart', 'gridRow',
+  'gridRowEnd', 'gridRowSpan', 'gridRowStart', 'lineClamp', 'lineHeight',
+  'opacity', 'order', 'orphans', 'scale', 'stopOpacity', 'strokeDashoffset',
+  'strokeMiterlimit', 'strokeOpacity', 'strokeWidth', 'tabSize', 'widows',
+  'zIndex', 'zoom',
+])
+
 const BOOLEAN_ATTRIBUTES = new Set([
   'checked', 'disabled', 'open', 'selected', 'multiple', 'readonly', 'required', 'hidden',
 ])
 
-/** camelCase to kebab-case, leaving CSS custom properties and SVG names alone. */
+/** camelCase to kebab-case, leaving CSS custom properties, SVG names and HTML aliases accurate. */
 function attributeName(name) {
   if (name.startsWith('--') || SVG_CASE_ATTRIBUTES.has(name)) return name
+  if (Object.prototype.hasOwnProperty.call(HTML_ATTR_MAP, name)) return HTML_ATTR_MAP[name]
+  return name.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase())
+}
+
+function cssPropertyName(name) {
+  if (name.startsWith('--')) return name
   return name.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase())
 }
 
@@ -110,7 +142,12 @@ function styleText(style) {
   const parts = []
   for (const [name, value] of Object.entries(style)) {
     if (value === undefined || value === null || value === false) continue
-    parts.push(attributeName(name) + ': ' + value)
+    let text = value
+    if (typeof value === 'number') {
+      if (!Number.isFinite(value)) continue
+      text = value === 0 || name.startsWith('--') || UNITLESS_CSS.has(name) ? String(value) : value + 'px'
+    }
+    parts.push(cssPropertyName(name) + ': ' + text)
   }
   return parts.length === 0 ? undefined : parts.join('; ')
 }
@@ -133,9 +170,19 @@ function attributesOf(node, selectedValue) {
       parts.push('value="' + esc(value) + '"')
       continue
     }
-    if (value === undefined || value === null || value === false) continue
-    if (value === true && BOOLEAN_ATTRIBUTES.has(name)) { parts.push(name); continue }
-    parts.push(attributeName(name) + '="' + esc(value) + '"')
+    if (value === undefined || value === null) continue
+    const htmlName = attributeName(name)
+    if (typeof value === 'boolean') {
+      if (htmlName.startsWith('aria-') || htmlName.startsWith('data-')) {
+        parts.push(htmlName + '="' + (value ? 'true' : 'false') + '"')
+        continue
+      }
+      if (!value) continue
+      if (BOOLEAN_ATTRIBUTES.has(htmlName)) { parts.push(htmlName); continue }
+      parts.push(htmlName + '="true"')
+      continue
+    }
+    parts.push(htmlName + '="' + esc(value) + '"')
   }
   if (STATIC_TAGS.has(tag) && !parts.includes('disabled')) parts.push('disabled')
   const className = props.className

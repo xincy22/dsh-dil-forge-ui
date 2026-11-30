@@ -10,7 +10,7 @@
  */
 
 import { readBalanced } from '../scan.js'
-import { parseTag, RAW_TEXT_TAGS, findRawClose } from './tags.js'
+import { parseTag, RAW_TEXT_TAGS, findRawClose, readMath, DELIMITER } from './tags.js'
 
 /* ------------------------------------------------------------------ *
  * Block structure
@@ -37,6 +37,11 @@ function markupState(source) {
   let i = 0
   while (i < source.length) {
     const ch = source[i]
+    if (ch === '\\' && (source[i + 1] === '(' || source[i + 1] === '[')) {
+      const math = readMath(source, i)
+      if (math === DELIMITER) { partial = true; break }
+      if (math !== null) { i = math.end; continue }
+    }
     if (ch === '{') {
       const inner = readBalanced(source, i, '{', '}')
       if (inner === null) { partial = true; break }
@@ -49,6 +54,10 @@ function markupState(source) {
       if (end === -1) { partial = true; break }
       depth -= 1
       i = end + 1
+      continue
+    }
+    if (source[i + 1] !== undefined && !/[A-Za-z]/.test(source[i + 1])) {
+      i += 1
       continue
     }
     const parsed = parseTag(source, i)
@@ -135,10 +144,16 @@ export function scanDocument(source, diagnostics = []) {
       const gathered = []
       let cursor = i
       let statementText = null
+      let restAfter = ''
       while (cursor < lines.length) {
         gathered.push(cursor === i ? lines[cursor].slice(start) : lines[cursor])
-        const read = readBalanced(gathered.join('\n'), 0, '{', '}')
-        if (read !== null) { statementText = read.text; break }
+        const joined = gathered.join('\n')
+        const read = readBalanced(joined, 0, '{', '}')
+        if (read !== null) {
+          statementText = read.text
+          restAfter = joined.slice(read.end).trim()
+          break
+        }
         cursor += 1
       }
       const complete = statementText !== null
@@ -148,7 +163,12 @@ export function scanDocument(source, diagnostics = []) {
         raw: complete ? statementText : statementLines.join('\n'),
         complete,
       })
-      i = complete ? cursor + 1 : lines.length
+      if (complete && restAfter !== '') {
+        lines[cursor] = restAfter
+        i = cursor
+      } else {
+        i = complete ? cursor + 1 : lines.length
+      }
       continue
     }
 

@@ -64,7 +64,7 @@ const interactiveBundle = INTERACTIVE ? buildSync({
       import { decodeBatch, renderBatch } from './packages/core/src/render/index.js'
       import { enhanceDilRoot } from './packages/plugin/src/enhance.js'
 
-      const VOID_TAGS = new Set(['input', 'img', 'br', 'hr'])
+      const VOID_TAGS = new Set(['input', 'img', 'br', 'hr', 'textarea'])
 
       function collectText(children) {
         if (children === null || children === undefined || typeof children === 'boolean') return ''
@@ -83,13 +83,13 @@ const interactiveBundle = INTERACTIVE ? buildSync({
         }
         const props = node.props || {}
         const cls = typeof props.className === 'string' ? props.className : ''
-        if (node.type === 'span' && (cls.includes('dil-math') || cls.includes('dil-inline-math')) && window.katex) {
+        if (node.type === 'span' && (/\bdil-math\b/.test(cls) || /\bdil-inline-math\b/.test(cls)) && window.katex) {
           const tex = collectText(props.children)
-          const block = !cls.includes('dil-inline-math') && cls.includes('dil-math')
+          const block = !/\bdil-inline-math\b/.test(cls) && /\bdil-math\b/.test(cls)
           try {
             const html = window.katex.renderToString(tex, { displayMode: block, throwOnError: false, trust: false, output: 'htmlAndMathml' })
             return React.createElement('span', {
-              key: node.key,
+              ...(node.key != null ? { key: node.key } : {}),
               className: block ? 'katex-host is-block' : 'katex-host',
               dangerouslySetInnerHTML: { __html: html },
             })
@@ -159,7 +159,7 @@ const NUL = String.fromCharCode(0)
 
 /** Split the answer into prose and fence segments, preserving document order. */
 function segmentsOf(markdown) {
-  const lines = String(markdown).split(/[\r]?\n/)
+  const lines = String(markdown).split(/\r?\n/)
   const segments = []
   let prose = []
   const flush = () => {
@@ -169,17 +169,30 @@ function segmentsOf(markdown) {
   }
   let index = 0
   while (index < lines.length) {
-    const opener = new RegExp('^\\s*(?:' + TICKS + '|~~~)\\s*dil\\b', 'i').exec(lines[index])
-    if (opener === null) {
+    const anyFence = new RegExp('^\\s*(' + BACKTICK + '{3,}|~{3,})(.*)$').exec(lines[index])
+    if (anyFence === null) {
       prose.push(lines[index])
       index += 1
       continue
     }
+    const fenceMarker = anyFence[1]
+    const fenceChar = fenceMarker.charAt(0)
+    const langWord = anyFence[2].trim().split(/\s+/)[0].toLowerCase()
+    const closeRe = new RegExp('^\\s*' + (fenceChar === BACKTICK ? BACKTICK : '~') + '{' + fenceMarker.length + ',}\\s*$')
+    if (langWord !== 'dil') {
+      prose.push(lines[index])
+      index += 1
+      while (index < lines.length) {
+        prose.push(lines[index])
+        if (closeRe.test(lines[index])) { index += 1; break }
+        index += 1
+      }
+      continue
+    }
     flush()
-    const marker = lines[index].trim().slice(0, 3)
     const code = []
     index += 1
-    while (index < lines.length && !lines[index].trim().startsWith(marker)) {
+    while (index < lines.length && !closeRe.test(lines[index])) {
       code.push(lines[index])
       index += 1
     }
@@ -216,30 +229,31 @@ function katexHtml(source, display) {
  * reach KaTeX intact; the rendered HTML is put back after escaping.
  */
 function inline(value) {
-  const math = []
-  const stash = (src, display) => {
-    math.push(katexHtml(src, display))
-    return NUL + 'M' + String(math.length - 1) + NUL
+  const tokens = []
+  const stashHtml = (html) => {
+    tokens.push(html)
+    return NUL + 'M' + String(tokens.length - 1) + NUL
   }
-  /* Dollar delimiters are the fallback: DIL prose may use $…$ while the
-   * original reference uses \(…\). Both are protected before HTML escaping. */
-  let text = String(value)
-    .replace(/\$\$([\s\S]+?)\$\$/g, (all, src) => looksLikeMath(src) ? stash(src, true) : all)
-    .replace(/\$([^$\n]+)\$/g, (all, src) => looksLikeMath(src) ? stash(src, false) : all)
+  /* Protect inline code spans FIRST so backticks containing $, *, or \ never
+   * get mangled by math or emphasis passes. */
+  let text = String(value).replace(
+    new RegExp('(^|[^' + BACKTICK + '\\n])' + BACKTICK + '([^' + BACKTICK + '\\n]+)' + BACKTICK + '(?!' + BACKTICK + ')', 'g'),
+    (all, prefix, code) => prefix + stashHtml('<code>' + escapeHtml(code) + '</code>'),
+  )
+  /* Dollar delimiters are the fallback: prose may use $…$ while DIL uses \(…\). */
+  text = text
+    .replace(/\$\$([\s\S]+?)\$\$/g, (all, src) => looksLikeMath(src) ? stashHtml(katexHtml(src, true)) : all)
+    .replace(/\$([^$\n]+)\$/g, (all, src) => looksLikeMath(src) ? stashHtml(katexHtml(src, false)) : all)
     .replace(/\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g, (all, display, inlineSource) => {
       const src = display === undefined ? inlineSource : display
-      return looksLikeMath(src) ? stash(src, display !== undefined) : all
+      return looksLikeMath(src) ? stashHtml(katexHtml(src, display !== undefined)) : all
     })
   text = escapeHtml(text)
-  /* One code span at a time, on one line: a triple fence must never be eaten
-   * as a pair of inline backticks. */
-  text = text.replace(new RegExp('(^|[^' + BACKTICK + '\\n])' + BACKTICK + '([^' + BACKTICK + '\\n]+)' + BACKTICK + '(?!' + BACKTICK + ')', 'g'),
-    (all, prefix, code) => prefix + '<code>' + code + '</code>')
   text = text.replace(/\*\*([^*]+)\*\*/g, (all, inner) => '<strong>' + inner + '</strong>')
   text = text.replace(/\*([^*]+)\*/g, (all, inner) => '<em>' + inner + '</em>')
   text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (all, label, href) =>
-    /^https?:\/\//i.test(href) ? '<a href="' + escapeHtml(href) + '" rel="noopener">' + label + '</a>' : all)
-  return text.replace(new RegExp(NUL + 'M([0-9]+)' + NUL, 'g'), (all, at) => math[Number(at)])
+    /^https?:\/\//i.test(href) ? '<a href="' + href + '" rel="noopener noreferrer">' + label + '</a>' : all)
+  return text.replace(new RegExp(NUL + 'M([0-9]+)' + NUL, 'g'), (all, at) => tokens[Number(at)])
 }
 
 /** Minimal block renderer: h1-h3, p, ordered/unordered lists, quotes, fenced code. */
@@ -286,11 +300,12 @@ function renderProse(lines) {
     const fence = new RegExp('^(' + BACKTICK + '{3,}|~{3,})\\s*([\\w+-]*)\\s*$').exec(trimmed)
     if (fence !== null) {
       flushParagraph(); flushList(); flushQuote()
-      const marker = fence[1].charAt(0)
+      const fenceChar = fence[1].charAt(0)
+      const closeRe = new RegExp('^\\s*' + (fenceChar === BACKTICK ? BACKTICK : '~') + '{' + fence[1].length + ',}\\s*$')
       const lang = fence[2] === '' ? '' : ' class="language-' + fence[2].replace(/[^\w+-]/g, '') + '"'
       const code = []
       i += 1
-      while (i < lines.length && !lines[i].trim().startsWith(marker)) {
+      while (i < lines.length && !closeRe.test(lines[i])) {
         code.push(lines[i])
         i += 1
       }
@@ -306,7 +321,7 @@ function renderProse(lines) {
       out.push('<hr>')
       continue
     }
-    const heading = /^(#{1,3})\s+(.*)$/.exec(trimmed)
+    const heading = /^(#{1,6})\s+(.*)$/.exec(trimmed)
     if (heading !== null) {
       flushParagraph(); flushList(); flushQuote()
       const level = heading[1].length
@@ -368,49 +383,23 @@ function runProgram(document) {
 
 const VOID = new Set(['input', 'img', 'br', 'hr', 'textarea'])
 
-/** Typeset dollar-delimited math inside DIL text that also carries prose. */
-function typesetDollarText(text) {
-  const parts = []
-  let last = 0
-  const pattern = /\$\$([\s\S]+?)\$\$|\$([^$\n]+)\$/g
-  let match = pattern.exec(text)
-  while (match !== null) {
-    const src = match[1] === undefined ? match[2] : match[1]
-    if (looksLikeMath(src)) {
-      parts.push(escapeHtml(text.slice(last, match.index)))
-      parts.push(katexHtml(src, match[1] !== undefined))
-      last = match.index + match[0].length
-    }
-    match = pattern.exec(text)
-  }
-  if (parts.length === 0) return null
-  parts.push(escapeHtml(text.slice(last)))
-  return parts.join('')
-}
-
 function typeset(node) {
   if (!React.isValidElement(node)) return node
   if (VOID.has(node.type)) {
     const { children: dropped, ...rest } = node.props
-    return React.createElement(node.type, { ...rest, key: node.key })
+    return React.createElement(node.type, { ...rest, ...(node.key != null ? { key: node.key } : {}) })
   }
   const kids = React.Children.toArray(node.props.children)
   if (node.type === 'span' && kids.length === 1 && typeof kids[0] === 'string') {
     const raw = kids[0]
     const cls = typeof node.props.className === 'string' ? node.props.className : ''
-    const isMathNode = cls.includes('dil-math') || cls.includes('dil-inline-math')
-    if (isMathNode || /\\[a-zA-Z(\[]/.test(raw)) {
-      const display = cls.includes('dil-math') || (node.props.style !== undefined && node.props.style.display === 'block')
+    const isInlineMath = /\bdil-inline-math\b/.test(cls)
+    const isBlockMath = !isInlineMath && /\bdil-math\b/.test(cls)
+    if (isInlineMath || isBlockMath) {
       return React.createElement('span', {
-        className: display ? 'katex-host is-block' : 'katex-host',
-        dangerouslySetInnerHTML: { __html: katexHtml(raw, display) },
-      })
-    }
-    const mixed = typesetDollarText(raw)
-    if (mixed !== null) {
-      return React.createElement('span', {
-        className: 'katex-host',
-        dangerouslySetInnerHTML: { __html: mixed },
+        ...(node.key != null ? { key: node.key } : {}),
+        className: isBlockMath ? 'katex-host is-block' : 'katex-host',
+        dangerouslySetInnerHTML: { __html: katexHtml(raw, isBlockMath) },
       })
     }
   }
@@ -433,7 +422,7 @@ const body = segments.map((segment) => {
   if (INTERACTIVE) {
     interactivePrograms.push({ code: compiled.code, constants: compiled.constants })
   }
-  return '<div class="dil-el dil-fence" data-fence-index="' + fenceIndex + '">\n' + renderToStaticMarkup(React.createElement(React.Fragment, null, painted.map(typeset))) + '\n</div>'
+  return '<div class="dil-el dil-fence" data-fence-index="' + fenceIndex + '">\n' + renderToStaticMarkup(React.createElement(React.Fragment, null, ...painted.map(typeset))) + '\n</div>'
 }).join('\n')
 if (stats.fences === 0) throw new Error('no ' + TICKS + 'dil fence found in ' + source)
 
@@ -548,11 +537,12 @@ async function capture(url, file) {
             if (canvas === null) continue
             const available = board.clientWidth
             const needed = canvas.scrollWidth
-            if (needed > available && needed > 0) {
+            if (needed > available && available > 0) {
               const scale = available / needed
               canvas.style.transform = 'scale(' + scale + ')'
               canvas.style.transformOrigin = 'top left'
               board.style.height = Math.ceil(canvas.scrollHeight * scale) + 'px'
+              board.style.overflow = 'hidden'
             }
           }
         })()`,

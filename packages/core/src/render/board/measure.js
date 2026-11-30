@@ -102,8 +102,10 @@ export function childHeight(child, width) {
   const type = child.type
   const props = child.props === undefined ? {} : child.props
   switch (type) {
-    case '#text':
-      return ROW.line
+    case '#text': {
+      const s = String(child.text || '').trim()
+      return s === '' ? 0 : wrappedLines(s, width) * ROW.line
+    }
     case 'title':
       return ROW.title
     case 'text':
@@ -159,22 +161,38 @@ export function childHeight(child, width) {
     case 'timeline':
       return Math.max(1, Math.max(arrayOf(props.items).length, arrayOf(child.children).length)) * 2 * ROW.line
     case 'steps':
-      return Math.max(1, arrayOf(props.items).length) * ROW.line + ROW.gap
+      return Math.max(1, arrayOf(props.steps).length) * ROW.line + ROW.gap
     case 'codeblock': {
       const lines = String(props.code === undefined ? textChildren(child) : props.code).split('\n').length
       return lines * 18 + 24
     }
     case 'json':
       return 5 * 18 + 24
+    case 'row':
+    case 'columns': {
+      const kids = arrayOf(child.children).filter((c) => c !== null && c !== undefined)
+      if (kids.length === 0) return ROW.line
+      const colW = Math.max(80, Math.floor(width / kids.length))
+      return Math.max(...kids.map((c) => childHeight(c, colW)))
+    }
+    case 'grid': {
+      const kids = arrayOf(child.children).filter((c) => c !== null && c !== undefined)
+      if (kids.length === 0) return ROW.line
+      const cols = Math.max(1, Number(props.columns) || 2)
+      const colW = Math.max(80, Math.floor(width / cols))
+      let total = 0
+      for (let i = 0; i < kids.length; i += cols) {
+        const rowMax = Math.max(...kids.slice(i, i + cols).map((c) => childHeight(c, colW)))
+        total += rowMax + (i > 0 ? ROW.gap : 0)
+      }
+      return total
+    }
     case 'form':
     case 'actions':
     case 'box':
     case 'column':
-    case 'row':
-    case 'grid':
     case 'card':
     case 'scroll':
-    case 'columns':
     case 'tabs':
     case 'tab':
     case 'reveal':

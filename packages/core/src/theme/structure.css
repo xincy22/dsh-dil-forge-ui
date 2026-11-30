@@ -96,8 +96,9 @@
 
   /* Text on a saturated fill, and the pressed shade of each status colour. */
   --dil-on-status: #ffffff;
-  --dil-brand-pressed: color-mix(in srgb, var(--dil-badge-brand) 88%, var(--dil-text-primary));
-  --dil-danger-pressed: color-mix(in srgb, var(--dil-badge-danger) 88%, var(--dil-text-primary));
+  --dil-brand-pressed: color-mix(in srgb, var(--dil-badge-brand) 86%, #000000);
+  --dil-danger-pressed: color-mix(in srgb, var(--dil-badge-danger) 86%, #000000);
+  --dil-success-pressed: color-mix(in srgb, var(--dil-accent-success) 86%, #000000);
 
   /* Spacing: one 4px grid, tight < inner < group < section. */
   --dil-space-tight: 4px;
@@ -157,6 +158,7 @@
   --dil-text-primary: var(--dsw-alias-label-primary, var(--dil-ink-base));
   --dil-text-secondary: var(--dsw-alias-label-secondary, var(--dil-muted-base));
   --dil-text-faint: var(--dsw-alias-label-tertiary, var(--dil-faint-base));
+  --dil-text-on-ink: var(--dil-on-ink-base);
   --dil-text-on-status: var(--dil-on-status);
 
   --dil-elevation-card: 0 0 0 1px var(--dil-shadow-ring), 0 8px 24px -6px var(--dil-shadow-color);
@@ -175,7 +177,7 @@
   --dil-tile-bg: var(--dil-surface-raised);
   --dil-tile-radius: var(--dil-radius-md);
   --dil-tile-shadow: var(--dil-elevation-raised);
-  --dil-track: var(--dil-surface-sunken);
+  --dil-track: color-mix(in srgb, var(--dil-ink) 14%, transparent);
   --dil-track-fill: var(--dil-accent-success);
   --dil-thumb-border: var(--dil-surface-default);
   --dil-thumb: var(--dil-accent-success);
@@ -192,11 +194,11 @@
   --dil-canvas: var(--dil-surface-default);
   --dil-ink: var(--dil-text-primary);
   --dil-ink-hover: var(--dil-text-secondary);
-  --dil-on-ink: var(--dil-text-on-status);
+  --dil-on-ink: var(--dil-text-on-ink, var(--dil-on-ink-base));
   --dil-muted: var(--dil-text-secondary);
   --dil-faint: var(--dil-text-faint);
-  --dil-hover: var(--dil-surface-sunken);
-  --dil-pressed: var(--dil-surface-overlay);
+  --dil-hover: var(--dil-hover-base);
+  --dil-pressed: var(--dil-pressed-base);
   --dil-surface: var(--dil-surface-default);
   --dil-surface-strong: var(--dil-surface-sunken);
   --dil-surface-layer-2: var(--dil-surface-sunken);
@@ -283,7 +285,8 @@ body[data-dil-scheme="dark"] .dil-el {
   --dil-text-primary: var(--dil-ink-base);
   --dil-text-secondary: var(--dil-muted-base);
   --dil-text-faint: var(--dil-faint-base);
-  --dil-text-on-status: var(--dil-on-status);
+  --dil-text-on-ink: var(--dil-on-ink-base);
+  --dil-text-on-status: var(--dil-on-ink-base);
   --dil-elevation-card: 0 0 0 1px var(--dil-shadow-ring), 0 8px 24px -6px var(--dil-shadow-color);
   --dil-elevation-sunken: none;
   --dil-elevation-raised: 0 0 0 1px var(--dil-border-subtle);
@@ -620,9 +623,9 @@ hr.dil-divider {
 .dil-italic { font-style: italic; }
 
 .dil-code {
-  padding: 1px var(--dil-space-tight);
-  border-radius: var(--dil-tile-radius);
-  background: var(--dil-surface);
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--dil-ink) 6%, transparent);
   font-family: var(--dil-mono);
   font-size: 0.9em;
   color: var(--dil-ink);
@@ -835,8 +838,9 @@ hr.dil-divider {
 }
 
 /* A nested card drops the outer shadow and steps down to a quiet inset surface
- * so accidental card-inside-card composition never creates double shadows. */
-.dil-card .dil-card {
+ * so accidental card-inside-card composition never creates double shadows.
+ * Wrapped in :where() so explicit utility classes (padding, radius, flat) win. */
+:where(.dil-card .dil-card) {
   border: 1px solid var(--dil-border-subtle);
   background: var(--dil-surface-sunken);
   background-image: none;
@@ -853,9 +857,8 @@ hr.dil-divider {
 
 /* A fence's own card is the block's frame: it carries the edge and the depth
  * the surrounding page used to draw for it, so a block reads as one panel, not
- * as a card inside a card. Scoped to the fence's direct child on purpose; every
- * card further in keeps the rules above. */
-.dil-fence > .dil-el.dil-card {
+ * as a card inside a card. Wrapped in :where() so explicit utility classes win. */
+:where(.dil-fence > .dil-el.dil-card) {
   padding: 18px 20px;
   border-radius: var(--dil-radius-xl);
   background: var(--dil-surface-default);
@@ -879,7 +882,7 @@ hr.dil-divider {
 }
 
 .dil-card-edge {
-  overflow: hidden;
+  padding-left: calc(var(--dil-space-group-lg) + 6px);
 }
 
 .dil-card-edge > .dil-card-title,
@@ -888,7 +891,7 @@ hr.dil-divider {
 }
 
 /* A toned card paints a 3px rule down its leading edge. The rule is drawn as a
- * pseudo element so a rounded radius clips it correctly. */
+ * pseudo element inset from the rounded corners so popovers are never clipped. */
 .dil-card-edge::before {
   content: "";
   position: absolute;
@@ -900,11 +903,6 @@ hr.dil-divider {
   background: var(--dil-edge-color, var(--dil-ink));
 }
 
-.dil-card-edge > .dil-card-title,
-.dil-card-edge > .dil-card-body {
-  padding-left: var(--dil-space-group);
-}
-
 /* Callouts share the card's ring, with a tone rule and a soft tone wash. */
 .dil-callout {
   position: relative;
@@ -913,7 +911,7 @@ hr.dil-divider {
   min-width: 0;
   padding: var(--dil-space-group) var(--dil-space-group-lg) var(--dil-space-group) calc(var(--dil-space-group-lg) + 2px);
   border-radius: var(--dil-panel-radius, var(--dil-radius-lg));
-  background: var(--dil-surface);
+  background: var(--dil-callout-wash, var(--dil-surface));
   box-shadow: var(--dil-ring);
   color: var(--dil-ink);
   font-size: var(--dil-size-md);
@@ -988,14 +986,15 @@ hr.dil-divider {
 .dil-fill-error { background: var(--dil-accent-danger); }
 .dil-fill-info { background: var(--dil-accent-info); }
 
-/* Tone rules: the 3px leading edge of a callout or a toned card. */
-.dil-edge-neutral { --dil-edge-color: var(--dil-ink); }
-.dil-edge-muted { --dil-edge-color: var(--dil-faint); }
-.dil-edge-brand { --dil-edge-color: var(--dil-accent-brand); }
-.dil-edge-success { --dil-edge-color: var(--dil-accent-success); }
-.dil-edge-warn { --dil-edge-color: var(--dil-accent-warning); }
-.dil-edge-error { --dil-edge-color: var(--dil-accent-danger); }
-.dil-edge-info { --dil-edge-color: var(--dil-accent-info); }
+/* Tone rules: the 3px leading edge of a callout or a toned card, plus a
+ * high-contrast text ink (--dil-edge-ink) for toned headers and labels. */
+.dil-edge-neutral { --dil-edge-color: var(--dil-ink); --dil-edge-ink: var(--dil-ink); }
+.dil-edge-muted { --dil-edge-color: var(--dil-faint); --dil-edge-ink: var(--dil-muted); }
+.dil-edge-brand { --dil-edge-color: var(--dil-accent-brand); --dil-edge-ink: var(--dil-badge-brand); }
+.dil-edge-success { --dil-edge-color: var(--dil-accent-success); --dil-edge-ink: var(--dil-badge-success); }
+.dil-edge-warn { --dil-edge-color: var(--dil-accent-warning); --dil-edge-ink: var(--dil-badge-warning); }
+.dil-edge-error { --dil-edge-color: var(--dil-accent-danger); --dil-edge-ink: var(--dil-badge-danger); }
+.dil-edge-info { --dil-edge-color: var(--dil-accent-info); --dil-edge-ink: var(--dil-badge-info); }
 
 /* Area fills under a sparkline: the same tone at a wash, so a line still reads
  * as the foreground and the fill never competes with it. */
@@ -1049,6 +1048,16 @@ hr.dil-divider {
 .dil-my-6 { margin-block: 32px; }
 .dil-my-7 { margin-block: 48px; }
 .dil-my-8 { margin-block: 64px; }
+
+.dil-margin-0 { margin: 0; }
+.dil-margin-1 { margin: 4px; }
+.dil-margin-2 { margin: 8px; }
+.dil-margin-3 { margin: 12px; }
+.dil-margin-4 { margin: 16px; }
+.dil-margin-5 { margin: 24px; }
+.dil-margin-6 { margin: 32px; }
+.dil-margin-7 { margin: 48px; }
+.dil-margin-8 { margin: 64px; }
 
 /* Fine spacing tokens: opt-in classes beside the unchanged 4px ladder. */
 .dil-pad-px1 { padding: var(--dil-space-px1); }
@@ -1164,7 +1173,8 @@ hr.dil-divider {
   min-height: 22px;
   padding: 2px var(--dil-space-inner);
   border-radius: var(--dil-radius-full);
-  background: var(--dil-surface-sunken);
+  background: color-mix(in srgb, var(--dil-ink) 6%, transparent);
+  box-shadow: inset 0 0 0 1px var(--dil-border-subtle);
   color: var(--dil-ink);
   font-size: var(--dil-size-sm);
   line-height: 1.45;
@@ -1182,17 +1192,18 @@ hr.dil-divider {
   background: currentColor;
 }
 
-.dil-badge-tone-neutral { background: var(--dil-surface-sunken); color: var(--dil-ink); }
-.dil-badge-tone-muted { background: var(--dil-surface-sunken); color: var(--dil-muted); }
-.dil-badge-tone-brand { background: var(--dil-badge-brand-wash); color: var(--dil-badge-brand); }
-.dil-badge-tone-success { background: var(--dil-badge-success-wash); color: var(--dil-badge-success); }
-.dil-badge-tone-warn { background: var(--dil-badge-warning-wash); color: var(--dil-badge-warning); }
-.dil-badge-tone-error { background: var(--dil-badge-danger-wash); color: var(--dil-badge-danger); }
-.dil-badge-tone-info { background: var(--dil-badge-info-wash); color: var(--dil-badge-info); }
+.dil-badge-tone-neutral { background: color-mix(in srgb, var(--dil-ink) 6%, transparent); color: var(--dil-ink); }
+.dil-badge-tone-muted { background: color-mix(in srgb, var(--dil-ink) 5%, transparent); color: var(--dil-muted); }
+.dil-badge-tone-brand { background: var(--dil-badge-brand-wash); box-shadow: none; color: var(--dil-badge-brand); }
+.dil-badge-tone-success { background: var(--dil-badge-success-wash); box-shadow: none; color: var(--dil-badge-success); }
+.dil-badge-tone-warn { background: var(--dil-badge-warning-wash); box-shadow: none; color: var(--dil-badge-warning); }
+.dil-badge-tone-error { background: var(--dil-badge-danger-wash); box-shadow: none; color: var(--dil-badge-danger); }
+.dil-badge-tone-info { background: var(--dil-badge-info-wash); box-shadow: none; color: var(--dil-badge-info); }
 
 /* Solid: the ink fill, so the pill reads as a status stamp, not as a colour chip. */
 .dil-badge-solid {
   background: var(--dil-ink);
+  box-shadow: none;
   color: var(--dil-on-ink);
   font-weight: var(--dil-weight-semibold);
 }
@@ -1223,7 +1234,7 @@ hr.dil-divider {
   max-width: 100%;
   padding: 2px var(--dil-space-inner);
   border-radius: var(--dil-radius-full);
-  background: var(--dil-surface-sunken);
+  background: color-mix(in srgb, var(--dil-ink) 6%, transparent);
   box-shadow: inset 0 0 0 1px var(--dil-border-subtle);
   color: var(--dil-muted);
   font-size: var(--dil-size-sm);
@@ -1300,8 +1311,9 @@ hr.dil-divider {
   box-shadow: var(--dil-tile-shadow, var(--dil-ring));
 }
 
-/* When a card already provides the tile frame, drop the inner duplicate box. */
-.dil-card > .dil-stat {
+/* When a card already provides the tile frame, drop the inner duplicate box
+ * unless the author explicitly asked for variant="card" (.dil-stat-card). */
+.dil-card > .dil-stat:not(.dil-stat-card) {
   padding: 0;
   border-radius: 0;
   background: transparent;
@@ -1557,7 +1569,8 @@ hr.dil-divider {
   height: 8px;
   overflow: hidden;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-surface-sunken);
+  background: var(--dil-track);
+  box-shadow: inset 0 0 0 1px var(--dil-border-subtle);
 }
 
 .dil-progress-sm > .dil-progress-track { height: 5px; }
@@ -1598,7 +1611,11 @@ hr.dil-divider {
   overflow: hidden;
 }
 
-.dil-progress-segment.dil-fill-neutral,
+.dil-progress-segment.dil-fill-neutral {
+  background: color-mix(in srgb, var(--dil-ink) 70%, var(--dil-surface-default));
+  color: var(--dil-on-ink);
+}
+
 .dil-progress-legend-swatch.dil-fill-neutral {
   background: color-mix(in srgb, var(--dil-ink) 70%, var(--dil-surface-default));
 }
@@ -1692,7 +1709,7 @@ hr.dil-divider {
 .dil-table-compact th,
 .dil-table-compact td { padding: var(--dil-space-tight) var(--dil-space-inner); }
 
-.dil-table-striped tr:nth-child(even) td { background: color-mix(in srgb, var(--dil-surface-sunken) 55%, transparent); }
+.dil-table-striped tr:nth-child(even) td { background: color-mix(in srgb, var(--dil-ink) 3.5%, transparent); }
 
 .dil-table-caption {
   color: var(--dil-muted);
@@ -1862,8 +1879,32 @@ hr.dil-divider {
 
 .dil-sparkline {
   display: block;
-  flex: none;
+  width: 100%;
+  min-width: 72px;
   max-width: 100%;
+}
+
+.dil-sparkline-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 72px;
+  max-width: 100%;
+}
+
+.dil-sparkline-wrap > .dil-sparkline {
+  width: 100%;
+  height: 100%;
+}
+
+.dil-sparkline-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px var(--dil-surface-default);
+  pointer-events: none;
 }
 
 /* ---------------------------------------------------------------- media */
@@ -1875,7 +1916,8 @@ hr.dil-divider {
   flex: none;
   overflow: hidden;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-surface-strong);
+  background: var(--dil-track);
+  box-shadow: inset 0 0 0 1px var(--dil-border-subtle);
   color: var(--dil-muted);
   font-size: var(--dil-size-sm);
   font-weight: var(--dil-weight-semibold);
@@ -1901,9 +1943,12 @@ hr.dil-divider {
 .dil-image > img {
   display: block;
   max-width: 100%;
-  border-radius: var(--dil-tile-radius);
   background: var(--dil-surface);
   box-shadow: var(--dil-elevation-raised, none);
+}
+
+:where(.dil-image > img) {
+  border-radius: var(--dil-tile-radius);
 }
 
 .dil-image-caption {
@@ -2197,10 +2242,10 @@ hr.dil-divider {
   border-radius: 50%;
   background: var(--dil-thumb);
   box-shadow: var(--dil-thumb-shadow);
+  transition: transform 120ms ease;
 }
 
-.dil-range:hover::-webkit-slider-thumb { background: var(--dil-thumb); }
-.dil-range:hover::-moz-range-thumb { background: var(--dil-thumb); }
+.dil-range:hover::-moz-range-thumb { transform: scale(1.08); }
 
 .dil-range:focus-visible {
   outline: 2px solid var(--dil-focus);
@@ -2237,17 +2282,21 @@ hr.dil-divider {
   padding: 0;
   border: 0;
   border-radius: var(--dil-radius-full);
-  background: var(--dil-surface-strong);
+  background: var(--dil-track);
+  box-shadow: inset 0 0 0 1px var(--dil-border-subtle);
   cursor: pointer;
   transition: background 160ms ease-out;
 }
 
-.dil-switch-track:not(:disabled):hover { background: var(--dil-pressed); }
+.dil-switch-track:not(:disabled):hover { background: color-mix(in srgb, var(--dil-ink) 20%, transparent); }
 
-.dil-switch-track[aria-checked="true"] { background: var(--dil-accent-success); }
+.dil-switch-track[aria-checked="true"] {
+  background: var(--dil-accent-success);
+  box-shadow: none;
+}
 
 .dil-switch-track[aria-checked="true"]:not(:disabled):hover {
-  background: var(--dil-brand-pressed);
+  background: var(--dil-success-pressed);
 }
 
 .dil-switch-track:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -2258,7 +2307,7 @@ hr.dil-divider {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--dil-canvas);
+  background: #ffffff;
   box-shadow: var(--dil-knob-shadow, 0 1px 2px rgb(31 36 48 / 18%));
   transition: left 160ms ease-out;
 }
@@ -2486,9 +2535,9 @@ hr.dil-divider {
   border-radius: var(--dil-tile-radius);
 }
 
-.dil-rating-on { color: var(--dil-badge-warning); }
+.dil-rating > button.dil-rating-on { color: var(--dil-badge-warning); }
 
-.dil-rating-on:hover { color: var(--dil-badge-warning); }
+.dil-rating > button.dil-rating-on:hover { color: var(--dil-badge-warning); }
 
 /* Buttons: pill controls, 32px tall, with explicit hover / active / focus. */
 .dil-button {
@@ -2554,6 +2603,7 @@ hr.dil-divider {
 }
 
 .dil-button-danger:not(:disabled):hover { background: var(--dil-danger-pressed); }
+.dil-button-danger:not(:disabled):active { background: var(--dil-danger-pressed); color: var(--dil-text-on-status); }
 
 .dil-button-ghost {
   padding-inline: var(--dil-space-inner);
@@ -2800,7 +2850,8 @@ hr.dil-divider {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--dil-surface-strong);
+  background: var(--dil-track);
+  box-shadow: inset 0 0 0 1px var(--dil-border-subtle);
   color: var(--dil-muted);
   font-size: var(--dil-size-xs);
   font-weight: var(--dil-weight-semibold);
@@ -2903,8 +2954,8 @@ hr.dil-divider {
 @container (max-width: 480px) {
   .dil-columns { flex-direction: column; }
   .dil-columns-col { flex: none !important; width: 100%; }
-  .dil-row { flex-wrap: wrap; row-gap: var(--dil-space-inner); }
-  .dil-gallery-3, .dil-gallery-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :where(.dil-row) { flex-wrap: wrap; row-gap: var(--dil-space-inner); }
+  .dil-gallery-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @container (max-width: 320px) {
@@ -3017,6 +3068,7 @@ hr.dil-divider {
 /* A node is a small card in its own right: same ring, same radius ladder, same
  * surface role as the card it sits on. */
 .dil-node {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -3054,6 +3106,7 @@ hr.dil-divider {
 }
 
 .dil-node-body {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--dil-space-tight);
@@ -3074,16 +3127,12 @@ hr.dil-divider {
 
 /* A node's content is measured by the renderer, not by the browser, so the
  * estimate can come out short. Rather than clip what does not fit, the node
- * says so: the marker is a corner badge the renderer drops in when the content
- * runs past the box the layout reserved for it. */
-.dil-node-body {
-  position: relative;
-}
-
+ * says so: the marker is a corner badge the renderer drops in as a sibling of
+ * .dil-node-body so overflow: hidden never hides it. */
 .dil-node-overflow {
   position: absolute;
-  right: -6px;
-  bottom: -6px;
+  right: 6px;
+  bottom: 6px;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -3111,7 +3160,7 @@ hr.dil-divider {
   box-sizing: border-box;
   border: 1px solid var(--dil-border-subtle);
   border-radius: var(--dil-radius-lg);
-  background: color-mix(in srgb, var(--dil-surface-sunken) 78%, transparent);
+  background: color-mix(in srgb, var(--dil-ink) 3.5%, transparent);
   overflow: hidden;
 }
 
@@ -3172,7 +3221,7 @@ hr.dil-divider {
 }
 
 .dil-lane-toned .dil-lane-title {
-  color: var(--dil-edge-color, var(--dil-ink));
+  color: var(--dil-edge-ink, var(--dil-ink));
 }
 
 .dil-lane-icon {
@@ -3226,7 +3275,7 @@ hr.dil-divider {
   left: 50%;
   bottom: -22px;
   transform: translateX(-50%);
-  color: var(--dil-edge-color, var(--dil-warning));
+  color: var(--dil-edge-ink, var(--dil-badge-warning));
   font-size: var(--dil-size-xs);
   font-weight: var(--dil-weight-semibold);
   line-height: 1.3;
@@ -3298,7 +3347,7 @@ hr.dil-divider {
 }
 
 .dil-seq-actor-toned .dil-seq-actor-title {
-  color: var(--dil-edge-color, var(--dil-ink));
+  color: var(--dil-edge-ink, var(--dil-ink));
 }
 
 .dil-seq-actor-sub {
@@ -3549,9 +3598,9 @@ body[data-dil-scheme="dark"] .dil-el {
   gap: 4px;
   min-width: 132px;
   padding: 9px 12px;
-  border: 1px solid var(--dil-border-subtle);
+  border: 0;
   border-radius: var(--dil-radius-md);
-  background: var(--dil-surface-sunken);
+  background: var(--dil-surface-overlay);
   box-shadow: var(--dil-elevation-overlay);
   color: var(--dil-ink);
   font-size: var(--dil-size-sm);
@@ -3639,13 +3688,13 @@ body[data-dil-scheme="dark"] .dil-el {
   border-radius: 50%;
   background: var(--dil-surface-overlay);
   color: var(--dil-ink);
-  box-shadow: 0 2px 8px rgb(15 23 42 / 14%);
+  box-shadow: var(--dil-elevation-overlay);
   cursor: pointer;
   opacity: 1;
   transition: opacity 150ms ease-out, background-color 150ms ease-out, transform 150ms ease-out;
 }
 .dil-carousel-nav:hover {
-  background: var(--dil-surface-sunken);
+  background: var(--dil-hover);
   transform: translateY(-50%) scale(1.04);
 }
 .dil-carousel-nav:focus-visible {
@@ -3723,7 +3772,7 @@ body[data-dil-scheme="dark"] .dil-el {
   cursor: pointer;
   transition: background 150ms ease-out, opacity 150ms ease-out;
 }
-.dil-codeblock-copy:hover { background: var(--dil-surface-overlay); }
+.dil-codeblock-copy:hover { background: var(--dil-hover); }
 
 /* Popover: native disclosure for focus/close, CSS for placement. */
 .dil-popover {
@@ -3773,7 +3822,7 @@ body[data-dil-scheme="dark"] .dil-el {
   max-width: 300px;
   padding: var(--dil-space-group);
   border-radius: var(--dil-radius-md);
-  background: var(--dil-surface-raised);
+  background: var(--dil-surface-overlay);
   box-shadow: var(--dil-elevation-overlay);
   color: var(--dil-text-primary);
   font-size: var(--dil-size-xs);
@@ -3785,4 +3834,8 @@ body[data-dil-scheme="dark"] .dil-el {
 }
 .dil-popover-title { font-weight: var(--dil-weight-semibold); }
 .dil-popover-body { color: var(--dil-text-secondary); }
-.dil-popover-link { color: var(--dil-link); }
+.dil-popover-link {
+  color: var(--dil-badge-brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

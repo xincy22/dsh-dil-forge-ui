@@ -187,6 +187,9 @@ export function createRepairLog(options = {}) {
   const sent = new Set()
 
   return {
+    /** Maximum repair attempts allowed per fence block. */
+    maxAttempts,
+
     /** Whether this exact (content, codes) combination has already been sent. */
     seen(key) { return sent.has(key) },
 
@@ -297,8 +300,9 @@ export function planRepair(input) {
     }
     const log = input === undefined ? undefined : input.log
     if (log !== undefined && log !== null) {
+      const limit = Number.isInteger(log.maxAttempts) ? log.maxAttempts : MAX_ATTEMPTS
       if (log.seen(entry.key)) { skipped.push({ ...entry, reason: 'duplicate' }); continue }
-      if (typeof log.used === 'function' && log.used(entry.index) >= MAX_ATTEMPTS) {
+      if (typeof log.used === 'function' && log.used(entry.index) >= limit) {
         skipped.push({ ...entry, reason: 'exhausted' })
         continue
       }

@@ -52,11 +52,12 @@ function hasVisibleChildren(node) {
   })
 }
 
-/** Shared arrowhead marker definitions for the board's edge SVG. */
-function arrowDefs(ctx) {
-  return svgEl(ctx, 'defs', {}, [
+/** Shared arrowhead marker definitions scoped per board instance. */
+function arrowDefs(ctx, markers) {
+  return svgEl(ctx, 'defs', { key: 'board-defs' }, [
     svgEl(ctx, 'marker', {
-      id: 'arrowHead',
+      key: 'm-head',
+      id: markers.head,
       viewBox: '0 0 10 10',
       refX: 9,
       refY: 5,
@@ -64,9 +65,10 @@ function arrowDefs(ctx) {
       markerHeight: 6,
       orient: 'auto-start-reverse',
       markerUnits: 'strokeWidth',
-    }, [svgEl(ctx, 'path', { d: 'M 0 0 L 10 5 L 0 10 z', fill: 'context-stroke' }, [])]),
+    }, [svgEl(ctx, 'path', { key: 'p-head', d: 'M 0 0 L 10 5 L 0 10 z', fill: 'context-stroke' }, [])]),
     svgEl(ctx, 'marker', {
-      id: 'arrowTail',
+      key: 'm-tail',
+      id: markers.tail,
       viewBox: '0 0 10 10',
       refX: 1,
       refY: 5,
@@ -74,7 +76,7 @@ function arrowDefs(ctx) {
       markerHeight: 6,
       orient: 'auto-start-reverse',
       markerUnits: 'strokeWidth',
-    }, [svgEl(ctx, 'path', { d: 'M 10 0 L 0 5 L 10 10 z', fill: 'context-stroke' }, [])]),
+    }, [svgEl(ctx, 'path', { key: 'p-tail', d: 'M 10 0 L 0 5 L 10 10 z', fill: 'context-stroke' }, [])]),
   ])
 }
 
@@ -187,10 +189,13 @@ export function board(node, props, ctx) {
       edgeNodes.push(child)
     } else if (child.type === 'svg') {
       backdrops.push(child)
-    } else {
+    } else if (!(child.type === '#text' && String(child.text || '').trim() === '')) {
       loose.push(child)
     }
   }
+
+  const boardSuffix = node && node.id !== undefined ? '-' + String(node.id) : ''
+  const markers = { head: 'arrowHead' + boardSuffix, tail: 'arrowTail' + boardSuffix }
 
   const gapStep = props.gap === undefined ? 8 : nz(SPACE[props.gap])
   const direction = props.direction === undefined ? 'right' : String(props.direction)
@@ -263,7 +268,7 @@ export function board(node, props, ctx) {
     const messages = laid.messages || []
 
     const svgChildren = [
-      arrowDefs(ctx),
+      arrowDefs(ctx, markers),
       ...lifelines.map((line) => svgEl(ctx, 'line', {
         key: 'seq-life-' + line.id,
         x1: line.x + padOffset,
@@ -274,7 +279,7 @@ export function board(node, props, ctx) {
       }, [])),
       ...messages.map((msg) => {
         const shiftedPath = padOffset === 0 ? msg.path : shiftSvgPath(msg.path, padOffset, padOffset)
-        return edgePath(ctx, msg.link, { path: shiftedPath }, msg.index)
+        return edgePath(ctx, msg.link, { path: shiftedPath }, msg.index, markers)
       }),
     ]
 
@@ -321,7 +326,7 @@ export function board(node, props, ctx) {
       if (rawAt === undefined) return null
       const at = shiftBox(rawAt)
       return el(ctx, 'div', {
-        key: 'board-node-' + box.id,
+        key: 'board-node-' + index + '-' + box.id,
         className: cx('dil-el', 'dil-board-node', panels[index].props.tone === undefined ? undefined : toneClass(panels[index].props.tone)),
       }, [
         el(ctx, 'div', {
@@ -332,7 +337,7 @@ export function board(node, props, ctx) {
     })
 
     return wrapBoard(ctx, props, width, height, [
-      svgEl(ctx, 'svg', { className: 'dil-board-edges', viewBox: '0 0 ' + width + ' ' + height, width, height, 'aria-hidden': 'true' }, svgChildren),
+      svgEl(ctx, 'svg', { key: 'board-edges-svg', className: 'dil-board-edges', viewBox: '0 0 ' + width + ' ' + height, width, height, 'aria-hidden': 'true' }, svgChildren),
       ...activationEls,
       ...actorEls,
       ...notePanels,
@@ -351,7 +356,7 @@ export function board(node, props, ctx) {
     if (rawAt === undefined) return null
     const at = shiftBox(rawAt)
     if (at.bar === true) {
-      return renderTimelineBar(ctx, child, { ...at, id: box.id }, box.laneTone)
+      return renderTimelineBar(ctx, child, { ...at, id: index + '-' + box.id }, box.laneTone)
     }
     const place = {
       position: 'absolute',
@@ -361,7 +366,7 @@ export function board(node, props, ctx) {
       minHeight: at.height + 'px',
     }
     return el(ctx, 'div', {
-      key: 'board-node-' + box.id,
+      key: 'board-node-' + index + '-' + box.id,
       className: cx('dil-el', 'dil-board-node', child.props.tone === undefined ? undefined : toneClass(child.props.tone)),
     }, [
       el(ctx, 'div', { className: cx('dil-el', 'dil-board-node-inner'), style: place }, asList(lookup()(child, ctx))),
@@ -381,7 +386,7 @@ export function board(node, props, ctx) {
       fromPort: link.props.fromPort,
       toPort: link.props.toPort,
     })
-    drawn.push(edgePath(ctx, link, route, i))
+    drawn.push(edgePath(ctx, link, route, i, markers))
     const chip = edgeLabel(ctx, link, route.mid, i, false)
     if (chip !== null) labelChips.push(chip)
   }
@@ -434,13 +439,14 @@ export function board(node, props, ctx) {
       style: { left: (tick.x + padOffset) + 'px', top: (padOffset + 4) + 'px' },
     }, tick.label))),
     !hasEdgesSvg ? null : svgEl(ctx, 'svg', {
+      key: 'board-edges-svg',
       className: 'dil-board-edges',
       viewBox: '0 0 ' + width + ' ' + height,
       width,
       height,
       'aria-hidden': 'true',
     }, [
-      arrowDefs(ctx),
+      arrowDefs(ctx, markers),
       ...gridlines,
       ...drawn,
     ]),
@@ -472,9 +478,12 @@ function shiftSvgPath(d, dx, dy) {
 }
 
 function wrapBoard(ctx, props, width, height, canvasChildren) {
+  const explicitNum = props.height !== undefined && Number.isFinite(Number(props.height)) && Number(props.height) > 0
+    ? Number(props.height) : undefined
   return el(ctx, 'div', {
     className: cx('dil-el', 'dil-board', props.bordered === true ? 'dil-board-grid' : undefined, surfaceClass(props.background, 'none')),
-    style: props.height === undefined ? undefined : { height: Number(props.height) + 'px' },
+    'data-dil-height': explicitNum === undefined ? undefined : String(explicitNum),
+    style: explicitNum === undefined ? undefined : { height: explicitNum },
   }, [
     el(ctx, 'div', {
       className: cx('dil-el', 'dil-board-canvas'),
@@ -499,13 +508,11 @@ export function pane(node, props, ctx) {
     className: cx('dil-el', 'dil-node', props.tone === undefined ? undefined : toneClass(props.tone), props.accent === true ? cx('dil-node-accent', edgeClass(props.tone || 'brand')) : undefined),
   }, [
     props.title === undefined ? null : el(ctx, 'div', { className: cx('dil-el', 'dil-node-title') }, [
-      props.icon === undefined ? null : el(ctx, 'span', { className: cx('dil-el', 'dil-node-icon', 'dil-tone-' + (props.tone === undefined ? 'brand' : props.tone)) }, nodeIcon !== null ? nodeIcon : String(props.icon)),
+      props.icon === undefined ? null : el(ctx, 'span', { className: cx('dil-el', 'dil-node-icon', toneClass(props.tone === undefined ? 'brand' : props.tone)) }, nodeIcon !== null ? nodeIcon : String(props.icon)),
       el(ctx, 'span', undefined, String(props.title)),
     ]),
-    el(ctx, 'div', { className: cx('dil-el', 'dil-node-body') }, [
-      kids(node, ctx),
-      overflowed ? el(ctx, 'div', { className: cx('dil-el', 'dil-node-overflow') }, []) : null,
-    ]),
+    el(ctx, 'div', { className: cx('dil-el', 'dil-node-body') }, kids(node, ctx)),
+    overflowed ? el(ctx, 'div', { className: cx('dil-el', 'dil-node-overflow') }, []) : null,
   ])
 }
 

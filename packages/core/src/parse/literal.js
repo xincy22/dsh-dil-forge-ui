@@ -24,10 +24,13 @@ import { skipString } from '../scan.js'
  * free identifier, a call, a member access or a stray token fails to parse and
  * is treated as a runtime expression instead.
  */
+const MAX_LITERAL_DEPTH = 64
+
 class LiteralReader {
   constructor(source) {
     this.source = source
     this.i = 0
+    this.depth = 0
   }
 
   ws() {
@@ -35,6 +38,7 @@ class LiteralReader {
   }
 
   value() {
+    if (this.depth > MAX_LITERAL_DEPTH) return { ok: false }
     this.ws()
     const ch = this.source[this.i]
     if (ch === undefined) return { ok: false }
@@ -75,11 +79,10 @@ class LiteralReader {
       else if (next === 't') out += '\t'
       else if (next === 'r') out += '\r'
       else if (next === 'b') out += '\b'
-      else if (next === 'f' && quote === '"' && false) out += '\f'
       else if (next === 'u') {
         const hex = raw.slice(k + 1, k + 5)
         if (/^[0-9a-fA-F]{4}$/.test(hex)) { out += String.fromCharCode(parseInt(hex, 16)); k += 4 }
-        else out += 'u'
+        else out += '\\u'
       } else if (next === quote) out += quote
       else if (next === '\\') out += '\\'
       else out += '\\' + next
@@ -88,40 +91,46 @@ class LiteralReader {
   }
 
   array() {
+    if (this.depth >= MAX_LITERAL_DEPTH) return { ok: false }
+    this.depth += 1
     const result = []
     this.i += 1
     for (;;) {
       this.ws()
-      if (this.source[this.i] === ']') { this.i += 1; return { ok: true, value: result } }
+      if (this.source[this.i] === ']') { this.i += 1; this.depth -= 1; return { ok: true, value: result } }
       const item = this.value()
-      if (!item.ok) return { ok: false }
+      if (!item.ok) { this.depth -= 1; return { ok: false } }
       result.push(item.value)
       this.ws()
       if (this.source[this.i] === ',') { this.i += 1; continue }
-      if (this.source[this.i] === ']') { this.i += 1; return { ok: true, value: result } }
+      if (this.source[this.i] === ']') { this.i += 1; this.depth -= 1; return { ok: true, value: result } }
+      this.depth -= 1
       return { ok: false }
     }
   }
 
   object() {
+    if (this.depth >= MAX_LITERAL_DEPTH) return { ok: false }
+    this.depth += 1
     const result = {}
     this.i += 1
     for (;;) {
       this.ws()
-      if (this.source[this.i] === '}') { this.i += 1; return { ok: true, value: result } }
+      if (this.source[this.i] === '}') { this.i += 1; this.depth -= 1; return { ok: true, value: result } }
       const key = this.source[this.i] === '"' || this.source[this.i] === "'"
         ? this.string()
         : this.identifier()
-      if (!key.ok) return { ok: false }
+      if (!key.ok) { this.depth -= 1; return { ok: false } }
       this.ws()
-      if (this.source[this.i] !== ':') return { ok: false }
+      if (this.source[this.i] !== ':') { this.depth -= 1; return { ok: false } }
       this.i += 1
       const item = this.value()
-      if (!item.ok) return { ok: false }
-      result[key.value] = item.value
+      if (!item.ok) { this.depth -= 1; return { ok: false } }
+      if (key.value !== '__proto__') result[key.value] = item.value
       this.ws()
       if (this.source[this.i] === ',') { this.i += 1; continue }
-      if (this.source[this.i] === '}') { this.i += 1; return { ok: true, value: result } }
+      if (this.source[this.i] === '}') { this.i += 1; this.depth -= 1; return { ok: true, value: result } }
+      this.depth -= 1
       return { ok: false }
     }
   }

@@ -19,8 +19,9 @@
  * @module dil-plugin/repair/coordinator
  */
 import {
-  EXPIRY_MS, MAX_ATTEMPTS, createRepairLog, fenceFromResponse, latestSource, planRepair, recordPatch, recordsFor,
+  EXPIRY_MS, MAX_ATTEMPTS, buildRepairPrompt, createRepairLog, fenceFromResponse, latestSource, planRepair, recordPatch, recordsFor,
 } from './chain.js'
+import { collectFences } from './fences.js'
 
 /**
  * How many fences one session keeps a repair record for.
@@ -121,31 +122,48 @@ export function createRepairCoordinator(options = {}) {
     try { observer.record(entry) } catch { /* an observer must not break a repair */ }
   }
 
+  function peek(sessionId) {
+    return sessions.get(String(sessionId === undefined || sessionId === null ? '' : sessionId))
+  }
+
   return {
     /** The session ids this coordinator has seen. */
     sessions() { return [...sessions.keys()] },
 
     /** The records attached to every fence of one session. */
-    records(sessionId) { return stateOf(sessionId).records.map((record) => ({ ...record })) },
+    records(sessionId) {
+      const state = peek(sessionId)
+      return state === undefined ? [] : state.records.map((record) => ({ ...record }))
+    },
 
     /** The records attached to one fence, oldest first. */
-    recordsFor(sessionId, index) { return recordsFor(stateOf(sessionId).records, index) },
+    recordsFor(sessionId, index) {
+      const state = peek(sessionId)
+      return state === undefined ? [] : recordsFor(state.records, index)
+    },
 
     /**
      * The source a fence should render: its newest record, or the original.
      * This is the single rule the Host and the fence layer share.
      */
-    source(sessionId, index, original) { return latestSource(original, recordsFor(stateOf(sessionId).records, index)) },
+    source(sessionId, index, original) {
+      const state = peek(sessionId)
+      return latestSource(original, state === undefined ? [] : recordsFor(state.records, index))
+    },
 
     /** Every attempt this session has made, oldest first. */
-    attempts(sessionId) { return stateOf(sessionId).log.list() },
+    attempts(sessionId) {
+      const state = peek(sessionId)
+      return state === undefined ? [] : state.log.list()
+    },
 
     /**
      * What a reply would trigger, without sending anything.
      * @returns {{ problems: Array<object>, prompt: string|null, skipped: Array<object> }}
      */
     plan(sessionId, input) {
-      return planRepair({ ...input, log: stateOf(sessionId).log })
+      const state = peek(sessionId)
+      return planRepair({ ...input, log: state === undefined ? undefined : state.log })
     },
 
     /**
@@ -164,6 +182,14 @@ export function createRepairCoordinator(options = {}) {
       const plan = planRepair({ ...input, log: state.log })
       const results = []
       if (plan.prompt === null) return { prompt: null, results, skipped: plan.skipped }
+      const replyFences = plan.problems.length > 1 ? collectFences(input.reply).map((fence, index) => {
+        const blocks = input.report && Array.isArray(input.report.blocks) ? input.report.blocks : []
+        const found = blocks.find((entry) => entry.index === index)
+        return {
+          ...fence,
+          unknownComponents: found !== undefined && Array.isArray(found.unknownComponents) ? found.unknownComponents : [],
+        }
+      }) : null
       for (const problem of plan.problems) {
         if (request === null) {
           results.push({ index: problem.index, ok: false, attempt: 0, reason: 'no-request-handler' })
@@ -176,11 +202,18 @@ export function createRepairCoordinator(options = {}) {
           results.push({ index: problem.index, ok: false, attempt: 0, reason: 'refused' })
           continue
         }
+        const problemPrompt = replyFences === null
+          ? plan.prompt
+          : buildRepairPrompt({
+              reply: input.reply,
+              fences: replyFences,
+              problems: [{ index: problem.index, codes: problem.codes }],
+            })
         let text = null
         let failure = null
         try {
           text = await request({
-            sessionId, session, prompt: plan.prompt, reply: input.reply, problem,
+            sessionId, session, prompt: problemPrompt, reply: input.reply, problem,
           })
         } catch (error) {
           failure = error
@@ -231,7 +264,8 @@ export function createRepairCoordinator(options = {}) {
 
     /** How many deferred items are waiting, and how many have gone stale. */
     pending(sessionId) {
-      const state = stateOf(sessionId)
+      const state = peek(sessionId)
+      if (state === undefined) return { live: 0, stale: 0 }
       const live = state.queue.filter((entry) => now() - entry.at <= expiryMs)
       return { live: live.length, stale: state.queue.length - live.length }
     },

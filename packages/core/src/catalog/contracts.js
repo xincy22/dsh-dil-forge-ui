@@ -61,7 +61,7 @@ export function scaleNames(scale) {
   return Object.keys(scaleTable(scale))
 }
 
-const NUMERIC_STRING = /^[+-]?(?:\d+\.?\d*|\.\d+)$/
+const NUMERIC_STRING = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/
 
 function parseFiniteNum(value) {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null

@@ -7,7 +7,7 @@
  * @module dil-core/render/draw/misc
  */
 import { cx, gap, fillClass, badgeToneClass } from '../../theme/index.js'
-import { el, step, str } from '../dom.js'
+import { el, step, str, safeUrl } from '../dom.js'
 import { register, lookup } from '../registry.js'
 import { textOf, safeJson } from '../handlers.js'
 
@@ -35,33 +35,47 @@ const CODE_TYPES = new Set([
 
 const HASH_COMMENT_LANGS = new Set(['py', 'python', 'sh', 'bash', 'zsh', 'shell', 'yaml', 'yml', 'toml', 'rb', 'ruby', 'r', 'perl', 'makefile'])
 
-/* Comments first, then preprocessor directives (e.g. #include / #pragma),
- * then quoted strings (left alone), then bare words. The regex keeps every
- * character of the source, including newlines. */
-const CODE_TOKEN = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(#[ \t]*[A-Za-z_]\w*)|(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b([A-Za-z_$][\w$]*)\b/g
+/* Separate tokenizers for hash-comment languages (Python/Bash/YAML: `#` starts
+ * a full line comment) vs C-family/JS/CSS (`//` & `/*` comments; line-start
+ * `#include`/`#define`/`#pragma` directives only, never turning `#123456` hex
+ * colors into comments). */
+const CODE_TOKEN_HASH = /(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b([A-Za-z_$][\w$]*)\b/g
+const CODE_TOKEN_SLASH = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(^#[ \t]*(?:include|define|undef|ifdef|ifndef|if|elif|else|endif|pragma|error|warning|line)\b)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b([A-Za-z_$][\w$]*)\b/gm
 
 /** Colour the three token classes DIL owns; everything else stays plain text. */
 function highlighted(source, ctx, language) {
   const hashComment = HASH_COMMENT_LANGS.has(String(language === undefined ? '' : language).toLowerCase())
+  const regex = hashComment ? CODE_TOKEN_HASH : CODE_TOKEN_SLASH
   const out = []
   let cursor = 0
-  for (const match of source.matchAll(CODE_TOKEN)) {
+  let tokIndex = 0
+  for (const match of source.matchAll(regex)) {
     const text = match[0]
     if (match.index > cursor) out.push(source.slice(cursor, match.index))
-    const [, slashComment, directive, hashRest, , word] = match
-    if (slashComment !== undefined) {
-      out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-comment') }, text))
-    } else if (directive !== undefined) {
-      if (hashComment) out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-comment') }, text))
-      else out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-keyword') }, text))
-    } else if (hashRest !== undefined) {
-      out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-comment') }, text))
-    } else if (word !== undefined && CODE_KEYWORDS.has(word)) {
-      out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-keyword') }, text))
-    } else if (word !== undefined && (CODE_TYPES.has(word) || /^[A-Z]/.test(word))) {
-      out.push(el(ctx, 'span', { className: cx('dil-el', 'dil-code-type') }, text))
+    if (hashComment) {
+      const [, comment, , word] = match
+      if (comment !== undefined) {
+        out.push(el(ctx, 'span', { key: 'tok' + (tokIndex += 1), className: cx('dil-el', 'dil-code-comment') }, text))
+      } else if (word !== undefined && CODE_KEYWORDS.has(word)) {
+        out.push(el(ctx, 'span', { key: 'tok' + (tokIndex += 1), className: cx('dil-el', 'dil-code-keyword') }, text))
+      } else if (word !== undefined && (CODE_TYPES.has(word) || /^[A-Z]/.test(word))) {
+        out.push(el(ctx, 'span', { key: 'tok' + (tokIndex += 1), className: cx('dil-el', 'dil-code-type') }, text))
+      } else {
+        out.push(text)
+      }
     } else {
-      out.push(text)
+      const [, slashComment, directive, , word] = match
+      if (slashComment !== undefined) {
+        out.push(el(ctx, 'span', { key: 'tok' + (tokIndex += 1), className: cx('dil-el', 'dil-code-comment') }, text))
+      } else if (directive !== undefined) {
+        out.push(el(ctx, 'span', { key: 'tok' + (tokIndex += 1), className: cx('dil-el', 'dil-code-keyword') }, text))
+      } else if (word !== undefined && CODE_KEYWORDS.has(word)) {
+        out.push(el(ctx, 'span', { key: 'tok' + (tokIndex += 1), className: cx('dil-el', 'dil-code-keyword') }, text))
+      } else if (word !== undefined && (CODE_TYPES.has(word) || /^[A-Z]/.test(word))) {
+        out.push(el(ctx, 'span', { key: 'tok' + (tokIndex += 1), className: cx('dil-el', 'dil-code-type') }, text))
+      } else {
+        out.push(text)
+      }
     }
     cursor = match.index + text.length
   }
@@ -75,7 +89,7 @@ register({
     const connector = props.connector !== false
     const stackedHead = props.timePosition !== 'inline'
     const childStages = Array.isArray(node.children)
-      ? node.children.filter((c) => c !== null && c !== undefined && typeof c === 'object')
+      ? node.children.filter((c) => c !== null && c !== undefined && typeof c === 'object' && !(c.type === '#text' && String(c.text || '').trim() === ''))
       : []
     const useChildren = (props.items === undefined || !Array.isArray(props.items) || props.items.length === 0) && childStages.length > 0
 
@@ -162,7 +176,7 @@ register({
         }
         return renderStage(index, {}, el(ctx, 'div', { className: cx('dil-el', 'dil-timeline-content') }, lookup()(child, ctx)))
       })
-      : (props.items === undefined ? [] : props.items).map((item, index) => {
+      : (Array.isArray(props.items) ? props.items : []).map((item, index) => {
         const entry = item === null || item === undefined ? {} : item
         const bodyNode = entry.body === undefined ? null : el(ctx, 'span', {
           className: cx('dil-el', 'dil-timeline-note'),
@@ -182,7 +196,7 @@ register({
 
   steps: (node, props, ctx) => el(ctx, 'ol', {
     className: cx('dil-el', 'dil-steps'),
-  }, (props.steps === undefined ? [] : props.steps).map((entry, index) => {
+  }, (Array.isArray(props.steps) ? props.steps : []).map((entry, index) => {
     const current = Number(props.current) || 0
     const item = entry === null || entry === undefined ? {} : entry
     const state = item.done === true ? 'dil-step-done' : index === current ? 'dil-step-current' : undefined
@@ -210,7 +224,7 @@ register({
           : () => {
             const nav = globalThis && globalThis['nav' + 'igator']
             if (nav !== undefined && nav.clipboard !== undefined && typeof nav.clipboard.writeText === 'function') {
-              nav.clipboard.writeText(source)
+              Promise.resolve(nav.clipboard.writeText(source)).catch(() => {})
             }
           })
       : undefined
@@ -267,9 +281,9 @@ register({
         props.body === undefined ? null : el(ctx, 'span', {
           className: cx('dil-el', 'dil-popover-body'),
         }, str(props.body)),
-        props.href === undefined ? null : el(ctx, 'a', {
+        safeUrl(props.href) === undefined ? null : el(ctx, 'a', {
           className: cx('dil-el', 'dil-popover-link'),
-          href: str(props.href), target: '_blank', rel: 'noopener noreferrer',
+          href: safeUrl(props.href), target: '_blank', rel: 'noopener noreferrer',
         }, '来源'),
       ]),
     ])

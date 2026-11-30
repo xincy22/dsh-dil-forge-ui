@@ -8,10 +8,12 @@
  * @module dil-core/render/draw/data
  */
 import { cx, toneClass, fillClass, badgeToneClass, textAlignClass, kvClass } from '../../theme/index.js'
-import { el, str, kids, insetStyle } from '../dom.js'
+import { el, str, kids, insetStyle, insetPx, safeUrl } from '../dom.js'
 import { register } from '../registry.js'
 import { statTrend } from '../misc-helpers.js'
 import { renderIconSvg } from '../icons.js'
+
+const isExternalUrl = (url) => typeof url === 'string' && /^https?:/i.test(url)
 
 function formatPercent(rawPercent) {
   if (!Number.isFinite(rawPercent)) return '0%'
@@ -22,7 +24,7 @@ function formatPercent(rawPercent) {
 
 register({
   table: (node, props, ctx) => {
-    const columns = props.columns === undefined ? [] : props.columns
+    const columns = Array.isArray(props.columns) ? props.columns : []
     const label = (column, index) => {
       if (typeof column === 'string') return column
       if (column === null || column === undefined) return String(index)
@@ -32,23 +34,24 @@ register({
     }
     const cell = (row, column, index) => {
       if (row === null || row === undefined) return ''
-      if (Array.isArray(row)) return row[index] === undefined ? '' : row[index]
+      if (Array.isArray(row)) return row[index] === undefined || row[index] === null ? '' : row[index]
       const key = typeof column === 'string' ? column
         : column === null || column === undefined ? index : column.key === undefined ? index : column.key
-      return row[key] === undefined ? '' : row[key]
+      return row[key] === undefined || row[key] === null ? '' : row[key]
     }
     const alignOf = (column) => {
       if (column === null || typeof column !== 'object' || column.align === undefined) return undefined
       if (column.align === 'num') return 'dil-num'
       return textAlignClass(column.align)
     }
-    const cellStyle = insetStyle(props.cellPadding, 'padding')
+    const scalarPad = insetPx(props.cellPadding)
+    const cellStyle = scalarPad !== undefined ? { padding: scalarPad } : insetStyle(props.cellPadding, 'padding')
     const header = columns.map((column, index) => el(ctx, 'th', {
       key: 'h' + index,
       className: cx('dil-el', alignOf(column)),
       style: cellStyle,
     }, label(column, index)))
-    const rows = (props.rows === undefined ? [] : props.rows).map((row, rowIndex) => el(ctx, 'tr', {
+    const rows = (Array.isArray(props.rows) ? props.rows : []).map((row, rowIndex) => el(ctx, 'tr', {
       key: 'r' + rowIndex,
     }, columns.map((column, columnIndex) => el(ctx, 'td', {
       key: 'c' + columnIndex,
@@ -79,7 +82,7 @@ register({
   kv: (node, props, ctx) => {
     const horizontal = props.layout === 'row'
     const divided = props.divided === true
-    const itemsList = props.items === undefined ? [] : props.items
+    const itemsList = Array.isArray(props.items) ? props.items : []
     const kvVisualLen = (text) => [...String(text)].reduce((acc, ch) => acc + (/[^\x00-\x7f]/.test(ch) ? 1.85 : 1), 0)
     const isLongProse = (entry) => {
       const v = entry.value !== undefined ? str(entry.value) : ''
@@ -97,11 +100,17 @@ register({
     }, itemsList.map((item, index) => {
       const entry = item === null || item === undefined ? {} : item
       const iconGlyph = entry.icon !== undefined ? renderIconSvg(ctx, entry.icon, 'lg', 'dil-icon-svg dil-kv-icon-svg') : null
-      const leading = iconGlyph !== null
-        ? el(ctx, 'span', { className: cx('dil-el', 'dil-kv-icon', entry.tone !== undefined ? toneClass(entry.tone) : undefined) }, iconGlyph)
+      const leading = entry.icon !== undefined
+        ? el(ctx, 'span', { className: cx('dil-el', 'dil-kv-icon', entry.tone !== undefined ? toneClass(entry.tone) : undefined) },
+          iconGlyph !== null ? iconGlyph : str(entry.icon))
         : entry.swatch !== undefined
           ? el(ctx, 'span', { className: cx('dil-el', 'dil-kv-swatch', fillClass(entry.swatch)) }, [])
           : null
+      const href = safeUrl(entry.href)
+      const labelText = str(entry.label !== undefined ? entry.label : entry.key)
+      const labelEl = href !== undefined
+        ? el(ctx, 'a', { href, rel: isExternalUrl(href) ? 'noopener noreferrer' : undefined, className: cx('dil-el', 'dil-link') }, labelText)
+        : labelText
       const hasDesc = entry.description !== undefined
       const valueStr = entry.value !== undefined ? str(entry.value) : ''
       const promoteToLayer = horizontal && !hasDesc && valueStr !== ''
@@ -115,10 +124,7 @@ register({
         }, [
           leading,
           el(ctx, 'div', { className: cx('dil-el', 'dil-kv-copy') }, [
-            el(ctx, 'dt', { className: cx('dil-el', 'dil-kv-title') },
-              entry.href !== undefined
-                ? el(ctx, 'a', { href: str(entry.href), className: cx('dil-el', 'dil-link') }, str(entry.label))
-                : str(entry.label)),
+            el(ctx, 'dt', { className: cx('dil-el', 'dil-kv-title') }, labelEl),
             el(ctx, 'dd', {
               className: cx('dil-el', 'dil-kv-desc', entry.tone !== undefined ? toneClass(entry.tone) : undefined),
             }, descText),
@@ -136,7 +142,7 @@ register({
       }, [
         el(ctx, 'dt', { className: cx('dil-el', 'dil-kv-key') }, [
           leading,
-          el(ctx, 'span', undefined, str(entry.label)),
+          el(ctx, 'span', undefined, labelEl),
         ]),
         el(ctx, 'dd', {
           className: cx('dil-el', 'dil-kv-value', entry.tone !== undefined ? toneClass(entry.tone) : undefined),
@@ -180,10 +186,14 @@ register({
   progress: (node, props, ctx) => {
     const segments = Array.isArray(props.segments) ? props.segments.filter(Boolean) : null
     const segSum = segments !== null ? segments.reduce((s, seg) => s + Math.max(0, Number(seg.value) || 0), 0) : 0
+    const rawMax = Number(props.max)
+    const positiveMax = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 0
     const max = segments !== null
-      ? (Math.max(Number(props.max) || 0, segSum) || 100)
-      : (Number(props.max) || 100)
-    const rawValue = Math.max(0, Number(props.value) || 0)
+      ? (Math.max(positiveMax, segSum) || 100)
+      : (positiveMax || 100)
+    const rawValue = segments !== null && props.value === undefined
+      ? segSum
+      : Math.max(0, Number(props.value) || 0)
     const rawPercent = (rawValue / max) * 100
     const barWidth = Math.max(0, Math.min(rawPercent, 100))
     const isMetaText = props.valueLabel !== undefined || props.meta !== undefined

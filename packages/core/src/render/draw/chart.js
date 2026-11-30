@@ -7,12 +7,12 @@
  *
  * @module dil-core/render/draw/chart
  */
-import { cx } from '../../theme/index.js'
+import { cx, fillClass } from '../../theme/index.js'
 import { el, svgEl, str } from '../dom.js'
 import { register } from '../registry.js'
 import { sparkTone } from '../misc-helpers.js'
 
-const TONE_VAR = {
+const TONE_VAR = Object.assign(Object.create(null), {
   neutral: 'var(--dil-ink)',
   muted: 'var(--dil-faint)',
   brand: 'var(--dil-accent-brand, var(--dil-brand))',
@@ -20,10 +20,10 @@ const TONE_VAR = {
   warn: 'var(--dil-accent-warning, var(--dil-badge-warning))',
   error: 'var(--dil-accent-danger, var(--dil-badge-danger))',
   info: 'var(--dil-accent-info, var(--dil-badge-info))',
-}
+})
 
 function chartColor(tone, index) {
-  if (tone !== undefined && TONE_VAR[tone] !== undefined) return TONE_VAR[tone]
+  if (tone !== undefined && Object.prototype.hasOwnProperty.call(TONE_VAR, tone)) return TONE_VAR[tone]
   return 'var(--dil-chart-' + ((index % 6) + 1) + ')'
 }
 
@@ -59,7 +59,9 @@ function niceCeiling(value) {
   return step * pow * 4
 }
 
-function logScale(posMin, posMax) {
+function logScale(rawMin, rawMax) {
+  const posMin = Math.max(1e-9, Math.min(rawMin, rawMax))
+  const posMax = Math.max(posMin, Math.max(rawMin, rawMax))
   const minExp = Math.floor(Math.log10(posMin))
   const maxExp = Math.ceil(Math.log10(posMax))
   const steps125 = []
@@ -214,6 +216,19 @@ register({
         const radius = 64
         let offset = 0
         slices.forEach((slice, index) => {
+          const share = slice.value / total
+          if (share >= 0.9999) {
+            shapes.push(svgEl(ctx, 'circle', {
+              key: 'slice' + index, cx: cx0, cy: cy0, r: radius, fill: slice.color, className: 'dil-chart-slice',
+            }, []))
+            if (props.labels === true) {
+              shapes.push(svgEl(ctx, 'text', {
+                key: 'lbl' + index, x: cx0, y: cy0 + 4, textAnchor: 'middle', className: 'dil-chart-value-label',
+              }, '100%'))
+            }
+            offset += slice.value
+            return
+          }
           const start = (offset / total) * Math.PI * 2 - Math.PI / 2
           offset += slice.value
           const end = (offset / total) * Math.PI * 2 - Math.PI / 2
@@ -221,7 +236,7 @@ register({
           const d = 'M ' + cx0 + ' ' + cy0 + ' L ' + (cx0 + radius * Math.cos(start)).toFixed(2) + ' ' + (cy0 + radius * Math.sin(start)).toFixed(2)
             + ' A ' + radius + ' ' + radius + ' 0 ' + large + ' 1 ' + (cx0 + radius * Math.cos(end)).toFixed(2) + ' ' + (cy0 + radius * Math.sin(end)).toFixed(2) + ' Z'
           shapes.push(svgEl(ctx, 'path', { key: 'slice' + index, d, fill: slice.color, className: 'dil-chart-slice' }, []))
-          if (props.labels === true && slice.value / total >= 0.08) {
+          if (props.labels === true && share >= 0.08) {
             const mid = (start + end) / 2
             shapes.push(svgEl(ctx, 'text', {
               key: 'lbl' + index,
@@ -229,7 +244,7 @@ register({
               y: (cy0 + radius * 0.62 * Math.sin(mid) + 4).toFixed(1),
               textAnchor: 'middle',
               className: 'dil-chart-value-label',
-            }, Math.round((slice.value / total) * 100) + '%'))
+            }, Math.round(share * 100) + '%'))
           }
         })
       }
@@ -239,6 +254,8 @@ register({
         size,
         cx: cx0,
         cy: cy0,
+        innerRadius: type === 'donut' ? 49 : 0,
+        outerRadius: type === 'donut' ? 67 : 64,
         total,
         unit: props.unit !== undefined ? str(props.unit) : (props.centerSub !== undefined ? str(props.centerSub) : ''),
         valueFormat: props.valueFormat || '',
@@ -283,10 +300,13 @@ register({
       const rawCategories = Array.isArray(props.categories) ? props.categories : []
       const labels = Array.from({ length: count }, (_, i) =>
         rawCategories[i] !== undefined ? String(rawCategories[i]) : (families[0].points[i] && families[0].points[i].label) || String(i + 1))
-      const maxVal = props.max !== undefined ? Number(props.max)
-        : niceCeiling(props.stacked === true
-          ? Math.max(1, ...Array.from({ length: count }, (_, i) => families.reduce((s, f) => s + Math.max(0, f.values[i] || 0), 0)))
-          : Math.max(1, ...allValues))
+      const rawMaxProp = Number(props.max)
+      const rawDataMax = props.stacked === true
+        ? Math.max(0, ...Array.from({ length: count }, (_, i) => families.reduce((s, f) => s + Math.max(0, f.values[i] || 0), 0)))
+        : Math.max(0, ...allValues)
+      const maxVal = props.max !== undefined && Number.isFinite(rawMaxProp) && rawMaxProp > 0
+        ? rawMaxProp
+        : niceCeiling(rawDataMax > 0 ? rawDataMax : 1)
       const W = 640
       const rowH = Math.max(26, Math.min(38, Math.floor((height - 32) / count)))
       const H = Math.max(height, count * rowH + 40)
@@ -378,19 +398,20 @@ register({
     })
 
     const stackedBars = props.stacked === true && families.every((f) => f.type === 'bar')
-    const dataMax = stackedBars
-      ? Math.max(1, ...Array.from({ length: count }, (_, i) => families.reduce((s, f) => s + Math.max(0, f.values[i] || 0), 0)))
-      : Math.max(
-        1,
-        ...allValues,
-        ...annotations.map((a) => (typeof a.y === 'number' ? a.y : 0)),
-      )
+    const annYs = annotations.map((a) => (typeof a.y === 'number' && Number.isFinite(a.y) ? a.y : null)).filter((v) => v !== null)
+    const rawMinVal = Math.min(0, ...allValues, ...annYs)
+    const rawMaxVal = stackedBars
+      ? Math.max(0, ...Array.from({ length: count }, (_, i) => families.reduce((s, f) => s + Math.max(0, f.values[i] || 0), 0)))
+      : Math.max(0, ...allValues, ...annYs)
     const positiveVals = allValues.filter((v) => Number.isFinite(v) && v > 0)
     const useYLog = props.yLog === true && positiveVals.length > 0 && !stackedBars
-    let yMin = props.min !== undefined && Number.isFinite(Number(props.min)) ? Number(props.min) : 0
+    let yMin = props.min !== undefined && Number.isFinite(Number(props.min))
+      ? Number(props.min)
+      : (rawMinVal < 0 ? -niceCeiling(-rawMinVal) : 0)
+    const autoMax = rawMaxVal > 0 ? niceCeiling(rawMaxVal) : (yMin < 0 ? 0 : 1)
     let yMax = props.max !== undefined && Number.isFinite(Number(props.max))
       ? Math.max(yMin + 1e-6, Number(props.max))
-      : Math.max(yMin + 1, niceCeiling(dataMax))
+      : Math.max(yMin + 1e-6, autoMax)
     let yTicks = null
     if (useYLog) {
       const scaled = logScale(
@@ -440,15 +461,27 @@ register({
     const slot = plotW / count
     const mapXNumeric = (v) => left + ((v - xMin) / Math.max(1e-6, xMax - xMin)) * plotW
     const mapXCat = (index) => left + slot * (index + 0.5)
-    const mapXPoint = (pt, index) => (isNumericX ? mapXNumeric(Number(pt.x)) : mapXCat(index))
+    const resolveAnnX = (raw) => {
+      const num = Number(raw)
+      if (isNumericX) return Number.isFinite(num) ? mapXNumeric(num) : NaN
+      if (Number.isFinite(num)) return mapXCat(num)
+      const catIdx = categories.indexOf(String(raw))
+      return catIdx !== -1 ? mapXCat(catIdx) : NaN
+    }
+    const mapXPoint = (pt, index) => {
+      if (!isNumericX) return mapXCat(index)
+      const nx = Number(pt.x)
+      return mapXNumeric(Number.isFinite(nx) ? nx : index)
+    }
 
     const shapes = []
 
     /* 1. Shaded region annotations (behind grid & series). */
     annotations.forEach((ann, index) => {
       if (ann.type !== 'region') return
-      const rx1 = isNumericX ? mapXNumeric(Number(ann.x1)) : mapXCat(Number(ann.x1))
-      const rx2 = isNumericX ? mapXNumeric(Number(ann.x2)) : mapXCat(Number(ann.x2))
+      const rx1 = resolveAnnX(ann.x1)
+      const rx2 = resolveAnnX(ann.x2)
+      if (!Number.isFinite(rx1) || !Number.isFinite(rx2)) return
       const xStart = Math.max(left, Math.min(rx1, rx2))
       const xEnd = Math.min(W - right, Math.max(rx1, rx2))
       if (xEnd <= xStart) return
@@ -502,8 +535,8 @@ register({
       const color = ann.tone !== undefined ? chartColor(ann.tone, index) : 'var(--dil-faint)'
       const dash = ann.dashed === false ? undefined : '4 4'
       if (ann.x !== undefined) {
-        const xx = isNumericX ? mapXNumeric(Number(ann.x)) : mapXCat(Number(ann.x))
-        if (xx >= left && xx <= W - right) {
+        const xx = resolveAnnX(ann.x)
+        if (Number.isFinite(xx) && xx >= left && xx <= W - right) {
           shapes.push(svgEl(ctx, 'line', {
             key: 'refx' + index, x1: xx, x2: xx, y1: top, y2: H - bottom,
             stroke: color, strokeWidth: 1.25, strokeDasharray: dash, className: 'dil-chart-refline',
@@ -514,13 +547,18 @@ register({
             }, str(ann.label)))
           }
         }
-      } else if (ann.y !== undefined) {
+      } else if (ann.y !== undefined && Number.isFinite(Number(ann.y))) {
         const yy = mapY(Number(ann.y))
-        if (yy >= top && yy <= H - bottom) {
+        if (Number.isFinite(yy) && yy >= top && yy <= H - bottom) {
           shapes.push(svgEl(ctx, 'line', {
             key: 'refy' + index, x1: left, x2: W - right, y1: yy, y2: yy,
             stroke: color, strokeWidth: 1.25, strokeDasharray: dash, className: 'dil-chart-refline',
           }, []))
+          if (ann.label !== undefined) {
+            shapes.push(svgEl(ctx, 'text', {
+              key: 'refyl' + index, x: W - right - 4, y: Math.max(top + 12, yy - 5), textAnchor: 'end', className: 'dil-chart-tick',
+            }, str(ann.label)))
+          }
         }
       }
     })
@@ -625,7 +663,7 @@ register({
           className: 'dil-chart-line',
         }, []))
       }
-      const showDots = props.symbols === true || props.labels === true
+      const showDots = props.symbols === true || props.labels === true || coords.length === 1
       const dotR = Number(family.entry.symbolSize) || 4
       if (showDots) {
         coords.forEach((c, vi) => {
@@ -666,8 +704,11 @@ register({
     /* 7. Point annotations (highlighted working point + optional dashed drop-line). */
     annotations.forEach((ann, index) => {
       if (ann.type !== 'point') return
-      const px = isNumericX ? mapXNumeric(Number(ann.x)) : mapXCat(Number(ann.x))
-      const py = mapY(Number(ann.y))
+      const px = resolveAnnX(ann.x)
+      const pyVal = Number(ann.y)
+      if (!Number.isFinite(px) || !Number.isFinite(pyVal)) return
+      const py = mapY(pyVal)
+      if (!Number.isFinite(py)) return
       const color = chartColor(ann.tone || 'warn', index)
       if (ann.dropLine === true) {
         shapes.push(svgEl(ctx, 'line', {
@@ -766,6 +807,7 @@ register({
       xMax,
       yMin,
       yMax,
+      yLog: useYLog,
       unit: props.unit !== undefined ? str(props.unit) : '',
       xLabel: props.xLabel !== undefined ? str(props.xLabel) : '',
       valueFormat: props.valueFormat || '',
@@ -793,37 +835,68 @@ register({
   },
 
   sparkline: (node, props, ctx) => {
-    const data = props.data === undefined ? [] : props.data
+    const data = Array.isArray(props.data) ? props.data : []
     const values = data.map((point) => {
-      if (typeof point === 'number') return point
-      if (Array.isArray(point)) return Number(point[1]) || 0
+      if (typeof point === 'number') return Number.isFinite(point) ? point : 0
+      if (Array.isArray(point)) {
+        const y = Number(point[1])
+        return Number.isFinite(y) ? y : 0
+      }
       if (point === null || point === undefined) return 0
-      return Number(point.y) || 0
+      const y = Number(point.y)
+      return Number.isFinite(y) ? y : 0
     })
-    const high = Math.max(1, ...values.map((value) => Math.abs(value)))
     const height = Math.max(16, Math.min(Number(props.height) || 28, 80))
     const tone = sparkTone(props.tone)
-    const points = values.map((value, index) => (index / Math.max(1, values.length - 1)) * 120 + ',' + (height - (value / high) * (height - 4))).join(' ')
-    const area = props.area === true && points !== ''
+    const padY = 4
+    const innerH = Math.max(4, height - padY * 2)
+    const minVal = values.length > 0 ? Math.min(...values) : 0
+    const maxVal = values.length > 0 ? Math.max(...values) : 1
+    const baseMin = minVal >= 0 && maxVal > 0 ? 0 : minVal
+    const span = maxVal > baseMin ? maxVal - baseMin : 1
+    const coords = values.map((value, index) => ({
+      x: values.length === 1 ? 60 : (index / (values.length - 1)) * 120,
+      y: padY + innerH - ((value - baseMin) / span) * innerH,
+    }))
+    const points = coords.map((c) => c.x.toFixed(1) + ',' + c.y.toFixed(1)).join(' ')
+    const area = props.area === true && coords.length >= 2
       ? svgEl(ctx, 'polygon', {
         key: 'area',
         points: '0,' + height + ' ' + points + ' 120,' + height,
         className: 'dil-area-fill dil-area-' + tone,
       }, [])
       : null
-    return svgEl(ctx, 'svg', {
+    const lastPt = coords.length > 0 ? coords[coords.length - 1] : null
+    const showLast = lastPt !== null && (props.last === true || coords.length === 1)
+    const svg = svgEl(ctx, 'svg', {
       viewBox: '0 0 120 ' + height,
-      width: 120,
       height,
       preserveAspectRatio: 'none',
       className: 'dil-sparkline',
     }, [
       area,
-      svgEl(ctx, 'polyline', {
+      coords.length >= 2 ? svgEl(ctx, 'polyline', {
+        key: 'line',
         points,
         fill: 'none',
         strokeWidth: 1.5,
+        vectorEffect: 'non-scaling-stroke',
         className: 'dil-stroke-' + tone,
+      }, []) : null,
+    ])
+    if (!showLast) return svg
+    return el(ctx, 'span', {
+      className: cx('dil-el', 'dil-sparkline-wrap'),
+      style: { height },
+    }, [
+      svg,
+      el(ctx, 'span', {
+        key: 'last',
+        className: cx('dil-el', 'dil-sparkline-dot', fillClass(tone)),
+        style: {
+          left: (lastPt.x / 120 * 100).toFixed(2) + '%',
+          top: lastPt.y.toFixed(1) + 'px',
+        },
       }, []),
     ])
   },

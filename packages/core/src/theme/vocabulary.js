@@ -83,6 +83,7 @@ export const SEMANTIC_TOKENS = Object.freeze({
     primary: '--dil-text-primary',
     secondary: '--dil-text-secondary',
     faint: '--dil-text-faint',
+    onInk: '--dil-text-on-ink',
     onStatus: '--dil-text-on-status',
   }),
   elevation: Object.freeze({
@@ -271,6 +272,7 @@ export const TOKEN_CLASSES = Object.freeze([
   ...Object.keys(SPACE).map((key) => 'dil-pad-' + key),
   ...Object.keys(SPACE).map((key) => 'dil-gap-' + key),
   ...Object.keys(SPACE).map((key) => 'dil-my-' + key),
+  ...Object.keys(SPACE).map((key) => 'dil-margin-' + key),
   ...Object.keys(FINE).map((key) => 'dil-pad-px' + key.slice(0, -2)),
   ...Object.keys(FINE).map((key) => 'dil-gap-px' + key.slice(0, -2)),
   ...Object.keys(FINE).map((key) => 'dil-my-px' + key.slice(0, -2)),

@@ -84,7 +84,8 @@ export function normalizeMarkupText(text) {
  * cut is closed automatically. That is what makes a half-written response
  * renderable.
  */
-export function parseMarkup(source, diagnostics) {
+export function parseMarkup(source, diagnostics, options) {
+  const stopOnRootClose = options !== undefined && options.stopOnRootClose === true
   const root = { children: [] }
   const stack = [root]
   let i = 0
@@ -137,11 +138,23 @@ export function parseMarkup(source, diagnostics) {
         else stack.length = depth
         i = end + 1
         lastGood = i
+        if (stopOnRootClose && stack.length === 1 && root.children.length > 0) break
         continue
       }
 
       const tag = parseTag(source, i)
-      if (tag === null) break
+      if (tag === null) {
+        // Only treat `<` as a streaming partial tag when it begins a tag head
+        // reaching EOF; a literal `< 10ms` or `<5` in prose stays plain text.
+        const nextCh = source[i + 1]
+        if (nextCh !== undefined && !/[A-Za-z/]/.test(nextCh)) {
+          pushPlain('<')
+          i += 1
+          lastGood = i
+          continue
+        }
+        break
+      }
       const { name, props, selfClosing, end } = tag
       const node = element(name, props, [])
       top().push(node)
@@ -151,8 +164,9 @@ export function parseMarkup(source, diagnostics) {
         const close = findRawClose(source, i, name)
         const raw = close === null ? source.slice(i) : source.slice(i, close.start)
         const trimmed = raw.trim()
-        const expr = trimmed.startsWith('{') ? readBalanced(trimmed, 0, '{', '}') : null
-        if (expr !== null && expr.end === trimmed.length) {
+        const expr = !trimmed.includes('\n') && trimmed.startsWith('{') ? readBalanced(trimmed, 0, '{', '}') : null
+        const looksLikeJsonObject = expr !== null && /^\s*["'][^"']*["']\s*:/.test(expr.text)
+        if (expr !== null && expr.end === trimmed.length && !looksLikeJsonObject) {
           const inner = expr.text.trim()
           if (inner !== '') node.children.push(exprNode(inner))
         } else {
@@ -167,9 +181,11 @@ export function parseMarkup(source, diagnostics) {
         }
         i = close.end
         lastGood = i
+        if (stopOnRootClose && stack.length === 1 && root.children.length > 0) break
         continue
       }
       if (!selfClosing) stack.push(node)
+      else if (stopOnRootClose && stack.length === 1 && root.children.length > 0) break
       continue
     }
 
@@ -213,7 +229,7 @@ export function parseMarkup(source, diagnostics) {
     diagnostics.push({ code: 'unclosed_tag', tag: stack[depth].tag, autoClosed: true })
     lastGood = source.length
   }
-  if (lastGood < source.length) diagnostics.push({ code: 'dropped_incomplete', at: lastGood })
+  if (!stopOnRootClose && lastGood < source.length) diagnostics.push({ code: 'dropped_incomplete', at: lastGood })
   return { children: root.children, consumed: lastGood }
 }
 
@@ -234,7 +250,11 @@ export function parseTag(source, start) {
     if (source[i] === '{') {
       const inner = readBalanced(source, i, '{', '}')
       if (inner === null) return null
-      props.push({ name: '...', kind: 'spread', code: inner.text.trim() })
+      const trimmed = inner.text.trim()
+      if (trimmed.startsWith('...')) {
+        const expr = trimmed.slice(3).trim()
+        if (expr !== '') props.push({ name: '...', kind: 'spread', code: expr })
+      }
       i = inner.end
       continue
     }

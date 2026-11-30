@@ -30,11 +30,12 @@
 export function readBalanced(src, start, open, close, options) {
   if (src[start] !== open) return null
   const comments = options === undefined || options.comments !== false
+  const strings = options === undefined || options.strings !== false
   let depth = 0
   let i = start
   while (i < src.length) {
     const ch = src[i]
-    if (ch === '"' || ch === "'" || ch === '`') {
+    if (strings && (ch === '"' || ch === "'" || ch === '`')) {
       const end = skipString(src, i)
       if (end === -1) return null
       i = end
@@ -51,6 +52,10 @@ export function readBalanced(src, start, open, close, options) {
       i = end + 2
       continue
     }
+    if (strings && comments && ch === '/' && src[i + 1] !== '/' && src[i + 1] !== '*' && mayStartRegex(src, i)) {
+      const end = skipRegex(src, i)
+      if (end !== -1) { i = end; continue }
+    }
     if (ch === open) depth += 1
     else if (ch === close) {
       depth -= 1
@@ -59,6 +64,35 @@ export function readBalanced(src, start, open, close, options) {
     i += 1
   }
   return null
+}
+
+function mayStartRegex(src, index) {
+  let j = index - 1
+  while (j >= 0 && /\s/.test(src[j])) j -= 1
+  if (j < 0) return true
+  const prev = src[j]
+  if ('([{:;,=!?&|+-*%^~<>'.includes(prev)) return true
+  const before = src.slice(Math.max(0, j - 10), j + 1)
+  return /\b(?:return|typeof|void|delete|in|of|case|throw|yield|await)$/.test(before)
+}
+
+function skipRegex(src, start) {
+  let i = start + 1
+  let inClass = false
+  while (i < src.length) {
+    const ch = src[i]
+    if (ch === '\\') { i += 2; continue }
+    if (ch === '\n' || ch === '\r') return -1
+    if (ch === '[') { inClass = true; i += 1; continue }
+    if (ch === ']' && inClass) { inClass = false; i += 1; continue }
+    if (ch === '/' && !inClass) {
+      i += 1
+      while (i < src.length && /[a-z]/i.test(src[i])) i += 1
+      return i
+    }
+    i += 1
+  }
+  return -1
 }
 
 /**

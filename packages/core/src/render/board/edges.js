@@ -16,13 +16,15 @@ import { cx, strokeClass, toneClass } from '../../theme/index.js'
 import { el, svgEl } from '../dom.js'
 
 /** Which ends of an edge carry the arrowhead marker. */
-function markerStyle(arrow) {
+function markerStyle(arrow, markers) {
+  const head = markers && markers.head ? markers.head : 'arrowHead'
+  const tail = markers && markers.tail ? markers.tail : 'arrowTail'
   if (arrow === 'none') return { markerStart: 'none', markerEnd: 'none' }
   // Marker ids are document fragments, not classes: keeping the dil- prefix off
   // them stops the class contract from reading an id as an undeclared class.
-  if (arrow === 'start') return { markerStart: 'url(#arrowTail)', markerEnd: 'none' }
-  if (arrow === 'both') return { markerStart: 'url(#arrowTail)', markerEnd: 'url(#arrowHead)' }
-  return { markerStart: 'none', markerEnd: 'url(#arrowHead)' }
+  if (arrow === 'start') return { markerStart: 'url(#' + tail + ')', markerEnd: 'none' }
+  if (arrow === 'both') return { markerStart: 'url(#' + tail + ')', markerEnd: 'url(#' + head + ')' }
+  return { markerStart: 'none', markerEnd: 'url(#' + head + ')' }
 }
 
 /**
@@ -32,14 +34,15 @@ function markerStyle(arrow) {
  * @param {object} link - { from, to, props } as the board read it.
  * @param {{ path: string }} route - the geometry routeEdge returned.
  * @param {number} [index] - stable index so repeated participant pairs keep unique keys.
+ * @param {{ head?: string, tail?: string }} [markers] - board-scoped SVG marker ids.
  * @returns {object} the SVG path element.
  */
-export function edgePath(ctx, link, route, index = 0) {
+export function edgePath(ctx, link, route, index = 0, markers) {
   const stroke = link.props.tone === undefined ? undefined : strokeClass(link.props.tone)
   const strokeWidth = Number(link.props.width) > 0 ? Number(link.props.width) : undefined
   const style = Object.assign(
     {},
-    markerStyle(link.props.arrow === undefined ? 'end' : String(link.props.arrow)),
+    markerStyle(link.props.arrow === undefined ? 'end' : String(link.props.arrow), markers),
     strokeWidth === undefined ? undefined : { strokeWidth },
   )
   return svgEl(ctx, 'path', {

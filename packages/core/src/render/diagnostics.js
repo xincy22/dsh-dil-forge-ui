@@ -87,7 +87,8 @@ function tagPositions(text, name, cache) {
     if (!/[A-Za-z0-9_$-]/.test(next)) {
       const before = text.slice(0, at)
       const lineStart = before.lastIndexOf('\n')
-      const close = text.indexOf('>', at)
+      let close = text.indexOf('>', at)
+      while (close !== -1 && text[close - 1] === '=') close = text.indexOf('>', close + 1)
       positions.push({
         line: before.split('\n').length,
         column: at - lineStart,
@@ -144,13 +145,13 @@ export function locateProblems(problems, source) {
     }
     if (text === '') { out.push(row); continue }
     const candidates = tagPositions(text, row.component, cache)
-    let hit = candidates.find((candidate, index) => !claimed.has(row.component + '#' + index) && writesProp(candidate.tag, row.prop))
+    let hit = candidates.find((candidate, index) => !claimed.has(row.component + '#' + index + '#' + row.prop) && writesProp(candidate.tag, row.prop))
     if (hit === undefined) {
-      const index = candidates.findIndex((candidate, at) => !claimed.has(row.component + '#' + at))
+      const index = candidates.findIndex((candidate, at) => !claimed.has(row.component + '#' + at + '#' + row.prop))
       hit = index === -1 ? undefined : candidates[index]
-      if (hit !== undefined) claimed.add(row.component + '#' + index)
+      if (hit !== undefined) claimed.add(row.component + '#' + index + '#' + row.prop)
     } else {
-      claimed.add(row.component + '#' + candidates.indexOf(hit))
+      claimed.add(row.component + '#' + candidates.indexOf(hit) + '#' + row.prop)
     }
     out.push(hit === undefined ? row : { ...row, line: hit.line, column: hit.column })
   }
@@ -204,6 +205,7 @@ export function diagnosticsBadge(problems, ctx) {
     el(ctx, 'span', { className: cx('dil-el', 'dil-diag-note') }, fateLabel(problem)),
   ], 'diag' + index))
   return el(ctx, 'div', {
+    key: 'dil-diag',
     className: cx('dil-el', 'dil-diag'),
     role: 'note',
     tabIndex: 0,

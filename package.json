@@ -11,7 +11,7 @@
   ],
   "scripts": {
     "build": "npm run build:theme && npm run build:runner && npm run build:plugin",
-    "build:plugin": "esbuild packages/plugin/src/client.js --bundle --format=iife --external:react --outfile=packages/plugin/lib/client.js && esbuild packages/plugin/src/index.js --bundle --format=esm --platform=node --external:dil-core --outfile=packages/plugin/lib/index.js",
+    "build:plugin": "esbuild packages/plugin/src/client.js --bundle --format=iife --external:react --outfile=packages/plugin/lib/client.js && esbuild packages/plugin/src/index.js --bundle --format=esm --platform=node --external:dil-core --outfile=packages/plugin/lib/index.js && node -e \"const fs=require('node:fs');fs.mkdirSync('packages/plugin/skills/dil',{recursive:true});fs.copyFileSync('skills/dil/SKILL.md','packages/plugin/skills/dil/SKILL.md')\"",
     "test": "node --test \"packages/core/test/*.test.mjs\" \"packages/cli/test/*.test.mjs\" \"packages/plugin/test/*.test.mjs\"",
     "check": "npm run build && npm test && node packages/cli/src/main.js fixtures --dir spec/fixtures && node scripts/preview.mjs",
     "spec": "node packages/cli/src/main.js spec --out spec/components.json",

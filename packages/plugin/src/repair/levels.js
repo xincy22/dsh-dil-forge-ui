@@ -65,12 +65,14 @@ export function repairCodes(codes) {
  * @returns {'hard'|'soft'|'weak'|'none'}
  */
 export function levelOf(codes) {
+  let soft = false
   let weak = false
   for (const code of codes === undefined || codes === null ? [] : codes) {
     if (HARD_SET.has(code)) return LEVELS.HARD
-    if (SOFT_SET.has(code)) return LEVELS.SOFT
-    if (WEAK_SET.has(code)) weak = true
+    if (SOFT_SET.has(code)) soft = true
+    else if (WEAK_SET.has(code)) weak = true
   }
+  if (soft) return LEVELS.SOFT
   return weak ? LEVELS.WEAK : LEVELS.NONE
 }
 

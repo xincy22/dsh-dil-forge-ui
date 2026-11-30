@@ -29,10 +29,14 @@ export function toggleOf(handler, current) {
 export function stepOf(props, direction) {
   if (typeof props.onChange !== 'function') return undefined
   return () => {
-    const size = Number(props.step) || 1
-    const min = props.min === undefined ? -Infinity : Number(props.min)
-    const max = props.max === undefined ? Infinity : Number(props.max)
-    props.onChange(Math.max(min, Math.min(max, (Number(props.value) || 0) + direction * size)))
+    const rawStep = Number(props.step)
+    const size = Number.isFinite(rawStep) && rawStep > 0 ? rawStep : 1
+    const rawMin = props.min === undefined || props.min === null ? -Infinity : Number(props.min)
+    const rawMax = props.max === undefined || props.max === null ? Infinity : Number(props.max)
+    const min = Number.isFinite(rawMin) ? rawMin : -Infinity
+    const max = Number.isFinite(rawMax) ? rawMax : Infinity
+    const base = Number.isFinite(Number(props.value)) ? Number(props.value) : 0
+    props.onChange(Math.max(min, Math.min(max, base + direction * size)))
   }
 }
 
@@ -48,7 +52,10 @@ export function readFormValues(nodes, formId) {
   const values = {}
   const visit = (node) => {
     const props = node.props === undefined ? {} : node.props
-    if (props.name !== undefined && props.value !== undefined) values[props.name] = props.value
+    if (props.name !== undefined) {
+      if (props.value !== undefined) values[props.name] = props.value
+      else if (typeof props.checked === 'boolean') values[props.name] = props.checked
+    }
     for (const child of node.children === undefined ? [] : node.children) visit(child)
   }
   const form = nodes.get(formId)

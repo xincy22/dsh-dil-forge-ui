@@ -16,7 +16,7 @@
  * emitted twice.
  */
 import { access, readFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { dirname, resolve, sep } from 'node:path'
 
 /** The file that holds one module: `<name>.js`, or `<name>/index.js`. */
 export async function moduleEntry(base) {
@@ -32,7 +32,7 @@ export async function moduleEntry(base) {
 /** Relative imports of one file, as absolute paths. */
 export function localImports(source, file) {
   const out = []
-  const pattern = /^[ \t]*(?:import|export)[^\n]*?from\s+'(\.\/[^']+)'/gm
+  const pattern = /^[ \t]*(?:import|export)[^\n]*?from\s+['"](\.\.?\/[^'"]+)['"]/gm
   let match
   while ((match = pattern.exec(source)) !== null) out.push(resolve(dirname(file), match[1]))
   return out
@@ -42,8 +42,8 @@ export function localImports(source, file) {
 export function flatten(source, file) {
   if (/^\s*export\s+default\b/m.test(source)) throw new Error(file + ': export default is not supported')
   return source
-    .replace(/^[ \t]*import\b[^\n]*\n/gm, '')
-    .replace(/^[ \t]*export\s*\{[^}]*\}\s*(from[^\n]*)?;?[ \t]*\n/gm, '')
+    .replace(/^[ \t]*import\b[^\n]*(?:\r?\n|$)/gm, '')
+    .replace(/^[ \t]*export\s*\{[^}]*\}\s*(from[^\n]*)?;?[ \t]*(?:\r?\n|$)/gm, '')
     .replace(/^[ \t]*export\s+(?=(const|let|var|function|class|async)\b)/gm, '')
 }
 
@@ -56,7 +56,7 @@ export function flatten(source, file) {
  */
 export async function moduleFragments(base, state = { seen: new Set(), out: [] }) {
   const start = state.out.length
-  if (state.entryDir === undefined) state.entryDir = resolve(base)
+  const entryDir = resolve(base) + sep
 
   const visit = async (file) => {
     const real = resolve(file)
@@ -69,7 +69,7 @@ export async function moduleFragments(base, state = { seen: new Set(), out: [] }
       // A relative import that names no file is the module the entry itself
       // stands for: `./catalog.js` inside `catalog/index.js`. The directory
       // entry covers it, so the import contributes nothing new.
-      if (real.startsWith(state.entryDir)) return
+      if (real.startsWith(entryDir)) return
       throw new Error('missing module ' + file)
     }
     for (const dependency of localImports(source, real)) await visit(dependency)
