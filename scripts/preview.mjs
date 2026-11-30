@@ -141,8 +141,9 @@ ${katexCss}
 /* Only the page around the card is left to this file. The card the fence
    paints gets no extra chrome here: what is in the picture is what the
    renderer and theme.css produce. */
-  :root { color-scheme: light; }
-  body { margin: 0; background: var(--dil-page); font-family: var(--dil-font); font-size: 15px; line-height: 1.75; }
+  :root { color-scheme: ${variant === 'dark' ? 'dark' : 'light'}; }
+  html { background: ${variant === 'dark' ? '#1b1b1d' : '#ffffff'}; min-height: 100%; }
+  body { margin: 0; min-height: 100%; background: var(--dil-page); font-family: var(--dil-font); font-size: 15px; line-height: 1.75; }
   .shell { width: 100%; max-width: 820px; margin: 0 auto; padding: 34px 24px 80px; }
   @media (max-width: 520px) { .shell { padding: 25px 16px 55px; } }
   .meta { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--dil-border); color: var(--dil-muted); font-family: var(--dil-mono); font-size: 12px; line-height: 1.5; }
@@ -255,7 +256,7 @@ async function capture(url, file) {
       await new Promise((resolve) => setTimeout(resolve, 120))
 
       const measured = await send('Runtime.evaluate', {
-        expression: 'Math.ceil(Math.max(document.documentElement.scrollHeight, document.body.scrollHeight))',
+        expression: 'Math.ceil(document.body.getBoundingClientRect().height)',
         returnByValue: true,
       })
       const height = Math.min(MAX_HEIGHT, Math.max(320, Number(measured.result.result.value) || 0))

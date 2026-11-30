@@ -75,9 +75,23 @@ The host half:
 
 See `packages/plugin/README.md` for details, build and install steps.
 
-## A picture of a card
+## Previews
 
-[docs/plugin-preview.png](docs/plugin-preview.png) is a sample render of [docs/demo.dil](docs/demo.dil) through the plugin's own runner, operation stream and renderer. Run `npm run preview` after `npm run build` to render fresh light/dark previews into the system temp directory, or `node scripts/preview-answer.mjs <markdown> <stem>` to preview full Markdown + DIL answers.
+All previews below are rendered directly through the current compiler, sandboxed runner, operation stream, renderer, and theme (both light and dark variants live in `docs/`):
+
+- **Interactive card & KaTeX** ([docs/demo.dil](docs/demo.dil) · [dark](docs/plugin-preview-dark.png))
+
+  ![DIL interactive card preview](docs/plugin-preview.png)
+
+- **Layered DAG `<board>` with edge labels** ([docs/board.dil](docs/board.dil) · [dark](docs/board-preview-dark.png))
+
+  ![DIL board preview](docs/board-preview.png)
+
+- **Unified 4-mode swimlanes, multi-track pipelines & sequence lifelines** ([docs/showcase-swimlanes.md](docs/showcase-swimlanes.md) · [dark](docs/swimlane-preview-dark.png))
+
+  ![DIL swimlane, timeline, and sequence preview](docs/swimlane-preview.png)
+
+Run `npm run preview` after `npm run build` to render fresh light/dark card previews into the system temp directory, or `node scripts/preview-answer.mjs <markdown> <stem> --interactive --no-meta` to preview full Markdown + DIL answers.
 
 Three things differ in the static `preview.mjs` snapshot compared to a live DSH chat card: the `--dsw-*` host theme variables fall back to default values, controls are non-interactive in the static PNG, and it renders the finished document rather than streamed prefixes.
 
